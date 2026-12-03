@@ -345,7 +345,8 @@ function team(){
   (canWrite?'<div class="row"><button data-member="'+esc(m.id)+'">✏️ Upravit</button></div>':'')+'</article>';
  };
  const isReserve=m=>m.squad?m.squad==='zalozni':m.role==='Náhradník';
- const main=data.tym.filter(m=>!isReserve(m)),res=data.tym.filter(isReserve),cards=data.tym.length;
+ const postIdx=m=>{const i=POSTS.indexOf(m.role);return i<0?99:i},byPost=(a,b)=>postIdx(a)-postIdx(b)||String(a.name).localeCompare(String(b.name),'cs');
+ const main=data.tym.filter(m=>!isReserve(m)).sort(byPost),res=data.tym.filter(isReserve).sort(byPost),cards=data.tym.length;
  return '<h1>Náš tým</h1><p class="mut">Karty závodníků, síň slávy a analýza výkonu</p>'+(canWrite?'<div class="row"><button class="pri" data-new="tym">+ Nový člen</button></div>':'')+
  (cards?'<h2 style="margin-top:20px">Aktuální sestava ('+main.length+')</h2>'+(main.length?'<div class="grid2">'+main.map(card).join('')+'</div>':'<p class="mut">Nikdo.</p>')+'<h2 style="margin-top:24px">Záložní sestava ('+res.length+')</h2>'+(res.length?'<div class="grid2">'+res.map(card).join('')+'</div>':'<p class="mut">Zatím nikdo. Člena sem přesunete přes ✏️ Upravit → Sestava.</p>'):'<section class="card"><p>Zatím tu nikdo není.</p><p class="mut">Přidejte členy tlačítkem „+ Nový člen“. Statistiky se jim začnou počítat, jakmile je u závodů zaškrtnete v sestavě.</p></section>')+badgeList();
 }
