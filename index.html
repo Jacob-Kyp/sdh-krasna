@@ -440,15 +440,15 @@ async function load(k){
 }
 downloads={save:async({filename,data:d})=>{const blob=d instanceof Blob?d:new Blob([d]);const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}};
 async function checkAdmin(){
- const {data:{session:s}}=await sb.auth.getSession();session=s;canWrite=false;
- if(s){const {data:rows}=await sb.from('admins').select('email').eq('email',s.user.email);canWrite=!!rows?.length}
+ canWrite=false;
+ if(session){const {data:rows}=await sb.from('admins').select('email').eq('email',session.user.email);canWrite=!!rows?.length}
  render();
 }
 function openLogin(){
- if(session){sb.auth.signOut().then(checkAdmin);return}
+ if(session){sb.auth.signOut();return}
  $('#dlg').innerHTML='<h2>Přihlášení</h2><form id="lf"><label>E-mail<input id="le" type="email" autocomplete="username" required></label><label>Heslo<input id="lp" type="password" autocomplete="current-password" required></label><div class="row full"><button class="pri">Přihlásit</button><button type="button" data-close>Zrušit</button></div><p id="err" class="full" role="alert"></p></form>';
  $('#dlg').showModal();
- $('#lf').onsubmit=async e=>{e.preventDefault();const {error}=await sb.auth.signInWithPassword({email:$('#le').value,password:$('#lp').value});if(error){const m=String(error.message||'');$('#err').textContent=/confirm/i.test(m)?'E-mail není potvrzený. V Supabase → Authentication → Users u účtu potvrďte e-mail (Confirm), nebo účet založte znovu se zaškrtnutým Auto Confirm User.':/invalid/i.test(m)?'Špatný e-mail nebo heslo. Heslo můžete změnit v Supabase → Authentication → Users → u účtu „…“ → Reset/Update password.':'Přihlášení se nepovedlo: '+m;return}$('#dlg').close();checkAdmin()};
+ $('#lf').onsubmit=async e=>{e.preventDefault();const {error}=await sb.auth.signInWithPassword({email:$('#le').value,password:$('#lp').value});if(error){const m=String(error.message||'');$('#err').textContent=/confirm/i.test(m)?'E-mail není potvrzený. V Supabase → Authentication → Users u účtu potvrďte e-mail (Confirm), nebo účet založte znovu se zaškrtnutým Auto Confirm User.':/invalid/i.test(m)?'Špatný e-mail nebo heslo. Heslo můžete změnit v Supabase → Authentication → Users → u účtu „…“ → Reset/Update password.':'Přihlášení se nepovedlo: '+m;return}$('#dlg').close()};
 }
 document.addEventListener('click',e=>{if(e.target.closest('[data-login]'))openLogin()});
 (async()=>{
@@ -459,14 +459,14 @@ document.addEventListener('click',e=>{if(e.target.closest('[data-login]'))openLo
    set:async o=>{const {error}=await sb.from(k).upsert({id,data:o});if(error)throw error;await load(k)},
    delete:async()=>{const {error}=await sb.from(k).delete().eq('id',id);if(error)throw error;await load(k)}}}
  };
- sb.auth.onAuthStateChange(()=>checkAdmin());
- await checkAdmin();
  const timer=setTimeout(()=>{$('#status').textContent='Data se zatím nenačetla. Zkuste stránku otevřít znovu.'},10000);
  for(const k of TABLES)db.collection(k).onSnapshot(s=>{
   data[k]=s.docs.map(d=>({...d.data(),id:d.id}));ready[k]=true;
   if(TABLES.every(t=>ready[t])){clearTimeout(timer);$('#status').hidden=true}
   render();
  },()=>{clearTimeout(timer);$('#status').hidden=false;$('#status').textContent='Data se nepodařilo načíst.'});
+ // uvnitř této funkce se nesmí čekat na jiné volání Supabase, jinak se přihlášení zasekne
+ sb.auth.onAuthStateChange((ev,s)=>{session=s;setTimeout(checkAdmin,0)});
 })();
 </script>
 
