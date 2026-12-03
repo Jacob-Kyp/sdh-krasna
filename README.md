@@ -1,0 +1,38 @@
+[NAVOD.md](https://github.com/user-attachments/files/35834586/NAVOD.md)
+# SDH Krásná – nasazení na Vercel
+
+Soubory v této složce:
+- `index.html` – celý web
+- `config.js` – sem vložíte adresu a klíč ze Supabase
+- `supabase.sql` – vytvoří databázi, oprávnění a nahraje všechna data
+- `NAVOD.md` – tento návod (na web ho nahrávat nemusíte, ale nevadí to)
+
+## 1. Supabase (databáze a přihlášení)
+1. Na supabase.com → **New project**. Název třeba `sdh-krasna`, region **Central EU (Frankfurt)**, heslo k databázi si uložte.
+2. Až se projekt vytvoří: **Authentication → Users → Add user → Create new user**. Zadejte svůj e-mail a heslo, zaškrtněte **Auto Confirm User**.
+3. **Authentication → Sign In / Providers**: vypněte **Allow new users to sign up**, aby si účet nemohl založit nikdo cizí.
+4. Otevřete `supabase.sql` v počítači, na řádku s `VAS@EMAIL.CZ` napište **stejný e-mail** jako v kroku 2.
+5. V Supabase **SQL Editor → New query**, vložte celý obsah `supabase.sql` a dejte **Run**. Má skončit hláškou „Success“.
+6. **Project Settings → API** (nebo **Data API / API Keys**): zkopírujte **Project URL** a **anon public** klíč (případně **publishable** klíč).
+
+## 2. config.js
+Otevřete `config.js` a nahraďte `https://DOPLNTE.supabase.co` adresou projektu a `DOPLNTE_ANON_KLIC` klíčem. Nikdy sem nedávejte klíč **service_role** / **secret**.
+
+## 3. GitHub
+1. github.com → **New repository**, název `sdh-krasna`, **Public** nebo **Private**, vytvořit.
+2. **uploading an existing file** → přetáhněte `index.html` a `config.js` (můžete i `NAVOD.md`). **Nenahrávejte `supabase.sql`**, obsahuje data a e-mail. → **Commit changes**.
+
+## 4. Vercel
+1. vercel.com → **Add New → Project** → vyberte repozitář `sdh-krasna` → **Import**.
+2. Framework Preset: **Other**, nic dalšího neměňte → **Deploy**.
+3. Za chvíli dostanete adresu typu `sdh-krasna.vercel.app`. Tu můžete dát do bia na Instagramu.
+
+## 5. Kontrola
+- Web otevřený bez přihlášení: vidíte závody, ale žádná tlačítka pro úpravy.
+- Vpravo nahoře **🔒 Přihlásit** → e-mail a heslo z kroku 1.2 → má se objevit **🔓 Odhlásit** a tlačítka pro zápis.
+- Když se ukáže **⚠️ Bez práv**, e-mail v tabulce `admins` se neshoduje s přihlašovacím. Opravte ho v Supabase → **Table Editor → admins**.
+
+## Úpravy později
+- **Obsah** (závody, hráči, odznaky, náklady) měníte přímo na webu po přihlášení.
+- **Vzhled a funkce**: pošlete Claudovi požadavek spolu s aktuálním `index.html`, nový soubor nahrajte na GitHub (Add file → Upload files, přepsat). Vercel web obnoví sám. Data v Supabase zůstanou.
+- **Záloha**: na Dashboardu tlačítko 💾 stáhne všechna data do souboru.
