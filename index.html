@@ -91,6 +91,14 @@ h1{font-size:2.3rem;text-transform:uppercase;line-height:1.05}h2{font-size:1.35r
  nav a{font-size:1.15rem;padding-left:22px}nav .brand{font-size:2rem}
  .wrap{padding-left:44px;padding-right:44px}
 }
+details.fold>summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:8px}
+details.fold>summary::-webkit-details-marker{display:none}
+details.fold>summary h2{margin:0}
+details.fold>summary::after{content:"▾";color:var(--accent);font-size:1.3rem;transition:transform .2s}
+details.fold:not([open])>summary::after{transform:rotate(-90deg)}
+details.fold[open]>summary{margin-bottom:10px}
+.foldbar{display:flex;gap:8px;margin-top:12px}
+@media (prefers-reduced-motion:reduce){details.fold>summary::after{transition:none}}
 </style>
 <script>window.va=window.va||function(){(window.vaq=window.vaq||[]).push(arguments)};</script>
 <script defer src="/_vercel/insights/script.js"></script>
@@ -229,7 +237,7 @@ function seasons(){
  const years=[...new Set(['2026','2027',...all.map(r=>r.date.slice(0,4))])].sort();
  const st=years.map(y=>{const d=all.filter(r=>r.date.startsWith(y)),t=d.filter(counted).map(time);return {d,t}});
  const row=(n,f)=>[n,...st.map(x=>x.d.length?f(x):'–')];
- return section('Porovnání sezón',tbl(['',...years],[row('Starty',x=>x.d.length),row('Osobák',x=>fmt(x.t.length?Math.min(...x.t):null)),row('Průměr',x=>fmt(mean(x.t))),row('Platné útoky',x=>Math.round(x.d.filter(r=>!r.np).length/x.d.length*100)+' %'),row('Bedny',x=>x.d.filter(r=>+r.rank>=1&&+r.rank<=3).length),row('Vítězství',x=>x.d.filter(r=>+r.rank===1).length)])+'<p class="mut small">Řídí se filtrem kategorie a ligy, ne roku.</p>');
+ return foldSec('Porovnání sezón',tbl(['',...years],[row('Starty',x=>x.d.length),row('Osobák',x=>fmt(x.t.length?Math.min(...x.t):null)),row('Průměr',x=>fmt(mean(x.t))),row('Platné útoky',x=>Math.round(x.d.filter(r=>!r.np).length/x.d.length*100)+' %'),row('Bedny',x=>x.d.filter(r=>+r.rank>=1&&+r.rank<=3).length),row('Vítězství',x=>x.d.filter(r=>+r.rank===1).length)])+'<p class="mut small">Řídí se filtrem kategorie a ligy, ne roku.</p>');
 }
 function ics(){
  const ev=data.zavody.filter(r=>r.date>=today).sort(byDate),d=x=>x.replace(/-/g,''),next=x=>{const t=new Date(x+'T12:00:00');t.setDate(t.getDate()+1);return t.toLocaleDateString('sv-SE').replace(/-/g,'')};
@@ -279,11 +287,16 @@ function attacks(r){
  String(r.utoky||'').split(/[;\n]+/).forEach(p=>{const m=p.trim().match(/^([\d.,]+)?\s*\/\s*([\d.,]+)?$/)||p.trim().match(/^([\d.,]+)$/);if(m)out.push(m.length===3?[num(m[1]),num(m[2])]:[null,num(m[1])])});
  return out.filter(([l,p])=>l||p).map(([l,p])=>({l,p,t:l&&p?Math.max(l,p):l||p}));
 }
+const OPEN_DEFAULT=['Porovnání sezón','Vývoj časů chronologicky'];
+let openSecs=null;
+function secState(){if(!openSecs){try{openSecs=JSON.parse(localStorage.getItem('sdh-sekce'))}catch{}if(!Array.isArray(openSecs))openSecs=[...OPEN_DEFAULT]}return openSecs}
+const foldSec=(t,b)=>'<details class="card fold" data-sec="'+esc(t)+'"'+(secState().includes(t)?' open':'')+'><summary><h2>'+t+'</h2></summary>'+b+'</details>';
+document.addEventListener('toggle',e=>{const d=e.target;if(!d.matches?.('details[data-sec]'))return;const t=d.dataset.sec,st=secState(),i=st.indexOf(t);if(d.open&&i<0)st.push(t);if(!d.open&&i>=0)st.splice(i,1);try{localStorage.setItem('sdh-sekce',JSON.stringify(st))}catch{}},true);
 function trainings(){
  const t=filt(data.zavody).filter(training).sort(byDate);
- if(!t.length)return section('Tréninky','<p class="mut">Zatím žádný trénink. Přidáte ho v Kalendáři přes „+ Přidat akci“ s typem Trénink.</p>');
+ if(!t.length)return foldSec('Tréninky','<p class="mut">Zatím žádný trénink. Přidáte ho v Kalendáři přes „+ Přidat akci“ s typem Trénink.</p>');
  const all=t.flatMap(r=>attacks(r).map(a=>({...a,r}))),tt=all.map(a=>a.t),L=all.map(a=>a.l).filter(Boolean),P=all.map(a=>a.p).filter(Boolean);
- return section('Tréninky','<div class="tiles">'+tile('🏋️','Tréninků',t.length)+tile('🔁','Útoků',all.length)+tile('⏱️','Průměr',fmt(mean(tt)))+tile('🏆','Nejlepší',fmt(tt.length?Math.min(...tt):null))+tile('⬅️','Levý průměr',fmt(mean(L)))+tile('➡️','Pravý průměr',fmt(mean(P)))+'</div>'+
+ return foldSec('Tréninky','<div class="tiles">'+tile('🏋️','Tréninků',t.length)+tile('🔁','Útoků',all.length)+tile('⏱️','Průměr',fmt(mean(tt)))+tile('🏆','Nejlepší',fmt(tt.length?Math.min(...tt):null))+tile('⬅️','Levý průměr',fmt(mean(L)))+tile('➡️','Pravý průměr',fmt(mean(P)))+'</div>'+
  tbl(['Datum','Trénink','Útoky (levý / pravý)','Co se trénovalo'],[...t].reverse().map(r=>[day(r.date),esc(r.name),attacks(r).map(a=>'<b>'+fmt(a.t)+'</b> <span class="lp">'+(a.l?fmt(a.l):'–')+' / '+(a.p?fmt(a.p):'–')+'</span>').join('<br>')||'–',esc(r.focus||r.note||'')]))+
  '<p class="mut small">Když je zapsaný jen jeden proud, počítá se jako čas útoku. Další útoky zapište u tréninku do pole „Další útoky“.</p>');
 }
@@ -301,24 +314,24 @@ function stats(){
  const posts=POSTS.concat('Náběr').map(p=>[p,done.filter(r=>r.error===p).length]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]);
  const sel=i=>'<select data-cmp="'+i+'" aria-label="Závodník '+(i+1)+'">'+opt([['','Vyberte závodníka'],...data.tym.map(m=>[m.id,m.name])],cmp[i])+'</select>';
  const person=id=>{const p=pl.find(x=>x.m.id===id);return p?'<div class="card"><b>'+esc(p.m.name)+'</b><p>Starty: '+p.starts+'<br>Bedny: '+p.medals+'<br>Vítězství: '+p.wins+'<br>Chyby: '+p.err+'<br>Docházka: '+(p.att??'–')+' %</p></div>':'<div></div>'};
- return '<h1>Hloubková analýza</h1><p class="mut">Sestřiky, mezičasy a osobní karty</p>'+filters(false)+
+ return '<h1>Hloubková analýza</h1><p class="mut">Sestřiky, mezičasy a osobní karty</p>'+filters(false)+'<div class="foldbar"><button data-fold="1">Rozbalit vše</button><button data-fold="0">Sbalit vše</button></div>'+
  trainings()+seasons()+
- section('Průběh sezóny',tbl(['Měsíc','Závody','Tréninky','Bedny','NP'],[...new Set(filt(data.zavody).filter(ran).map(r=>r.date.slice(0,7)))].sort().map(mm=>{const g=done.filter(r=>r.date.startsWith(mm));return [MONTHS[+mm.slice(5)-1]+' '+mm.slice(0,4),g.length,data.zavody.filter(r=>training(r)&&r.date.startsWith(mm)).length,g.filter(r=>+r.rank>=1&&+r.rank<=3).length,g.filter(r=>r.np).length]})))+
- section('Podíl útoků','<svg viewBox="0 0 42 42" style="max-width:170px;margin:auto" role="img" aria-label="Podíl útoků">'+donut.map(d=>d[0]).join('')+'</svg><div class="legend">'+donut.map(d=>d[1]).join('')+'</div>')+
- section('Vývoj časů chronologicky',lines(labels,[{c:'--accent',v:ok.map(time)}]))+
- (()=>{const g=done.filter(r=>gap(r)!=null&&gap(r)>0);return section('Ztráta na vítěze',g.length?'<div class="tiles">'+tile('📏','Průměrná ztráta','+'+fmt(mean(g.map(gap)))+' s')+tile('🎯','Nejtěsněji','+'+fmt(Math.min(...g.map(gap)))+' s')+'</div>'+tbl(['Závod','Vítěz','Jeho čas','Náš čas','Ztráta'],[...g].reverse().map(r=>[esc(r.name)+' <span class="mut">'+day(r.date)+'</span>',esc(r.winner||'–'),sec(r.winTime),result(r),'<b>+'+fmt(gap(r))+'</b>'])):'<p class="mut">Zatím nezapsáno. U závodu vyplňte přes Upravit pole „Vítěz závodu“ a „Čas vítěze“.</p>')})()+
- (()=>{const places=[...new Set(ok.map(r=>r.name))].sort((a,b)=>a.localeCompare(b,'cs'));return section('Rekordy tratí',tbl(['Místo','Starty','Rekord','Kdy'],places.map(pl=>{const g=done.filter(r=>r.name===pl),b=ok.filter(r=>r.name===pl).sort((a,b)=>time(a)-time(b))[0];return [esc(pl),g.length,'<b>'+result(b)+'</b>',day(b.date)]}))+'<p class="mut small">Nejlepší platný čas na každém místě (bez netradiční ligy).</p>')})()+
- section('🏛️ Síň slávy',tbl(['','Čas','Závod'],sortd.slice(0,5).map((r,i)=>[['🥇','🥈','🥉','4.','5.'][i],'<b>'+result(r)+'</b>',esc(r.name)+' <span class="mut">'+day(r.date)+'</span>'])))+
- section('Přehled po ligách',tbl(['Liga','Starty','Průměr','Nejlepší'],Object.keys(LEAGUES).filter(l=>l!=='Trénink').map(l=>[l,...group(done.filter(r=>r.league===l))]).filter(x=>x[1])))+
- section('Týmové mezičasy','<div class="row" style="margin:0 0 8px">'+Object.entries(INTER).map(([k,t])=>'<button data-inter="'+k+'" class="'+(k===interKey?'on':'')+'">'+t+': '+fmt(mean(done.filter(r=>+r[k]>0).map(r=>+r[k])))+'</button>').join('')+'</div>'+lines(inter.map(r=>r.name),[{c:'--gold',v:inter.map(r=>+r[interKey])}]))+
- section('Analýza povrchů',tbl(['Povrch','Starty','Průměr','Nejlepší'],surf.filter(x=>x[1])))+
- section('Denní vs. noční',tbl(['Soutěže','Starty','Průměr','Nejlepší'],[['☀️ Denní',...group(done.filter(r=>night(r)===false))],['🌙 Noční',...group(done.filter(r=>night(r)===true))]]))+
- section('Srovnání variant',tbl(['Varianta','Starty','Průměr','Nejlepší'],['3B','2B'].map(v=>[v,...group(done.filter(r=>r.variant===v))]).filter(x=>x[1])))+
- section('Detailní analýza proudů',lines(labels,[{c:'--blue',v:L},{c:'--gold',v:P}])+'<div class="legend"><span style="--c:var(--blue)"><i></i>Levý</span><span style="--c:var(--gold)"><i></i>Pravý</span></div><div class="grid2">'+vs('Průměrný čas na terč',fmt(mean(L)),fmt(mean(P)))+vs('Nejrychlejší čas (osobák)',fmt(L.length?Math.min(...L):null),fmt(P.length?Math.min(...P):null))+vs('Kolikrát zdržel',lSlow+'×',pSlow+'×')+vs('Kdo sestřikuje dřív',pSlow+'×',lSlow+'×')+'</div>')+
- section('Karty závodníků a porovnání','<div class="row" style="margin:0">'+sel(0)+sel(1)+'</div><div class="grid2">'+person(cmp[0])+person(cmp[1])+'</div>')+
- section('Největší absentéři',tbl(['Jméno','Absence'],pl.filter(p=>p.att!=null&&!skipAbs(p.m)).sort((a,b)=>b.absent-a.absent).slice(0,5).map(p=>[esc(p.m.name),p.absent])))+
- section('Kniha hříchů podle jmen',tbl(['Jméno','Chyby'],pl.filter(p=>p.err).sort((a,b)=>b.err-a.err).map(p=>[esc(p.m.name),p.err])))+
- section('Nejčastější zdržení podle postů',posts.map(([p,n])=>'<p>'+p+': '+n+'×</p><div class="bar"><i style="width:'+n/posts[0][1]*100+'%"></i></div>').join('')||'<p class="mut">Zatím nezapsáno. Chybu vyplníte u závodu přes Upravit.</p>');
+ foldSec('Průběh sezóny',tbl(['Měsíc','Závody','Tréninky','Bedny','NP'],[...new Set(filt(data.zavody).filter(ran).map(r=>r.date.slice(0,7)))].sort().map(mm=>{const g=done.filter(r=>r.date.startsWith(mm));return [MONTHS[+mm.slice(5)-1]+' '+mm.slice(0,4),g.length,data.zavody.filter(r=>training(r)&&r.date.startsWith(mm)).length,g.filter(r=>+r.rank>=1&&+r.rank<=3).length,g.filter(r=>r.np).length]})))+
+ foldSec('Podíl útoků','<svg viewBox="0 0 42 42" style="max-width:170px;margin:auto" role="img" aria-label="Podíl útoků">'+donut.map(d=>d[0]).join('')+'</svg><div class="legend">'+donut.map(d=>d[1]).join('')+'</div>')+
+ foldSec('Vývoj časů chronologicky',lines(labels,[{c:'--accent',v:ok.map(time)}]))+
+ (()=>{const g=done.filter(r=>gap(r)!=null&&gap(r)>0);return foldSec('Ztráta na vítěze',g.length?'<div class="tiles">'+tile('📏','Průměrná ztráta','+'+fmt(mean(g.map(gap)))+' s')+tile('🎯','Nejtěsněji','+'+fmt(Math.min(...g.map(gap)))+' s')+'</div>'+tbl(['Závod','Vítěz','Jeho čas','Náš čas','Ztráta'],[...g].reverse().map(r=>[esc(r.name)+' <span class="mut">'+day(r.date)+'</span>',esc(r.winner||'–'),sec(r.winTime),result(r),'<b>+'+fmt(gap(r))+'</b>'])):'<p class="mut">Zatím nezapsáno. U závodu vyplňte přes Upravit pole „Vítěz závodu“ a „Čas vítěze“.</p>')})()+
+ (()=>{const places=[...new Set(ok.map(r=>r.name))].sort((a,b)=>a.localeCompare(b,'cs'));return foldSec('Rekordy tratí',tbl(['Místo','Starty','Rekord','Kdy'],places.map(pl=>{const g=done.filter(r=>r.name===pl),b=ok.filter(r=>r.name===pl).sort((a,b)=>time(a)-time(b))[0];return [esc(pl),g.length,'<b>'+result(b)+'</b>',day(b.date)]}))+'<p class="mut small">Nejlepší platný čas na každém místě (bez netradiční ligy).</p>')})()+
+ foldSec('🏛️ Síň slávy',tbl(['','Čas','Závod'],sortd.slice(0,5).map((r,i)=>[['🥇','🥈','🥉','4.','5.'][i],'<b>'+result(r)+'</b>',esc(r.name)+' <span class="mut">'+day(r.date)+'</span>'])))+
+ foldSec('Přehled po ligách',tbl(['Liga','Starty','Průměr','Nejlepší'],Object.keys(LEAGUES).filter(l=>l!=='Trénink').map(l=>[l,...group(done.filter(r=>r.league===l))]).filter(x=>x[1])))+
+ foldSec('Týmové mezičasy','<div class="row" style="margin:0 0 8px">'+Object.entries(INTER).map(([k,t])=>'<button data-inter="'+k+'" class="'+(k===interKey?'on':'')+'">'+t+': '+fmt(mean(done.filter(r=>+r[k]>0).map(r=>+r[k])))+'</button>').join('')+'</div>'+lines(inter.map(r=>r.name),[{c:'--gold',v:inter.map(r=>+r[interKey])}]))+
+ foldSec('Analýza povrchů',tbl(['Povrch','Starty','Průměr','Nejlepší'],surf.filter(x=>x[1])))+
+ foldSec('Denní vs. noční',tbl(['Soutěže','Starty','Průměr','Nejlepší'],[['☀️ Denní',...group(done.filter(r=>night(r)===false))],['🌙 Noční',...group(done.filter(r=>night(r)===true))]]))+
+ foldSec('Srovnání variant',tbl(['Varianta','Starty','Průměr','Nejlepší'],['3B','2B'].map(v=>[v,...group(done.filter(r=>r.variant===v))]).filter(x=>x[1])))+
+ foldSec('Detailní analýza proudů',lines(labels,[{c:'--blue',v:L},{c:'--gold',v:P}])+'<div class="legend"><span style="--c:var(--blue)"><i></i>Levý</span><span style="--c:var(--gold)"><i></i>Pravý</span></div><div class="grid2">'+vs('Průměrný čas na terč',fmt(mean(L)),fmt(mean(P)))+vs('Nejrychlejší čas (osobák)',fmt(L.length?Math.min(...L):null),fmt(P.length?Math.min(...P):null))+vs('Kolikrát zdržel',lSlow+'×',pSlow+'×')+vs('Kdo sestřikuje dřív',pSlow+'×',lSlow+'×')+'</div>')+
+ foldSec('Karty závodníků a porovnání','<div class="row" style="margin:0">'+sel(0)+sel(1)+'</div><div class="grid2">'+person(cmp[0])+person(cmp[1])+'</div>')+
+ foldSec('Největší absentéři',tbl(['Jméno','Absence'],pl.filter(p=>p.att!=null&&!skipAbs(p.m)).sort((a,b)=>b.absent-a.absent).slice(0,5).map(p=>[esc(p.m.name),p.absent])))+
+ foldSec('Kniha hříchů podle jmen',tbl(['Jméno','Chyby'],pl.filter(p=>p.err).sort((a,b)=>b.err-a.err).map(p=>[esc(p.m.name),p.err])))+
+ foldSec('Nejčastější zdržení podle postů',posts.map(([p,n])=>'<p>'+p+': '+n+'×</p><div class="bar"><i style="width:'+n/posts[0][1]*100+'%"></i></div>').join('')||'<p class="mut">Zatím nezapsáno. Chybu vyplníte u závodu přes Upravit.</p>');
 }
 const METRICS={'':'Ručně',starts:'Počet startů',medals:'Umístění na bedně',wins:'Vítězství',night:'Noční závody',km:'Najeté km',clean:'Starty bez zapsané chyby'};
 const metric={starts:x=>x.starts,medals:x=>x.medals,wins:x=>x.wins,night:x=>x.mine.filter(r=>night(r)===true).length,km:x=>x.km,clean:x=>x.err?0:x.starts};
@@ -438,6 +451,7 @@ document.addEventListener('click',async e=>{
  else if('summary' in d)openSummary();
  else if('save' in d)saveCard();
  else if('backup' in d)backup();
+ else if(d.fold){document.querySelectorAll('details[data-sec]').forEach(x=>x.open=d.fold==='1')}
  else if('ics' in d)exportIcs();
  else if('costs' in d)openForm('nastaveni',{...costsFor(seasonYear()),id:seasonYear()});
  else if(d.new)openForm(d.new,d.new==='zavody'||d.new==='galerie'?{cat:F.c||'muzi',date:today}:{});
