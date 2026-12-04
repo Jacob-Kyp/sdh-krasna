@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://sdh-krasna.vercel.app/sitemap.xml
