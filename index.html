@@ -142,6 +142,19 @@ dialog{overflow-x:hidden}dialog form>*{min-width:0}
 .czl{flex-direction:row!important;align-items:center;gap:10px}.czl input{flex:1}
 .lb img{display:block;width:100%;max-height:75vh;object-fit:contain;border-radius:6px}
 textarea{font:inherit;color:var(--fg);background:var(--card2);border:1px solid var(--line);border-radius:4px;padding:8px 12px;resize:vertical}
+.live{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-top:12px;padding:10px 14px;border:2px solid #ef4444;border-radius:6px;background:#ef444418}
+.live .dot{width:10px;height:10px;border-radius:50%;background:#ef4444;animation:pulse 1.4s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 #ef4444aa}70%{box-shadow:0 0 0 10px #ef444400}100%{box-shadow:0 0 0 0 #ef444400}}
+@media (prefers-reduced-motion:reduce){.live .dot{animation:none}}
+.linkish{background:none;border:0;padding:0;color:inherit;font-weight:400;cursor:pointer;text-align:left}.linkish:hover{text-decoration:underline}
+.homeicon .hi{width:46px;height:46px;border-radius:50%;background:#121311;border:3px solid #facc15;display:grid;place-items:center;box-shadow:0 0 0 6px #facc1544,0 0 24px #facc15aa}
+.homeicon img{width:28px;height:auto}
+.leaflet-container{background:#121311;font:inherit}
+.leaflet-popup-content-wrapper,.leaflet-popup-tip{background:var(--card);color:var(--fg);border:1px solid var(--line)}
+.leaflet-tooltip{background:var(--card);color:var(--fg);border:1px solid var(--line)}
+.mpop table{border-collapse:collapse;margin:6px 0;width:100%}.mpop td{padding:3px 6px 3px 0;border-bottom:1px solid var(--line);white-space:nowrap}
+.mpop .linkish{color:var(--accent);margin-top:6px}
+.leaflet-container a{color:var(--accent)}
 </style>
 <script>window.va=window.va||function(){(window.vaq=window.vaq||[]).push(arguments)};</script>
 <script defer src="/_vercel/insights/script.js"></script>
@@ -150,12 +163,13 @@ textarea{font:inherit;color:var(--fg);background:var(--card2);border:1px solid v
 <div id="shade" hidden></div>
 <nav id="menu" aria-label="Menu">
 <div class="brand">SDH Krásná</div>
-<a href="#dashboard">📊 Dashboard</a><a href="#kalendar">📅 Kalendář</a><a href="#statistiky">📈 Detailní statistiky</a><a href="#tym">👥 Náš Tým</a><a href="#galerie">🖼️ Galerie</a><a href="#onas">🚒 O nás</a>
+<a href="#dashboard">📊 Dashboard</a><a href="#kalendar">📅 Kalendář</a><a href="#statistiky">📈 Detailní statistiky</a><a href="#tym">👥 Náš Tým</a><a href="#mapa">🗺️ Mapa závodů</a><a href="#galerie">🖼️ Galerie</a><a href="#onas">🚒 O nás</a>
 <a class="insta" href="https://www.instagram.com/sdh_krasna" target="_blank" rel="noopener">📷 Náš Instagram</a>
 </nav>
 <div class="wrap">
 <header><button id="burger" aria-label="Otevřít menu">☰</button><b>SDH Krásná</b><button id="lock" data-login>🔒 Přihlásit</button></header>
 <p class="mut" id="status">Načítám data…</p>
+<div id="live"></div>
 <main id="view"></main>
 </div>
 <dialog id="dlg"></dialog>
@@ -193,7 +207,7 @@ const winT=r=>{const x=parseFloat(String(r.winTime??'').replace(',','.'));return
 const gap=r=>winT(r)!=null&&time(r)!=null?Math.round((time(r)-winT(r))*1000)/1000:null;
 const skipAbs=m=>m.skipAbsence==='ano'||(!m.skipAbsence&&m.role==='Náhradník');
 const going=r=>Array.isArray(r.going)?r.going:[];
-const page=()=>['kalendar','statistiky','tym','galerie','onas'].includes(location.hash.slice(1))?location.hash.slice(1):'dashboard';
+const page=()=>['kalendar','statistiky','tym','galerie','onas','mapa'].includes(location.hash.slice(1))?location.hash.slice(1):'dashboard';
 const tile=(i,l,v,extra='')=>'<div class="tile"><i>'+i+'</i><span>'+l+'</span><b>'+v+'</b>'+extra+'</div>';
 const opt=(vals,sel)=>vals.map(([v,t])=>'<option value="'+esc(v)+'"'+(v===sel?' selected':'')+'>'+esc(t)+'</option>').join('');
 const tbl=(head,rows)=>rows.length?'<div class="scroll"><table><tr>'+head.map(h=>'<th>'+h+'</th>').join('')+'</tr>'+rows.map(r=>'<tr>'+r.map(c=>'<td>'+c+'</td>').join('')+'</tr>').join('')+'</table></div>':'<p class="mut">Zatím nezapsáno.</p>';
@@ -220,11 +234,80 @@ function costs(){
  '<p class="mut small">Startovné '+esc(c.fee)+' Kč za start, spotřeba '+esc(c.use)+' l/100 km, nafta '+esc(c.price)+' Kč/l.</p>'+(canWrite?'<div class="row"><button data-costs>✏️ Upravit náklady</button></div>':''));
 }
 const COSTS=[['fee','Průměrné startovné (Kč)','number'],['use','Spotřeba (l/100 km)','number'],['price','Cena nafty (Kč/l)','number'],['other','Ostatní náklady (Kč)','number'],['otherNote','Co patří do ostatních']];
+// ---------- Živé výsledky, mapa, kde nás uvidíte ----------
+const HOME=[49.60536,18.43767];
+const PLACES={'Nižní Lhoty':[49.6486,18.4336],'Pražmo':[49.6088,18.4862],'Fryčovice':[49.6657,18.2276],'Bystré':[49.5968,18.4144],'Brušperk':[49.7002,18.2221],'Morávka':[49.6010,18.5155],'Vyšní Lhoty':[49.6358,18.4567],'Oprechtice':[49.7261,18.2656],'Svinov':[49.8145,18.1963],'Bruzovice':[49.7172,18.4096],'Metylovice':[49.6088,18.3366],'Velké Karlovice':[49.3602,18.3369],'Janovice':[49.6211,18.4065],'Košatka':[49.7324,18.1593],'Písečná':[49.5747,18.7874],'Nýdek':[49.6567,18.7581],'Krásná - Mohelnice':[49.5702,18.4771],'Písek':[49.5570,18.8070],'Proskovice':[49.7528,18.1994],'Skalice':[49.6538,18.4034],'Dolní Bečva':[49.4548,18.1937],'Stará Ves n. O.':[49.7274,18.1933],'Stanislavice':[49.7581,18.5455],'Kozlovice':[49.5910,18.2563],'Chotěbuz':[49.7656,18.5943],'Komorní Lhotka':[49.6586,18.5281],'Horní Lomná':[49.5296,18.6383],'Dolní Domaslavice':[49.7123,18.4829],'Jistebník':[49.7534,18.1304],'Petřvald':[49.7092,18.1563],'Hájov':[49.6371,18.1874],'Řeka':[49.6411,18.5714],'Dolní Líštná':[49.6868,18.6765],'Kunčice p. O.':[49.5430,18.2731],'Vrbětice':[49.1128,17.9403]};
+let geoCache={};try{geoCache=JSON.parse(localStorage.getItem('sdh-geo'))||{}}catch{}
+function coordsOf(r){
+ const m=String(r.coords||'').match(/(-?\d+[.,]\d+)\s*[,; ]\s*(-?\d+[.,]\d+)/);
+ if(m)return [+m[1].replace(',','.'),+m[2].replace(',','.')];
+ return PLACES[r.name]||geoCache[r.name]||null;
+}
+let geoBusy=false;
+async function geocodeMissing(names){
+ if(geoBusy)return;geoBusy=true;let changed=false;
+ for(const n of names.slice(0,5)){
+  if(n in geoCache)continue;
+  try{const q=encodeURIComponent(n.replace(/\bp\. ?O\./,'pod Ondřejníkem').replace(/\bn\. ?O\./,'nad Ondřejnicí')+', Česko');
+   const res=await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=cz&q='+q,{headers:{'Accept-Language':'cs'}}),j=await res.json();
+   geoCache[n]=j[0]?[+j[0].lat,+j[0].lon]:null;changed=true}catch{geoCache[n]=null}
+  await new Promise(r=>setTimeout(r,1100));
+ }
+ try{localStorage.setItem('sdh-geo',JSON.stringify(geoCache))}catch{}
+ geoBusy=false;if(changed&&page()==='mapa')render();
+}
+function liveBar(){
+ const t=data.zavody.filter(r=>r.date===today&&!training(r)).sort(byDate);if(!t.length)return '';
+ const d=t.filter(ran);
+ return '<div class="live" role="status"><span class="dot"></span>'+(d.length?'<b>DNES</b> '+d.map(r=>'<button class="linkish" data-open="'+esc(r.id)+'">'+esc(r.name)+' <b>'+result(r)+'</b>'+(+r.rank>0?' · '+esc(r.rank)+'. místo':'')+'</button>').join(' <span class="mut">|</span> ')+(d.length<t.length?' <span class="mut">· čekáme na '+t.filter(r=>!ran(r)).map(r=>esc(r.name)).join(', ')+'</span>':''):'<b>DNES ZÁVODÍME</b> '+t.map(r=>esc(r.name)+(r.start&&r.start!=='noc'?' ('+esc(r.start)+')':r.start==='noc'?' (noční)':'')).join(', ')+' <span class="mut">· výsledky tu budou hned po útoku</span>')+'</div>';
+}
+function whereToSee(n){
+ if(!n)return '';const c=coordsOf(n),q=c?c.join(','):encodeURIComponent(n.name);
+ return '<div class="row" style="margin-top:6px">'+(n.start?'<span class="mut small">🕐 začátek '+(n.start==='noc'?'večer (noční soutěž)':esc(n.start))+'</span>':'')+'<a href="https://mapy.cz/zakladni?q='+q+'" target="_blank" rel="noopener">📍 Jak se tam dostat</a><a href="#mapa">🗺️ Mapa závodů</a></div>';
+}
+let leafletReady=null;
+function loadLeaflet(){
+ if(leafletReady)return leafletReady;
+ leafletReady=new Promise((ok,bad)=>{const l=document.createElement('link');l.rel='stylesheet';l.href='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css';document.head.append(l);
+  const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js';s.onload=ok;s.onerror=()=>{leafletReady=null;bad()};document.head.append(s)});
+ return leafletReady;
+}
+function mapa(){
+ const y=seasonYear(),list=data.zavody.filter(r=>!training(r)&&String(r.date).startsWith(y)&&(!F.l||r.league===F.l)&&(F.c!=='dorost'||r.cat==='dorost')).sort(byDate);
+ const missing=[...new Set(list.filter(r=>!coordsOf(r)).map(r=>r.name))];
+ if(missing.length)setTimeout(()=>geocodeMissing(missing.filter(n=>!(n in geoCache))),50);
+ setTimeout(()=>drawMap(list),0);
+ const places=new Set(list.filter(coordsOf).map(r=>coordsOf(r).join()));
+ return '<h1>Mapa závodů</h1><p class="mut">Sezóna '+esc(y)+' · '+list.length+' závodů na '+places.size+' místech. Klepněte na tečku.</p>'+filters(false)+
+ '<div id="map" class="card" style="height:min(70vh,640px);padding:0;overflow:hidden"><p class="mut" style="padding:16px">Načítám mapu…</p></div>'+
+ '<div class="legend"><span style="--c:var(--accent)"><i style="border-radius:50%"></i>Naše hasičárna</span>'+Object.keys(LEAGUES).filter(l=>l!=='Trénink'&&list.some(r=>r.league===l)).map(l=>'<span '+col({league:l})+'><i style="border-radius:50%"></i>'+l+'</span>').join('')+'</div>'+
+ (missing.filter(n=>!geoCache[n]).length?'<p class="mut small" style="margin-top:8px">Na mapě zatím chybí: '+missing.filter(n=>!geoCache[n]).map(esc).join(', ')+'. Souřadnice doplníte u závodu přes Upravit.</p>':'');
+}
+async function drawMap(list){
+ const el=$('#map');if(!el)return;
+ try{await loadLeaflet()}catch{el.innerHTML='<p class="mut" style="padding:16px">Mapu se nepodařilo načíst. Zkontrolujte připojení a obnovte stránku.</p>';return}
+ if(!document.body.contains(el))return;el.innerHTML='';
+ const L=window.L,m=L.map(el,{scrollWheelZoom:false,attributionControl:true}).setView(HOME,10);
+ L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',{maxZoom:18,subdomains:'abcd',attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>'}).addTo(m);
+ const cs=getComputedStyle(document.documentElement),cv=v=>cs.getPropertyValue(v).trim()||'#888',bounds=[HOME];
+ const groups={};list.forEach(r=>{const c=coordsOf(r);if(!c)return;const k=c.map(v=>v.toFixed(3)).join();(groups[k]=groups[k]||{c,rs:[]}).rs.push(r)});
+ Object.values(groups).forEach(({c,rs})=>{
+  bounds.push(c);const last=rs[rs.length-1],color=cv(LEAGUES[last.league]||'--poh');
+  L.polyline([HOME,c],{color:'#facc15',weight:1,opacity:.25,dashArray:'4 6',interactive:false}).addTo(m);
+  const km=rs.reduce((a,r)=>a+(+r.km||0),0);
+  const pop='<div class="mpop"><b>'+esc(rs[0].name)+'</b><table>'+rs.map(r=>'<tr><td>'+day(r.date)+(r.cat==='dorost'?' <i>dorost</i>':'')+'</td><td><b>'+result(r)+'</b></td><td>'+(+r.rank>0?esc(r.rank)+'. místo':ran(r)?'–':'plánováno')+'</td></tr>').join('')+'</table><div class="mut">'+esc(last.league||'')+(km?' · ≈ '+km+' km (tam + zpět)':'')+'</div><button class="linkish" data-open="'+esc(last.id)+'">Detail závodu →</button></div>';
+  L.circleMarker(c,{radius:7+Math.min(rs.length,4)*2,color:'#121311',weight:2,fillColor:color,fillOpacity:.95}).addTo(m).bindPopup(pop,{maxWidth:300}).bindTooltip(esc(rs[0].name),{direction:'top'});
+ });
+ const home=L.divIcon({className:'homeicon',html:'<div class="hi"><img src="erb.png" alt=""></div>',iconSize:[46,46],iconAnchor:[23,23]});
+ L.marker(HOME,{icon:home,zIndexOffset:1000,title:'Naše hasičárna'}).addTo(m).bindPopup('<div class="mpop"><b>🚒 Naše hasičárna</b><div>SDH Krásná, Krásná 331</div><div class="mut">Odsud se počítají všechny kilometry.</div></div>');
+ if(bounds.length>1)m.fitBounds(bounds,{padding:[30,30]});
+ m.on('popupopen',e=>{const b=e.popup.getElement()?.querySelector('[data-open]');if(b)b.onclick=()=>openDetail(b.dataset.open)});
+}
 function countdown(){
  const n=data.zavody.filter(r=>!training(r)&&!ran(r)&&r.date>=today).sort(byDate)[0];
  if(!n)return '';
  const d=Math.round((new Date(n.date)-new Date(today))/864e5),g=going(n);
- return '<button class="race" '+col(n)+' data-open="'+esc(n.id)+'" style="margin-top:12px"><div><span class="mut small">DALŠÍ ZÁVOD</span><br><b>'+esc(n.name)+'</b><br><span class="mut small">'+day(n.date)+' · '+esc(n.league)+(g.length?' · jede '+g.length+' lidí':'')+'</span></div><div class="res"><b>'+(d===0?'Dnes!':d===1?'Zítra':'za '+d+' dní')+'</b></div></button>';
+ return '<button class="race" '+col(n)+' data-open="'+esc(n.id)+'" style="margin-top:12px"><div><span class="mut small">DALŠÍ ZÁVOD</span><br><b>'+esc(n.name)+'</b><br><span class="mut small">'+day(n.date)+' · '+esc(n.league)+(g.length?' · jede '+g.length+' lidí':'')+'</span></div><div class="res"><b>'+(d===0?'Dnes!':d===1?'Zítra':'za '+d+' dní')+'</b></div></button>'+whereToSee(n);
 }
 const ptsF=v=>String(Math.round(v*100)/100).replace('.',',');
 const pts=r=>{const x=parseFloat(String(r.points??'').replace(',','.'));return x>0?x:0};
@@ -588,7 +671,8 @@ document.addEventListener('click',e=>{if(e.target.closest('[data-about]'))openAb
 function render(){
  const pg=page(),focus=document.activeElement?.id,pos=document.activeElement?.selectionStart;
  document.querySelectorAll('#menu a[href^="#"]').forEach(a=>a.hash==='#'+pg?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
- $('#view').innerHTML=({dashboard,kalendar:calendar,statistiky:stats,tym:team,galerie:gallery,onas:about})[pg]();
+ $('#view').innerHTML=({dashboard,kalendar:calendar,statistiky:stats,tym:team,galerie:gallery,onas:about,mapa})[pg]();
+ $('#live').innerHTML=liveBar();
  $('#lock').textContent=canWrite?'🔓 Odhlásit':session?'⚠️ Bez práv · Odhlásit':'🔒 Přihlásit';
  if(focus==='q'){$('#q').focus();try{$('#q').setSelectionRange(pos,pos)}catch{}}
 }
@@ -604,7 +688,7 @@ function openDetail(id){
  '<div class="row">'+(ran(r)?'<button class="pri" data-story="'+esc(r.id)+'">📸 Do stories</button>':'')+(canWrite?'<button data-edit="'+esc(r.id)+'">Upravit</button><button data-del="zavody/'+esc(r.id)+'">Smazat</button>':'')+'<button data-close>Zavřít</button></div><p id="err" role="alert"></p>';
  if(!$('#dlg').open)$('#dlg').showModal();
 }
-const RACE=[['name','Název soutěže','text'],['date','Datum','date'],['cat','Kategorie',['muzi','dorost']],['league','Liga / typ',Object.keys(LEAGUES)],['left','Levý proud (s)','number'],['right','Pravý proud (s)','number'],['np','Neplatný pokus',['ne','ano']],['text','Čas v jiném formátu'],['rank','Umístění','number'],['points','Body','number'],['variant','Varianta',['','3B','2B']],['daytime','Denní / noční',['','denní','noční']],['surface','Povrch',['','Beton','Asfalt','Tartan','Kostky','Tráva']],['error','Chyba / zdržení',['','Koš','Náběr','Stroj','Béčka','Rozdělovač','Levý proud','Pravý proud']],['errWho','Kdo chyboval','member'],['kos','Koš v kádi (s)','number'],['voda','Voda z mašiny (s)','number'],['rozd','Voda na rozdělovači (s)','number'],['vystrik','Výstřik (s)','number'],['start','Začátek (nepovinné)'],['kmTam','Km tam','number'],['kmZpet','Km zpět','number'],['winner','Vítěz závodu (sbor)'],['winTime','Čas vítěze (s), např. 15,48'],['video','Odkaz na video (https)','url'],['note','Poznámka'],['focus','Trénink: co se trénovalo a co nešlo'],['utoky','Trénink: další útoky (levý/pravý, oddělené středníkem, např. 17,5/18,2; 18/17,9)']];
+const RACE=[['name','Název soutěže','text'],['date','Datum','date'],['cat','Kategorie',['muzi','dorost']],['league','Liga / typ',Object.keys(LEAGUES)],['left','Levý proud (s)','number'],['right','Pravý proud (s)','number'],['np','Neplatný pokus',['ne','ano']],['text','Čas v jiném formátu'],['rank','Umístění','number'],['points','Body','number'],['variant','Varianta',['','3B','2B']],['daytime','Denní / noční',['','denní','noční']],['surface','Povrch',['','Beton','Asfalt','Tartan','Kostky','Tráva']],['error','Chyba / zdržení',['','Koš','Náběr','Stroj','Béčka','Rozdělovač','Levý proud','Pravý proud']],['errWho','Kdo chyboval','member'],['kos','Koš v kádi (s)','number'],['voda','Voda z mašiny (s)','number'],['rozd','Voda na rozdělovači (s)','number'],['vystrik','Výstřik (s)','number'],['start','Začátek (nepovinné)'],['kmTam','Km tam','number'],['kmZpet','Km zpět','number'],['coords','Souřadnice místa (nepovinné, např. 49.6053, 18.4377 z mapy)'],['winner','Vítěz závodu (sbor)'],['winTime','Čas vítěze (s), např. 15,48'],['video','Odkaz na video (https)','url'],['note','Poznámka'],['focus','Trénink: co se trénovalo a co nešlo'],['utoky','Trénink: další útoky (levý/pravý, oddělené středníkem, např. 17,5/18,2; 18/17,9)']];
 const MEMBER=[['name','Jméno','text'],['photo','Fotka (nepovinné)','photo'],['squad','Sestava',['','hlavni','zalozni']],['skipAbsence','Absence ve statistikách',['','ne','ano']],['nick','Přezdívka'],['role','Post',['',...POSTS,'Náhradník']],['birth','Datum narození','date'],['status','Vztahový status',['','Svobodný','Zadaný','Zasnoubený','Ženatý','Na lovu']],['drink','Oblíbený drink'],['power','Superschopnost'],['instagram','Instagram (https odkaz)','url'],['bio','Něco o něm']];
 const BADGE=[['icon','Ikona (emoji)'],['name','Název odznaku','text'],['desc','Popis'],['metric','Automatické přidávání podle','metric'],['threshold','Od kolika','number'],['scope','Počítat za',['kariera','sezona']]];
 const QUICK=['name','date','cat','league','left','right','np','rank','error','errWho'];
