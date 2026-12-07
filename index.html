@@ -134,6 +134,14 @@ dialog{overflow-x:hidden}dialog form>*{min-width:0}
 #wrsp{position:fixed;z-index:60;left:max(12px,env(safe-area-inset-left,0px));right:max(12px,env(safe-area-inset-right,0px));bottom:calc(env(safe-area-inset-bottom,0px) + 10px);max-width:640px;margin:auto;border-radius:12px;overflow:hidden;box-shadow:0 8px 30px #0008}
 #wrsp iframe{display:block;border:0}
 .wr{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 104px)}
+#f label:has(input[name=photo]){grid-column:1/-1}
+.crop{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+.cropbox{position:relative;width:min(320px,100%);aspect-ratio:1;overflow:hidden;border-radius:8px;background:#000;touch-action:none;cursor:grab;user-select:none}
+.cropbox img{position:absolute;left:0;top:0;max-width:none;transform-origin:0 0;pointer-events:none;-webkit-user-drag:none}
+.cropbox::after{content:"";position:absolute;inset:0;border-radius:50%;box-shadow:0 0 0 999px #0009;pointer-events:none;outline:2px solid var(--accent);outline-offset:-2px}
+.czl{flex-direction:row!important;align-items:center;gap:10px}.czl input{flex:1}
+.lb img{display:block;width:100%;max-height:75vh;object-fit:contain;border-radius:6px}
+textarea{font:inherit;color:var(--fg);background:var(--card2);border:1px solid var(--line);border-radius:4px;padding:8px 12px;resize:vertical}
 </style>
 <script>window.va=window.va||function(){(window.vaq=window.vaq||[]).push(arguments)};</script>
 <script defer src="/_vercel/insights/script.js"></script>
@@ -142,7 +150,7 @@ dialog{overflow-x:hidden}dialog form>*{min-width:0}
 <div id="shade" hidden></div>
 <nav id="menu" aria-label="Menu">
 <div class="brand">SDH Krásná</div>
-<a href="#dashboard">📊 Dashboard</a><a href="#kalendar">📅 Kalendář</a><a href="#statistiky">📈 Detailní statistiky</a><a href="#tym">👥 Náš Tým</a><a href="#galerie">🖼️ Galerie</a>
+<a href="#dashboard">📊 Dashboard</a><a href="#kalendar">📅 Kalendář</a><a href="#statistiky">📈 Detailní statistiky</a><a href="#tym">👥 Náš Tým</a><a href="#galerie">🖼️ Galerie</a><a href="#onas">🚒 O nás</a>
 <a class="insta" href="https://www.instagram.com/sdh_krasna" target="_blank" rel="noopener">📷 Náš Instagram</a>
 </nav>
 <div class="wrap">
@@ -185,7 +193,7 @@ const winT=r=>{const x=parseFloat(String(r.winTime??'').replace(',','.'));return
 const gap=r=>winT(r)!=null&&time(r)!=null?Math.round((time(r)-winT(r))*1000)/1000:null;
 const skipAbs=m=>m.skipAbsence==='ano'||(!m.skipAbsence&&m.role==='Náhradník');
 const going=r=>Array.isArray(r.going)?r.going:[];
-const page=()=>['kalendar','statistiky','tym','galerie'].includes(location.hash.slice(1))?location.hash.slice(1):'dashboard';
+const page=()=>['kalendar','statistiky','tym','galerie','onas'].includes(location.hash.slice(1))?location.hash.slice(1):'dashboard';
 const tile=(i,l,v,extra='')=>'<div class="tile"><i>'+i+'</i><span>'+l+'</span><b>'+v+'</b>'+extra+'</div>';
 const opt=(vals,sel)=>vals.map(([v,t])=>'<option value="'+esc(v)+'"'+(v===sel?' selected':'')+'>'+esc(t)+'</option>').join('');
 const tbl=(head,rows)=>rows.length?'<div class="scroll"><table><tr>'+head.map(h=>'<th>'+h+'</th>').join('')+'</tr>'+rows.map(r=>'<tr>'+r.map(c=>'<td>'+c+'</td>').join('')+'</tr>').join('')+'</table></div>':'<p class="mut">Zatím nezapsáno.</p>';
@@ -501,7 +509,7 @@ function team(){
    return earned(b,m,s,c)?[label]:[];
   });
   const insta=/^https:\/\//.test(m.instagram||'')?'<a href="'+esc(m.instagram)+'" target="_blank" rel="noopener">Instagram</a>':'';
-  return '<article class="card"><h2>'+(isImg(m.photo)?'<img src="'+m.photo+'" alt="" style="width:44px;height:44px;object-fit:cover;border-radius:50%;vertical-align:middle;margin-right:8px">':'👨‍🚒 ')+esc(m.name)+(m.nick?' <span class="mut">„'+esc(m.nick)+'“</span>':'')+'</h2><p><span class="badge" style="--c:var(--blue)">'+esc(m.role||'Bez postu')+'</span> '+(age!=null?age+' let':'')+'</p>'+
+  return '<article class="card"><h2>'+(isImg(m.photo)?'<img data-zoom="'+esc(m.id)+'" role="button" tabindex="0" title="Zvětšit fotku" src="'+m.photo+'" alt="Fotka: '+esc(m.name)+'" style="cursor:zoom-in;width:44px;height:44px;object-fit:cover;border-radius:50%;vertical-align:middle;margin-right:8px">':'👨‍🚒 ')+esc(m.name)+(m.nick?' <span class="mut">„'+esc(m.nick)+'“</span>':'')+'</h2><p><span class="badge" style="--c:var(--blue)">'+esc(m.role||'Bez postu')+'</span> '+(age!=null?age+' let':'')+'</p>'+
   '<p class="small mut">'+[m.status,m.drink&&'🍺 '+m.drink,m.power&&'⚡ '+m.power].filter(Boolean).map(esc).join(' · ')+'</p>'+(m.bio?'<p>'+esc(m.bio)+'</p>':'')+insta+
   tbl(['','2026','2027','Kariéra'],[['Starty',x=>x.starts],['Bedny',x=>x.medals],['Winrate',x=>x.starts?Math.round(x.wins/x.starts*100)+' %':'–'],['Docházka',x=>x.att==null?'–':x.att+' %'],['Chyby',x=>x.err],['Km',x=>x.km]].map(([n,f])=>[n,...cols.map(f)]))+
   (badges.length?'<div class="badges">'+badges.map(b=>'<span>'+b+'</span>').join('')+'</div>':'<p class="small mut">Zatím bez odznaků.</p>')+
@@ -522,10 +530,65 @@ function gallery(){
  return '<h1>Galerie</h1><p class="mut">Fotky a videa ze závodů</p>'+(canWrite?'<div class="row"><button class="pri" data-new="galerie">+ Přidat fotku nebo odkaz</button></div>':'')+
  (items.length?'<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;margin-top:12px">'+items.map(card).join('')+'</div>':'<section class="card"><p>Zatím tu nic není.</p><p class="mut">Přidejte fotku nebo odkaz na příspěvek tlačítkem nahoře. Videa, která zapíšete u závodů, se tu ukážou samy.</p></section>');
 }
+// ---------- Karta do Instagram stories ----------
+let erbImg=null;const erbReady=new Promise(ok=>{const i=new Image();i.onload=()=>{erbImg=i;ok()};i.onerror=()=>ok();i.src='erb.png'});
+async function storyCanvas(r){
+ await erbReady;try{await document.fonts?.ready}catch{}
+ const W=1080,H=1920,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');
+ const Y='#facc15',F='"Barlow Condensed","Arial Narrow",system-ui,sans-serif',txt=(t,x,y,px,col,w=800)=>{g.font=w+' '+px+'px '+F;g.fillStyle=col;g.textAlign='center';g.fillText(t,x,y,W-120)};
+ const bg=g.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#1d1f1a');bg.addColorStop(1,'#0d0e0c');g.fillStyle=bg;g.fillRect(0,0,W,H);
+ const glow=g.createRadialGradient(W*.85,H*.1,0,W*.85,H*.1,900);glow.addColorStop(0,'#facc1555');glow.addColorStop(1,'#facc1500');g.fillStyle=glow;g.fillRect(0,0,W,H);
+ [[Y,170,10],['#d9dde0',180,14],[Y,194,10]].forEach(([col,y,h])=>{g.fillStyle=col;g.fillRect(0,y,W,h)});
+ if(erbImg){const h=230,w=erbImg.width*h/erbImg.height;g.drawImage(erbImg,(W-w)/2,300,w,h)}
+ txt('SDH KRÁSNÁ',W/2,640,96,Y);
+ txt(String(r.name).toUpperCase(),W/2,800,110,'#f4f3ec');
+ txt(day(r.date)+' · '+(r.league||'Pohárová soutěž')+(r.cat==='dorost'?' · dorost':''),W/2,880,46,'#a3a698',600);
+ g.fillStyle=Y;g.beginPath();g.roundRect?g.roundRect(90,960,W-180,440,24):g.rect(90,960,W-180,440);g.fill();
+ const res=r.np?'NP':r.text?String(r.text):time(r)!=null?sec(+r.left>=+r.right?r.left:r.right):'–';
+ txt(r.np?'NEPLATNÝ POKUS':'NÁŠ ČAS',W/2,1050,52,'#1a1400');
+ txt(res,W/2,1320,260,'#1a1400',800);
+ let y=1520;
+ if(r.left||r.right){txt('L '+sec(r.left)+'   ·   P '+sec(r.right),W/2,y,64,'#f4f3ec',700);y+=120}
+ if(+r.rank>0){txt((+r.rank<=3?['🥇','🥈','🥉'][+r.rank-1]+' ':'')+r.rank+'. MÍSTO',W/2,y,96,Y);y+=110}
+ if(gap(r)!=null&&gap(r)>0)txt('na vítěze +'+fmt(gap(r))+' s',W/2,y,48,'#a3a698',600);
+ txt('@sdh_krasna',W/2,H-110,48,'#a3a698',700);
+ return c;
+}
+async function openStory(id){
+ const r=data.zavody.find(x=>x.id===id);if(!r)return;
+ $('#dlg').innerHTML='<h2>Karta do stories</h2><p class="mut small">Připravuji…</p>';if(!$('#dlg').open)$('#dlg').showModal();
+ const c=await storyCanvas(r),blob=await new Promise(ok=>c.toBlob(ok,'image/png')),file=new File([blob],'sdh-krasna-'+r.date+'.png',{type:'image/png'});
+ let canShare=false;try{canShare=!!navigator.canShare?.({files:[file]})}catch{}
+ $('#dlg').innerHTML='<h2>Karta do stories</h2><img src="'+c.toDataURL('image/jpeg',.8)+'" alt="Náhled karty" style="display:block;width:100%;max-width:260px;margin:8px auto;border-radius:10px"><div class="row">'+(canShare?'<button class="pri" data-share>📤 Sdílet (Instagram)</button>':'')+'<button '+(canShare?'':'class="pri" ')+'data-dl>⬇️ Stáhnout obrázek</button><button data-close>Zavřít</button></div><p class="mut small" id="storymsg">'+(canShare?'Ve sdílení vyberte Instagram → Příběh.':'Obrázek stáhněte a nahrajte do Instagram příběhu.')+'</p>';
+ $('#dlg [data-dl]').onclick=async()=>{try{await downloads.save({filename:file.name,data:blob})}catch{$('#storymsg').textContent='Stažení se nepovedlo.'}};
+ const sh=$('#dlg [data-share]');if(sh)sh.onclick=async()=>{try{await navigator.share({files:[file]})}catch(e){if(e?.name!=='AbortError')$('#storymsg').textContent='Sdílení se nepovedlo, stáhněte obrázek.'}};
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-story]');if(b)openStory(b.dataset.story)});
+// ---------- O nás ----------
+const ABOUT_DEF={title:'Jsme SDH Krásná',text:'Sbor dobrovolných hasičů z Krásné v Beskydech. Běháme požární útok v Beskydské lize (BLHPS), Východoslezském poháru (VSP) a na pohárových soutěžích po celém kraji.\n\n(Tenhle text si upravte: historie sboru, čím jsme výjimeční, na co jsme pyšní.)',nabor:'Chceš běhat s námi? Hledáme nové členy do týmu mužů i dorostu. Zkušenosti nejsou potřeba, všechno tě naučíme.',kontakt:'',email:'',telefon:''};
+function aboutData(){return {...ABOUT_DEF,...data.nastaveni.find(x=>x.id==='onas')}}
+function aboutHtml(t){return esc(t).split(/\n{2,}/).map(p=>'<p style="margin:0 0 10px">'+p.replace(/\n/g,'<br>')+'</p>').join('')}
+function about(){
+ const a=aboutData(),done=races().filter(ran),t=done.filter(counted).map(time),seasons=[...new Set(done.map(r=>String(r.date).slice(0,4)))];
+ const main=data.tym.filter(m=>!(m.squad?m.squad==='zalozni':m.role==='Náhradník'));
+ const contact=[a.kontakt&&'<div><b>'+esc(a.kontakt)+'</b></div>',a.email&&'<div>✉️ <span style="user-select:all">'+esc(a.email)+'</span></div>',a.telefon&&'<div>📞 <span style="user-select:all">'+esc(a.telefon)+'</span></div>','<div>📷 <a href="https://www.instagram.com/sdh_krasna" target="_blank" rel="noopener">@sdh_krasna</a></div>'].filter(Boolean).join('');
+ return '<section class="card" style="text-align:center"><img src="erb.png" alt="Znak obce Krásná" style="width:110px;display:block;margin:8px auto"><h1>'+esc(a.title)+'</h1></section>'+
+ '<div class="tiles">'+tile('👥','Členů v týmu',main.length)+tile('🏁','Odběhnutých závodů',done.length)+tile('🏆','Osobák',fmt(t.length?Math.min(...t):null))+tile('📅','Sezón na webu',seasons.length)+'</div>'+
+ '<section class="card"><h2>O nás</h2>'+aboutHtml(a.text)+'</section>'+
+ '<section class="card" style="border:2px solid var(--accent)"><h2>🔥 Nábor</h2>'+aboutHtml(a.nabor)+'<div style="display:grid;gap:6px;margin-top:8px">'+contact+'</div></section>'+
+ (canWrite?'<div class="row"><button class="pri" data-about>✏️ Upravit stránku O nás</button></div>':'');
+}
+function openAbout(){
+ const a=aboutData(),f=(n,l,ta)=>'<label class="full">'+l+(ta?'<textarea name="'+n+'" rows="'+(n==='text'?8:4)+'" style="width:100%">'+esc(a[n])+'</textarea>':'<input name="'+n+'" value="'+esc(a[n])+'">')+'</label>';
+ $('#dlg').innerHTML='<h2>Upravit O nás</h2><form id="af">'+f('title','Nadpis')+f('text','Text o sboru (prázdný řádek = nový odstavec)',1)+f('nabor','Nábor',1)+f('kontakt','Kontaktní osoba (např. Jakub, velitel družstva)')+f('email','E-mail')+f('telefon','Telefon')+'<div class="row full"><button class="pri">Uložit</button><button type="button" data-close>Zrušit</button></div><p id="err" class="full" role="alert"></p></form>';
+ $('#dlg').showModal();
+ $('#af').onsubmit=async e=>{e.preventDefault();const o=Object.fromEntries(new FormData(e.target));try{await db.doc('nastaveni/onas').set(o);$('#dlg').close()}catch{$('#err').textContent='Uložení se nepovedlo.'}};
+}
+document.addEventListener('click',e=>{if(e.target.closest('[data-about]'))openAbout()});
 function render(){
  const pg=page(),focus=document.activeElement?.id,pos=document.activeElement?.selectionStart;
  document.querySelectorAll('#menu a[href^="#"]').forEach(a=>a.hash==='#'+pg?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
- $('#view').innerHTML=({dashboard,kalendar:calendar,statistiky:stats,tym:team,galerie:gallery})[pg]();
+ $('#view').innerHTML=({dashboard,kalendar:calendar,statistiky:stats,tym:team,galerie:gallery,onas:about})[pg]();
  $('#lock').textContent=canWrite?'🔓 Odhlásit':session?'⚠️ Bez práv · Odhlásit':'🔒 Přihlásit';
  if(focus==='q'){$('#q').focus();try{$('#q').setSelectionRange(pos,pos)}catch{}}
 }
@@ -538,13 +601,35 @@ function openDetail(id){
  $('#dlg').innerHTML='<h2>'+esc(r.name)+'</h2><p><span class="badge" '+col(r)+'>'+esc(r.league)+'</span> '+day(r.date)+(r.cat==='dorost'?' · dorost':'')+'</p><h3>Výsledek</h3><p style="font-size:2rem"><b>'+result(r)+'</b></p>'+
  kv([['Umístění',r.rank?r.rank+'.':''],['Vítěz',r.winner||winT(r)!=null?(r.winner||'?')+(winT(r)!=null?' ('+fmt(winT(r))+')':''):''],['Ztráta na vítěze',gap(r)!=null?(gap(r)<=0?'vítězství':'+'+fmt(gap(r))+' s'):winT(r)!=null?(r.np?'NP':'chybí náš čas'):''],['Levý proud',r.left?sec(r.left):''],['Pravý proud',r.right?sec(r.right):''],['Body',r.points],['Varianta',r.variant],['Povrch',r.surface],['Chyba / zdržení',r.error],['Koš v kádi',r.kos],['Voda z mašiny',r.voda],['Voda na rozdělovači',r.rozd],['Výstřik',r.vystrik],['Poznámka',r.note],['Km tam',r.kmTam],['Km zpět',r.kmZpet]])+
  (!ran(r)&&data.tym.length?'<h3>Kdo jede ('+going(r).length+' / '+data.tym.length+')</h3><p>'+(going(r).map(i=>data.tym.find(m=>m.id===i)?.name).filter(Boolean).map(esc).join(', ')||'<span class="mut">Zatím nikdo nepotvrdil</span>')+'</p>':'')+(r.focus?'<h3>Trénink</h3><p>'+esc(r.focus)+'</p>':'')+'<h3>Sestava na startu</h3><p>'+(names.map(esc).join(', ')||'<span class="mut">Nezapsána</span>')+'</p>'+(day2.length>1?'<p class="small mut">Ten den: '+day2.map(x=>esc(x.name)).join(' → ')+'</p>':'')+link+
- '<div class="row">'+(canWrite?'<button class="pri" data-edit="'+esc(r.id)+'">Upravit</button><button data-del="zavody/'+esc(r.id)+'">Smazat</button>':'')+'<button data-close>Zavřít</button></div><p id="err" role="alert"></p>';
+ '<div class="row">'+(ran(r)?'<button class="pri" data-story="'+esc(r.id)+'">📸 Do stories</button>':'')+(canWrite?'<button data-edit="'+esc(r.id)+'">Upravit</button><button data-del="zavody/'+esc(r.id)+'">Smazat</button>':'')+'<button data-close>Zavřít</button></div><p id="err" role="alert"></p>';
  if(!$('#dlg').open)$('#dlg').showModal();
 }
 const RACE=[['name','Název soutěže','text'],['date','Datum','date'],['cat','Kategorie',['muzi','dorost']],['league','Liga / typ',Object.keys(LEAGUES)],['left','Levý proud (s)','number'],['right','Pravý proud (s)','number'],['np','Neplatný pokus',['ne','ano']],['text','Čas v jiném formátu'],['rank','Umístění','number'],['points','Body','number'],['variant','Varianta',['','3B','2B']],['daytime','Denní / noční',['','denní','noční']],['surface','Povrch',['','Beton','Asfalt','Tartan','Kostky','Tráva']],['error','Chyba / zdržení',['','Koš','Náběr','Stroj','Béčka','Rozdělovač','Levý proud','Pravý proud']],['errWho','Kdo chyboval','member'],['kos','Koš v kádi (s)','number'],['voda','Voda z mašiny (s)','number'],['rozd','Voda na rozdělovači (s)','number'],['vystrik','Výstřik (s)','number'],['start','Začátek (nepovinné)'],['kmTam','Km tam','number'],['kmZpet','Km zpět','number'],['winner','Vítěz závodu (sbor)'],['winTime','Čas vítěze (s), např. 15,48'],['video','Odkaz na video (https)','url'],['note','Poznámka'],['focus','Trénink: co se trénovalo a co nešlo'],['utoky','Trénink: další útoky (levý/pravý, oddělené středníkem, např. 17,5/18,2; 18/17,9)']];
 const MEMBER=[['name','Jméno','text'],['photo','Fotka (nepovinné)','photo'],['squad','Sestava',['','hlavni','zalozni']],['skipAbsence','Absence ve statistikách',['','ne','ano']],['nick','Přezdívka'],['role','Post',['',...POSTS,'Náhradník']],['birth','Datum narození','date'],['status','Vztahový status',['','Svobodný','Zadaný','Zasnoubený','Ženatý','Na lovu']],['drink','Oblíbený drink'],['power','Superschopnost'],['instagram','Instagram (https odkaz)','url'],['bio','Něco o něm']];
 const BADGE=[['icon','Ikona (emoji)'],['name','Název odznaku','text'],['desc','Popis'],['metric','Automatické přidávání podle','metric'],['threshold','Od kolika','number'],['scope','Počítat za',['kariera','sezona']]];
 const QUICK=['name','date','cat','league','left','right','np','rank','error','errWho'];
+let cropOut=null;
+function startCrop(src){
+ const box=$('#f .crop');if(!box)return;box.hidden=false;
+ box.innerHTML='<div class="cropbox" aria-label="Výřez fotky, posuňte prstem, přibližte dvěma prsty nebo posuvníkem"><img alt=""></div><label class="czl">Přiblížení<input type="range" min="1" max="4" step="0.01" value="1" aria-label="Přiblížení"></label><p class="mut small">Posuňte fotku prstem nebo myší, přibližte dvěma prsty, kolečkem nebo posuvníkem. Kolečko ukazuje, co bude vidět na kartě.</p>';
+ const img=box.querySelector('img'),cb=box.querySelector('.cropbox'),rng=box.querySelector('input');
+ let W=0,H=0,z=1,x=0,y=0,B=0;const pts=new Map();let pinch=null;
+ const base=()=>Math.max(B/W,B/H);
+ const clamp=()=>{const sc=base()*z,w=W*sc,h=H*sc;x=Math.min(0,Math.max(B-w,x));y=Math.min(0,Math.max(B-h,y))};
+ const out=()=>{const c=document.createElement('canvas'),N=600,k=N/B,sc=base()*z;c.width=c.height=N;const g=c.getContext('2d');g.fillStyle='#121311';g.fillRect(0,0,N,N);g.drawImage(img,x*k,y*k,W*sc*k,H*sc*k);cropOut=c.toDataURL('image/jpeg',.85)};
+ const draw=()=>{clamp();const sc=base()*z;img.style.width=W*sc+'px';img.style.height=H*sc+'px';img.style.transform='translate('+x+'px,'+y+'px)';rng.value=z;out()};
+ const zoomAt=(nz,cx,cy)=>{nz=Math.min(4,Math.max(1,nz));const r=nz/z;x=cx-(cx-x)*r;y=cy-(cy-y)*r;z=nz;draw()};
+ img.onload=()=>{W=img.naturalWidth;H=img.naturalHeight;B=cb.clientWidth;z=1;const sc=base();x=(B-W*sc)/2;y=(B-H*sc)/2;draw();$('#f [data-recrop]')?.removeAttribute('hidden')};
+ img.onerror=()=>{box.innerHTML='<p class="err">Fotku se nepodařilo načíst. Zkuste jiný soubor (JPG nebo PNG).</p>'};
+ img.src=typeof src==='string'?src:URL.createObjectURL(src);
+ rng.oninput=()=>zoomAt(+rng.value,B/2,B/2);
+ cb.addEventListener('wheel',e=>{e.preventDefault();const r=cb.getBoundingClientRect();zoomAt(z*(e.deltaY<0?1.08:1/1.08),e.clientX-r.left,e.clientY-r.top)},{passive:false});
+ cb.onpointerdown=e=>{cb.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY])};
+ cb.onpointermove=e=>{if(!pts.has(e.pointerId))return;const prev=pts.get(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);
+  if(pts.size===2){const [a,b]=[...pts.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]),r=cb.getBoundingClientRect(),cx=(a[0]+b[0])/2-r.left,cy=(a[1]+b[1])/2-r.top;if(pinch)zoomAt(z*d/pinch,cx,cy);pinch=d}
+  else{x+=e.clientX-prev[0];y+=e.clientY-prev[1];draw()}};
+ const up=e=>{pts.delete(e.pointerId);if(pts.size<2)pinch=null};cb.onpointerup=up;cb.onpointercancel=up;
+}
 function openForm(k,rec={},quick=false){
  armed=false;const isRace=k==='zavody';
  const field=([n,l,t='text'])=>{
@@ -564,12 +649,17 @@ function openForm(k,rec={},quick=false){
  (isRace?'<div class="full"><p class="mut small">Sestava na startu</p><div class="checks">'+(data.tym.map(m=>'<label><input type="checkbox" name="lineup" value="'+esc(m.id)+'"'+(lineup(rec).includes(m.id)?' checked':'')+'>'+esc(m.name)+'</label>').join('')||'<span class="mut small">Nejdřív přidejte členy v záložce Náš tým.</span>')+'</div></div>':'')+
  '<div class="row full"><button class="pri">Uložit</button><button type="button" data-close>Zrušit</button>'+(!isRace&&k!=='nastaveni'&&rec.id?'<button type="button" data-del="'+k+'/'+esc(rec.id)+'">'+(k==='tym'?'Smazat člena':k==='galerie'?'Smazat z galerie':'Smazat odznak')+'</button>':'')+'</div><p id="err" class="full" role="alert"></p></form>';
  if(!$('#dlg').open)$('#dlg').showModal();
+ cropOut=null;const phIn=k==='tym'&&$('#f input[name=photo]');
+ if(phIn){phIn.insertAdjacentHTML('afterend','<button type="button" class="small" data-recrop style="margin-top:6px"'+(isImg(rec.photo)?'':' hidden')+'>🔍 Upravit výřez</button><div class="crop" hidden></div>');
+  phIn.onchange=()=>{if(phIn.files[0])startCrop(phIn.files[0])};
+  $('#f [data-recrop]').onclick=()=>startCrop(rec.photo)}
  $('#f').onsubmit=async e=>{
   e.preventDefault();
   const btn=e.target.querySelector('.pri');if(btn.disabled)return;btn.disabled=true;
   const fd=new FormData(e.target),o={...rec,...Object.fromEntries(fd)};delete o.id;
   for(const [n,,t] of (k==='tym'?MEMBER:k==='galerie'?GALLERY:[])){
    if(t!=='photo')continue;const f=fd.get(n);delete o[n+'_del'];
+   if(k==='tym'&&cropOut&&!fd.get(n+'_del')){o[n]=cropOut;continue}
    if(f&&f.size){try{o[n]=await shrink(f,k==='tym'?320:1200,k==='tym'?.8:.75)}catch{btn.disabled=false;$('#err').textContent='Fotku se nepodařilo načíst. Zkuste jiný soubor (JPG nebo PNG).';return}}
    else o[n]=fd.get(n+'_del')?'':(rec[n]||'');
   }
@@ -585,6 +675,8 @@ function shrink(file,max,q){
 const isImg=v=>/^data:image\/(jpeg|png|webp);base64,/.test(String(v||''));
 const menu=on=>{$('#menu').classList.toggle('open',on);$('#shade').hidden=!on};
 $('#burger').onclick=()=>menu(true);$('#shade').onclick=()=>menu(false);
+document.addEventListener('click',e=>{const z=e.target.closest('[data-zoom]');if(!z)return;const m=data.tym.find(x=>x.id===z.dataset.zoom);if(!m||!isImg(m.photo))return;
+ $('#dlg').innerHTML='<div class="lb"><img src="'+m.photo+'" alt="Fotka: '+esc(m.name)+'"></div><div class="row"><b style="flex:1">'+esc(m.name)+'</b><button data-close>Zavřít</button></div>';$('#dlg').showModal()});
 document.addEventListener('click',async e=>{
  if(e.target.closest('#menu a'))menu(false);
  const b=e.target.closest('button');if(!b)return;const d=b.dataset;
