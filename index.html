@@ -148,7 +148,10 @@ textarea{font:inherit;color:var(--fg);background:var(--card2);border:1px solid v
 @media (prefers-reduced-motion:reduce){.live .dot{animation:none}}
 .linkish{background:none;border:0;padding:0;color:inherit;font-weight:400;cursor:pointer;text-align:left}.linkish:hover{text-decoration:underline}
 .homeicon .hi{width:46px;height:46px;border-radius:50%;background:#121311;border:3px solid #facc15;display:grid;place-items:center;box-shadow:0 0 0 6px #facc1544,0 0 24px #facc15aa}
-.homeicon img{width:28px;height:auto}
+.leaflet-container .leaflet-marker-pane .homeicon img{width:28px!important;height:auto!important}
+.leaflet-container svg{width:auto!important;height:auto!important;display:inline!important;max-width:none!important}
+.leaflet-container img{max-width:none!important}
+.leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.85) contrast(.9) saturate(.6)}
 .leaflet-container{background:#121311;font:inherit}
 .leaflet-popup-content-wrapper,.leaflet-popup-tip{background:var(--card);color:var(--fg);border:1px solid var(--line)}
 .leaflet-tooltip{background:var(--card);color:var(--fg);border:1px solid var(--line)}
@@ -288,7 +291,7 @@ async function drawMap(list){
  try{await loadLeaflet()}catch{el.innerHTML='<p class="mut" style="padding:16px">Mapu se nepodařilo načíst. Zkontrolujte připojení a obnovte stránku.</p>';return}
  if(!document.body.contains(el))return;el.innerHTML='';
  const L=window.L,m=L.map(el,{scrollWheelZoom:false,attributionControl:true}).setView(HOME,10);
- L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',{maxZoom:18,subdomains:'abcd',attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>'}).addTo(m);
+ L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(m);
  const cs=getComputedStyle(document.documentElement),cv=v=>cs.getPropertyValue(v).trim()||'#888',bounds=[HOME];
  const groups={};list.forEach(r=>{const c=coordsOf(r);if(!c)return;const k=c.map(v=>v.toFixed(3)).join();(groups[k]=groups[k]||{c,rs:[]}).rs.push(r)});
  Object.values(groups).forEach(({c,rs})=>{
