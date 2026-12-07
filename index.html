@@ -131,6 +131,9 @@ dialog{overflow-x:hidden}dialog form>*{min-width:0}
 @media (prefers-reduced-motion:reduce){.wr-anim{animation:none}.wr{transition:none}}
 .wr-tap{position:absolute;top:90px;bottom:0;z-index:0;cursor:pointer}.wr-tap.l{left:0;width:30%}.wr-tap.r{right:0;width:70%}
 .wr-body{position:relative;z-index:1;pointer-events:none}.wr-body select,.wr-body button,.wr-body a{pointer-events:auto}
+#wrsp{position:fixed;z-index:60;left:max(12px,env(safe-area-inset-left,0px));right:max(12px,env(safe-area-inset-right,0px));bottom:calc(env(safe-area-inset-bottom,0px) + 10px);max-width:640px;margin:auto;border-radius:12px;overflow:hidden;box-shadow:0 8px 30px #0008}
+#wrsp iframe{display:block;border:0}
+.wr{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 104px)}
 </style>
 <script>window.va=window.va||function(){(window.vaq=window.vaq||[]).push(arguments)};</script>
 <script defer src="/_vercel/insights/script.js"></script>
@@ -333,19 +336,28 @@ function wrMusic(){
  const tick=()=>{if(!on)return;while(next<ctx.currentTime+.3){note(hz(notes[step%notes.length]),next,.22,'triangle',.9);if(step%6===0)note(hz(bass[Math.floor(step/6)%4]-12),next,.7,'sine',1);next+=.16;step++}setTimeout(tick,60)};tick();
  wrAudio={stop(){on=false;out.gain.linearRampToValueAtTime(0,ctx.currentTime+.2);setTimeout(()=>ctx.close(),300)}};return true;
 }
+const SPOTIFY_TRACK='3iBUKOjPr3FTDnWlzocKPc';
+function wrPlayer(on){
+ let d=$('#wrsp');
+ if(!on){if(d)d.remove();return}
+ if(d)return;
+ d=document.createElement('div');d.id='wrsp';
+ d.innerHTML='<iframe title="Písnička k Wrapped" src="https://open.spotify.com/embed/track/'+SPOTIFY_TRACK+'?utm_source=generator&theme=0" width="100%" height="80" frameborder="0" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy"></iframe>';
+ document.body.append(d);
+}
 function openWrapped(pid=''){
  let el=$('#wr');if(!el){el=document.createElement('div');el.id='wr';el.className='wr';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label','Sezóna Wrapped');document.body.append(el)}
- wr={pid,i:0,s:wrSlides(pid)};el.hidden=false;document.body.style.overflow='hidden';wrShow();
+ wr={pid,i:0,s:wrSlides(pid)};el.hidden=false;wrPlayer(true);document.body.style.overflow='hidden';wrShow();
 }
 function wrShow(){
  const el=$('#wr'),n=wr.s.length;wr.i=Math.max(0,Math.min(n-1,wr.i));
  el.style.setProperty('--wbg',WR_BG[wr.i%WR_BG.length]);
- el.innerHTML='<div class="wr-bars">'+wr.s.map((_,i)=>'<i class="'+(i<wr.i?'done':i===wr.i?'now':'')+'"></i>').join('')+'</div><div class="wr-top"><span>SDH Krásná · Wrapped</span><span style="display:flex;gap:8px"><button data-wr-music aria-label="Hudba" aria-pressed="'+(!!wrAudio)+'">'+(wrAudio?'🔊':'🔇')+'</button><button data-wr-close aria-label="Zavřít">✕</button></span></div><button class="wr-tap l" data-wr-prev aria-label="Předchozí" style="background:none;border:0"></button><button class="wr-tap r" data-wr-next aria-label="Další" style="background:none;border:0"></button><div class="wr-body">'+wr.s[wr.i].h+'</div>';
+ el.innerHTML='<div class="wr-bars">'+wr.s.map((_,i)=>'<i class="'+(i<wr.i?'done':i===wr.i?'now':'')+'"></i>').join('')+'</div><div class="wr-top"><span>SDH Krásná · Wrapped</span><span style="display:flex;gap:8px"><button data-wr-close aria-label="Zavřít">✕</button></span></div><button class="wr-tap l" data-wr-prev aria-label="Předchozí" style="background:none;border:0"></button><button class="wr-tap r" data-wr-next aria-label="Další" style="background:none;border:0"></button><div class="wr-body">'+wr.s[wr.i].h+'</div>';
  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
  el.querySelectorAll('[data-n]').forEach(x=>{const to=+x.dataset.n,suf=x.textContent.replace(/^[\d\s]+/,'');if(reduce||!(to>1))return;const t0=performance.now(),dur=900;const f=t=>{const k=Math.min(1,(t-t0)/dur);x.textContent=Math.round(to*(1-Math.pow(1-k,3)))+suf;if(k<1&&x.isConnected)requestAnimationFrame(f)};requestAnimationFrame(f)});
  const sel=$('#wrp');if(sel)sel.onchange=()=>{if(sel.value)openWrapped(sel.value)};
 }
-function closeWrapped(){if(wrAudio){wrAudio.stop();wrAudio=null}const el=$('#wr');if(el)el.hidden=true;document.body.style.overflow='';wr=null}
+function closeWrapped(){wrPlayer(false);if(wrAudio){wrAudio.stop();wrAudio=null}const el=$('#wr');if(el)el.hidden=true;document.body.style.overflow='';wr=null}
 document.addEventListener('click',e=>{
  if(!wr)return;const t=e.target.closest('[data-wr-music],[data-wr-close],[data-wr-prev],[data-wr-next],[data-wr-again],[data-wr-team],[data-summary]');if(!t)return;
  if(t.matches('[data-wr-music]')){wrMusic();wrShow()}
