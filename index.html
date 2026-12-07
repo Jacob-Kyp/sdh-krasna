@@ -485,7 +485,7 @@ async function exportIcs(){
  $('#icsmsg').textContent=ok?'Uloženo ('+n+' akcí). Otevřete soubor v mobilu a přidejte do kalendáře. Kalendář připomene každou akci den předem v 18:00.':'Neuložilo se, zkuste to znovu.';
 }
 function calendar(){
- if(!month){const ds=data.zavody.map(r=>r.date).sort();const m=ds.some(d=>d.startsWith(today.slice(0,7)))?today:(ds.filter(d=>d<=today).pop()||today);if(ds.length)month=m.slice(0,7)}
+ if(!month)month=today.slice(0,7);
  const shownMonth=month||today.slice(0,7),[y,m]=shownMonth.split('-').map(Number),inMonth=data.zavody.filter(r=>String(r.date).startsWith(shownMonth)).sort(byDate);
  let body;
  if(calList)body=inMonth.length?raceList(inMonth):'<p class="mut">V tomto měsíci nic není.</p>';
