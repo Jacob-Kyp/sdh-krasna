@@ -171,6 +171,7 @@ textarea{font:inherit;color:var(--fg);background:var(--card2);border:1px solid v
 .partner{margin:0;display:flex;flex-direction:column;gap:8px}.partner>a,.partner>div{display:flex;flex-direction:column;gap:6px;color:var(--fg);text-decoration:none;flex:1}
 .plogo{height:110px;background:#fff;border-radius:4px;display:grid;place-items:center;padding:12px;overflow:hidden}.plogo img{max-height:86px;max-width:100%;object-fit:contain}
 .plogo span{font-family:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;font-weight:800;font-size:2.6rem;color:#1c1e1a;letter-spacing:.04em}
+.lstrip{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}.lstrip a{background:#fff;border-radius:4px;height:70px;display:grid;place-items:center;padding:8px;text-decoration:none;color:#1c1e1a;font-weight:700;font-size:.8rem;text-align:center}.lstrip img{max-height:54px;max-width:100%;object-fit:contain}
 .tipf{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;align-items:end}
 .tipcta{display:block;margin-top:12px;padding:14px 16px;border:2px dashed var(--accent);border-radius:6px;color:var(--accent);font-weight:700;text-decoration:none}
 </style>
@@ -351,7 +352,7 @@ function dashboard(){
  '<div class="row"><button data-planned class="'+(planned?'on':'')+'">Zobrazit plánované</button></div>'+
  '<p class="mut small">Kilometry jsou odhad od naší hasičárny a nejsou přesné.</p><div id="list">'+raceList(shown.slice(0,limit))+(shown.length>limit?'<button data-more>Zobrazit dalších 10 starších závodů</button>':'')+'</div>'+
  costs()+
- '<section class="card"><h2>💛 Podporují nás</h2><div class="badges">'+partners().map(p=>'<span>'+esc(p.name)+'</span>').join('')+'</div><p style="margin-top:10px"><a href="#partneri">Všichni partneři a sponzoři →</a></p></section>'+
+ '<section class="card"><h2>💛 Podporují nás</h2><div class="lstrip">'+partners().map(p=>'<a href="#partneri" title="'+esc(p.name)+'">'+(logoSrc(p)?'<img src="'+esc(logoSrc(p))+'" alt="'+esc(p.name)+'" loading="lazy">':'<span>'+esc(p.name)+'</span>')+'</a>').join('')+'</div><p style="margin-top:10px"><a href="#partneri">Všichni partneři a sponzoři →</a></p></section>'+
  (canWrite&&downloads?section('Záloha dat','<p class="mut small">Stáhne závody, tým, odznaky i náklady do jednoho souboru.</p><div class="row"><button data-backup>💾 Stáhnout zálohu</button></div><p id="backupmsg" role="status"></p>'):'');
 }
 const seasonYear=()=>F.y||(data.zavody.filter(r=>!training(r)&&ran(r)).map(r=>r.date.slice(0,4)).sort().pop()||today.slice(0,4));
@@ -657,11 +658,12 @@ const P_DEF=[
  {id:'nsa',name:'Národní sportovní agentura',typ:'Podpora z dotací',popis:'Program Můj klub: vybavení, soustředění mládeže a strava na soutěžích',url:'https://www.agenturasport.cz',order:6},
  {id:'posta',name:'Nadace České pošty',typ:'Podpora z dotací',popis:'Grant Pošťáci srdcem: vybavení pro mladé hasiče',order:7},
  {id:'mas',name:'MAS Pobeskydí, z. s.',typ:'Podpora z dotací',order:8}];
+const LOGOS=['obec','farma','casal','saft','msk','nsa','posta','mas'],logoSrc=p=>isImg(p.logo)?p.logo:LOGOS.includes(p.id)&&!p.logoOff?'loga/'+p.id+'.png':'';
 const partners=()=>(data.partneri.length?data.partneri:P_DEF).slice().sort((a,b)=>(+a.order||99)-(+b.order||99)||String(a.name).localeCompare(String(b.name),'cs'));
 const initials=n=>String(n||'?').replace(/(s\.r\.o\.|a\.s\.|z\. ?s\.|,)/g,'').split(/\s+/).filter(w=>w.length>2).slice(0,3).map(w=>w[0].toUpperCase()).join('')||String(n||'?')[0];
 function partnerCard(p){
  const link=/^https:\/\//.test(p.url||'')?p.url:'';
- const inner='<div class="plogo">'+(isImg(p.logo)?'<img src="'+p.logo+'" alt="Logo '+esc(p.name)+'">':'<span>'+esc(initials(p.name))+'</span>')+'</div><b>'+esc(p.name)+'</b>'+(p.popis?'<span class="mut small">'+esc(p.popis)+'</span>':'')+(link?'<span class="small" style="color:var(--accent)">Navštívit web →</span>':'');
+ const inner='<div class="plogo">'+(logoSrc(p)?'<img src="'+esc(logoSrc(p))+'" alt="Logo '+esc(p.name)+'" loading="lazy">':'<span>'+esc(initials(p.name))+'</span>')+'</div><b>'+esc(p.name)+'</b>'+(p.popis?'<span class="mut small">'+esc(p.popis)+'</span>':'')+(link?'<span class="small" style="color:var(--accent)">Navštívit web →</span>':'');
  return '<div class="card partner">'+(link?'<a href="'+esc(link)+'" target="_blank" rel="noopener">'+inner+'</a>':'<div>'+inner+'</div>')+(canWrite?'<button class="small" data-partner="'+esc(p.id)+'">Upravit</button>':'')+'</div>';
 }
 function partneri(){
