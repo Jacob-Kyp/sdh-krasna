@@ -594,7 +594,7 @@ const group=(list)=>{const t=list.filter(counted).map(time);return [list.length,
 function playerStats(m,list){
  const mine=list.filter(r=>lineup(r).includes(m.id)),rec=list.filter(r=>lineup(r).length);
  const skip=skipAbs(m);
- return {mine,starts:mine.length,absent:skip?0:rec.length-mine.length,att:skip||!rec.length?null:Math.round(mine.length/rec.length*100),medals:mine.filter(r=>+r.rank>=1&&+r.rank<=3).length,wins:mine.filter(r=>+r.rank===1).length,err:list.filter(r=>r.errWho===m.id).length,km:sum(mine,'km')};
+ return {m,list,mine,starts:mine.length,absent:skip?0:rec.length-mine.length,att:skip||!rec.length?null:Math.round(mine.length/rec.length*100),medals:mine.filter(r=>+r.rank>=1&&+r.rank<=3).length,wins:mine.filter(r=>+r.rank===1).length,err:list.filter(r=>r.errWho===m.id).length,km:sum(mine,'km')};
 }
 const INTER={kos:'Koš v kádi',voda:'Voda z mašiny',rozd:'Voda na rozdělovači',vystrik:'Výstřik z proudnic'};
 const num=v=>{const x=parseFloat(String(v??'').replace(',','.'));return x>0?x:null};
@@ -654,6 +654,56 @@ function stats(){
 }
 const METRICS={'':'Ručně',starts:'Počet startů',medals:'Umístění na bedně',wins:'Vítězství',night:'Noční závody',km:'Najeté km',clean:'Starty bez zapsané chyby'};
 const metric={starts:x=>x.starts,medals:x=>x.medals,wins:x=>x.wins,night:x=>x.mine.filter(r=>night(r)===true).length,km:x=>x.km,clean:x=>x.err?0:x.starts};
+// ---------- Další automatické odznaky ----------
+const catOf=r=>r.cat||'muzi',medal=r=>+r.rank>=1&&+r.rank<=3;
+const streak=(arr,ok)=>{let b=0,c=0;for(const r of arr){c=ok(r)?c+1:0;if(c>b)b=c}return b};
+const mineSorted=x=>x.mine.slice().sort(byDate);
+function teamBestIds(list){const best={},ids=new Set();for(const r of list.filter(counted)){const c=catOf(r);if(best[c]==null||time(r)<best[c])best[c]=time(r)}for(const r of list.filter(counted))if(time(r)===best[catOf(r)])ids.add(r.id);return ids}
+function rocketIds(){const ids=new Set(),best={},n={};for(const r of races().filter(ran).filter(counted)){const c=catOf(r),t=time(r);if(best[c]!=null&&(n[c]||0)>=5&&best[c]-t>0.5)ids.add(r.id);if(best[c]==null||t<best[c])best[c]=t;n[c]=(n[c]||0)+1}return ids}
+const proudSide=m=>m.role==='Levý proud'?'left':m.role==='Pravý proud'?'right':null;
+const firstYear=x=>{const s=parseInt(x.m.since);if(s>1900)return s;const a=races().filter(ran).filter(r=>lineup(r).includes(x.m.id)).map(r=>+r.date.slice(0,4));return a.length?Math.min(...a):null};
+const weekendKey=d=>{const t=new Date(d+'T12:00:00'),w=t.getDay();if(w!==5&&w!==6&&w!==0)return null;const sat=new Date(t);sat.setDate(t.getDate()+(w===5?1:w===0?-1:0));return sat.toISOString().slice(0,10)};
+Object.assign(METRICS,{
+ sub16:'Útoky pod 16 s',sub15:'Útoky pod 15 s',pbmaker:'Útoky s týmovým osobákem',nerves:'Platné pokusy za sebou (bez NP)',rookie:'První sezóna v týmu (1 = ano)',
+ aim:'Nejrychlejší proud v týmu (jen proudaři)',sync:'Proudy rozdílem pod 0,1 s',rocket:'Útoky lepší než dosavadní osobák o 0,5 s',fullseason:'Všechny závody sezóny (1 = ano)',
+ bday:'Závody v den narozenin',winstreak:'Výhry za sebou',medalstreak:'Bedny za sebou',comeback:'Bedna hned po NP',marathon:'Víkendy se 3 a více závody'});
+Object.assign(metric,{
+ sub16:x=>x.mine.filter(r=>counted(r)&&time(r)<16).length,
+ sub15:x=>x.mine.filter(r=>counted(r)&&time(r)<15).length,
+ pbmaker:x=>{const ids=teamBestIds(x.list||[]);return x.mine.filter(r=>ids.has(r.id)).length},
+ nerves:x=>streak(mineSorted(x),r=>!r.np),
+ rookie:x=>{const f=firstYear(x),ys=[...new Set((x.list||[]).map(r=>+r.date.slice(0,4)))];return f&&ys.length===1&&ys[0]===f&&x.starts?1:0},
+ aim:x=>{const s=proudSide(x.m);if(!s)return 0;const o=s==='left'?'right':'left';return x.mine.filter(r=>!r.np&&+r[s]>0&&+r[o]>0&&+r[s]<+r[o]).length},
+ sync:x=>x.mine.filter(r=>!r.np&&+r.left>0&&+r.right>0&&Math.abs(+r.left-+r.right)<0.1-1e-9).length,
+ rocket:x=>{const ids=rocketIds();return x.mine.filter(r=>ids.has(r.id)).length},
+ fullseason:x=>{const rec=(x.list||[]).filter(r=>lineup(r).length&&catOf(r)===catOf(x.mine[0]||{}));return rec.length>=3&&x.mine.length>0&&rec.every(r=>lineup(r).includes(x.m.id))?1:0},
+ bday:x=>{const b=String(x.m.birth||'').slice(5,10);return b?x.mine.filter(r=>r.date.slice(5,10)===b).length:0},
+ winstreak:x=>streak(mineSorted(x),r=>+r.rank===1),
+ medalstreak:x=>streak(mineSorted(x),medal),
+ comeback:x=>{const a=mineSorted(x);let n=0;for(let i=1;i<a.length;i++)if(a[i-1].np&&medal(a[i]))n++;return n},
+ marathon:x=>{const c={};for(const r of x.mine){const k=weekendKey(r.date);if(k)c[k]=(c[k]||0)+1}return Object.values(c).filter(v=>v>=3).length}});
+const NEW_BADGES=[
+ ['b_sub16','⚡','Pod 16 sekund','Byl u útoku rychlejšího než 16 s.','sub16',1,'kariera'],
+ ['b_sub15','⚡⚡','Pod 15 sekund','Byl u útoku rychlejšího než 15 s.','sub15',1,'kariera'],
+ ['b_pb','🏆','Strůjce osobáku','Běžel v sestavě, která zaběhla týmový osobák sezóny.','pbmaker',1,'sezona'],
+ ['b_nerves','🧊','Nervy ze železa','10 platných pokusů za sebou bez NP.','nerves',10,'kariera'],
+ ['b_rookie','🆕','Nováček','První sezóna v týmu.','rookie',1,'sezona'],
+ ['b_aim','🎯','Přesná muška','Jeho proud byl rychlejší než ten druhý aspoň 5×.','aim',5,'kariera'],
+ ['b_sync','⚖️','Dokonalá souhra','Proudy se lišily o méně než 0,1 s.','sync',1,'kariera'],
+ ['b_rocket','🚀','Raketový start','Útok lepší než dosavadní týmový osobák o víc než 0,5 s (počítá se od 6. závodu).','rocket',1,'kariera'],
+ ['b_full','📅','Celá sezóna','Odběhl všechny závody sezóny.','fullseason',1,'sezona'],
+ ['b_100','🔟','Klub stovky','100 startů celkem.','starts',100,'kariera'],
+ ['b_bday','🎂','Narozeninový závod','Závodil v den svých narozenin.','bday',1,'kariera'],
+ ['b_hattrick','🥇','Zlatý hattrick','3 výhry za sebou.','winstreak',3,'kariera'],
+ ['b_train','🔥','Rozjetý vlak','5 beden za sebou.','medalstreak',5,'kariera'],
+ ['b_comeback','🆙','Comeback','Po neplatném pokusu hned v dalším závodě bedna.','comeback',1,'kariera'],
+ ['b_marathon','🏃','Maratonec','3 závody během jednoho víkendu.','marathon',1,'kariera']];
+const missingBadges=()=>NEW_BADGES.filter(([id])=>!data.odznaky.some(b=>b.id===id));
+async function addNewBadges(btn){
+ btn.disabled=true;const base=Math.max(0,...data.odznaky.map(b=>+b.order||0));let i=0;
+ for(const [id,icon,name,desc,met,th,scope] of missingBadges()){i++;try{await db.doc('odznaky/'+id).set({icon,name,desc,metric:met,threshold:String(th),scope,order:String(base+i)})}catch{btn.disabled=false;btn.textContent='Nepovedlo se, zkus znovu';return}}
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-addbadges]');if(b&&canWrite)addNewBadges(b)});
 const badgeAt=b=>+b.threshold>0?+b.threshold:1;
 function earned(b,m,season,career){
  if(!metric[b.metric])return Array.isArray(m.badges)&&m.badges.includes(b.id);
@@ -662,7 +712,7 @@ function earned(b,m,season,career){
 const badges2=()=>[...data.odznaky].sort((a,b)=>(+a.order||99)-(+b.order||99)||String(a.name).localeCompare(String(b.name),'cs'));
 const rule=b=>metric[b.metric]?METRICS[b.metric]+': aspoň '+badgeAt(b)+(b.scope==='sezona'?' v sezóně':' za kariéru'):'ručně';
 function badgeList(){
- return '<section class="card"><h2>Odznaky</h2>'+(canWrite?'<div class="row" style="margin:0 0 8px"><button class="pri" data-new="odznaky">+ Nový odznak</button></div>':'')+
+ return '<section class="card"><h2>Odznaky</h2>'+(canWrite?'<div class="row" style="margin:0 0 8px"><button class="pri" data-new="odznaky">+ Nový odznak</button>'+(missingBadges().length?'<button data-addbadges>✨ Přidat '+missingBadges().length+' nových odznaků</button>':'')+'</div>':'')+
  tbl(['','Odznak','Přidává se',''],badges2().map(b=>[esc(b.icon||'🎖️'),'<b>'+esc(b.name)+'</b>'+(b.desc?'<div class="mut small">'+esc(b.desc)+'</div>':''),esc(rule(b)),canWrite?'<button data-badge="'+esc(b.id)+'">Upravit</button>':'']))+'</section>';
 }
 function team(){
@@ -950,7 +1000,7 @@ function openDetail(id){
  if(!$('#dlg').open)$('#dlg').showModal();
 }
 const RACE=[['name','Název soutěže','text'],['date','Datum','date'],['cat','Kategorie',['muzi','dorost']],['league','Liga / typ',Object.keys(LEAGUES)],['left','Levý proud (s)','number'],['right','Pravý proud (s)','number'],['np','Neplatný pokus',['ne','ano']],['text','Čas v jiném formátu'],['rank','Umístění','number'],['points','Body','number'],['variant','Varianta',['','3B','2B']],['daytime','Denní / noční',['','denní','noční']],['surface','Povrch',['','Beton','Asfalt','Tartan','Kostky','Tráva']],['error','Chyba / zdržení',['','Koš','Náběr','Stroj','Béčka','Rozdělovač','Levý proud','Pravý proud']],['errWho','Kdo chyboval','member'],['kos','Koš v kádi (s)','number'],['voda','Voda z mašiny (s)','number'],['rozd','Voda na rozdělovači (s)','number'],['vystrik','Výstřik (s)','number'],['start','Začátek (nepovinné)'],['kmTam','Km tam','number'],['kmZpet','Km zpět','number'],['coords','Souřadnice místa (nepovinné, např. 49.6053, 18.4377 z mapy). Stačí zadat jednou, příště se pro stejné místo doplní samy.'],['winner','Vítěz závodu (sbor)'],['winTime','Čas vítěze (s), např. 15,48'],['video','Odkaz na video (https)','url'],['note','Poznámka'],['focus','Trénink: co se trénovalo a co nešlo'],['utoky','Trénink: další útoky (levý/pravý, oddělené středníkem, např. 17,5/18,2; 18/17,9)']];
-const MEMBER=[['name','Jméno','text'],['photo','Fotka (nepovinné)','photo'],['squad','Sestava',['','hlavni','zalozni']],['skipAbsence','Absence ve statistikách',['','ne','ano']],['nick','Přezdívka'],['role','Post',['',...POSTS,'Náhradník']],['birth','Datum narození','date'],['status','Vztahový status',['','Svobodný','Zadaný','Zasnoubený','Ženatý','Na lovu']],['drink','Oblíbený drink'],['power','Superschopnost'],['instagram','Instagram (https odkaz)','url'],['bio','Něco o něm']];
+const MEMBER=[['name','Jméno','text'],['photo','Fotka (nepovinné)','photo'],['squad','Sestava',['','hlavni','zalozni']],['skipAbsence','Absence ve statistikách',['','ne','ano']],['nick','Přezdívka'],['role','Post',['',...POSTS,'Náhradník']],['birth','Datum narození','date'],['since','V týmu od roku (pro odznak Nováček)','number'],['status','Vztahový status',['','Svobodný','Zadaný','Zasnoubený','Ženatý','Na lovu']],['drink','Oblíbený drink'],['power','Superschopnost'],['instagram','Instagram (https odkaz)','url'],['bio','Něco o něm']];
 const BADGE=[['icon','Ikona (emoji)'],['name','Název odznaku','text'],['desc','Popis'],['metric','Automatické přidávání podle','metric'],['threshold','Od kolika','number'],['scope','Počítat za',['kariera','sezona']]];
 const QUICK=['name','date','cat','league','left','right','np','rank','error','errWho'];
 let cropOut=null;
