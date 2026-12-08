@@ -352,7 +352,7 @@ function dashboard(){
  const km=sum(data.zavody.filter(r=>r.date<=today&&(!F.y||r.date.startsWith(F.y))),'km');
  const shown=(planned?all.filter(r=>!ran(r)):done.slice().reverse()).filter(r=>!F.q||r.name.toLowerCase().includes(F.q.toLowerCase()));
  const nw=newsSorted()[0],ot=openTipRaces()[0];
- return '<h1>Týmový Dashboard</h1><p class="mut">Výsledky & Analýza SDH Krásná</p>'+filters(true)+countdown()+(ot&&tipsOk?'<a class="tipcta" href="#tipovacka">🎯 Tipni si náš čas na '+esc(ot.name)+' →</a>':'')+resultCard()+migrateCard()+(nw?newsCard(nw,true):'')+'<div class="row"><button class="pri" data-wrapped>🎁 Sezóna Wrapped</button><button data-summary>📸 Shrnutí sezóny</button></div>'+
+ return '<h1>Týmový Dashboard</h1><p class="mut">Výsledky & Analýza SDH Krásná</p>'+filters(true)+countdown()+(ot&&tipsOk?'<a class="tipcta" href="#tipovacka">🎯 Tipni si náš čas na '+esc(ot.name)+' →</a>':'')+resultCard()+migrateCard()+(nw?newsCard(nw,true):'')+wrButtons()+visCard()+
  (canWrite?'<div class="row"><button class="pri" data-quick>⚡ Rychlý zápis</button><button data-new="zavody">+ Zapsat útok (vše)</button></div>':'')+
  '<div class="hero"><div><span>🏆 OSOBÁK</span><b>'+fmt(best)+'</b></div><span>'+(best==null?'':esc(done.find(r=>counted(r)&&time(r)===best).name)+', '+day(done.find(r=>counted(r)&&time(r)===best).date))+'</span></div><div class="tiles">'+tile('⏱️','Průměr',fmt(mean(t)))+tile('🏅','Na bedně',medals+'×')+
  tile('🔥','Fazóna (bedny)',last.filter(r=>+r.rank>=1&&+r.rank<=3).length+' / '+last.length,'<div class="small mut">posledních 5 závodů</div>')+
@@ -418,7 +418,7 @@ function wrSlides(pid){
  if(p){const st=playerStats(p,season),bd=badges2().filter(b=>earned(b,p,st,playerStats(p,races().filter(ran))));add('odznaky','<div class="wr-k wr-anim">Tvoje odznaky</div>'+big(bd.length)+'<div class="wr-list wr-anim">'+(bd.slice(0,6).map(b=>'<div><span>'+esc(b.icon||'🎖️')+' '+esc(b.name)+'</span></div>').join('')||'<div><span>Zatím žádný, příště to bude!</span></div>')+'</div>')}
  else{const top=data.tym.map(m=>[m,season.filter(r=>lineup(r).includes(m.id)).length]).filter(x=>x[1]&&x[0].role!=='Náhradník').sort((a,b)=>b[1]-a[1]);if(top.length)add('lide','<div class="wr-k wr-anim">Nejvíc startů</div><div class="wr-mid wr-anim">'+esc(top[0][0].nick||top[0][0].name)+'</div><div class="wr-list wr-anim">'+top.slice(0,5).map(([m,n])=>'<div><span>'+esc(m.name)+'</span><b>'+n+'×</b></div>').join('')+'</div>')}
  wrExtra(add,big,{y,p,mine,okM,best,kmAll});
- add('konec','<div class="wr-k wr-anim">'+esc(y)+' v kostce</div><div class="wr-list wr-anim">'+[['Závodů',mine.length],['Osobák',best?fmt(time(best)):'–'],['Na bedně',medals.length+'×'],['Najeto','≈ '+kmAll+' km']].map(([a,b])=>'<div><span>'+a+'</span><b>'+b+'</b></div>').join('')+'</div><div class="wr-mid wr-anim" style="margin-top:8px">Díky za sezónu'+(p?', '+name:'')+'! 💛</div><div class="row wr-anim"><button class="wr-btn" data-wr-again>Přehrát znovu</button>'+(p?'<button class="wr-btn ghost" data-wr-team>Týmový Wrapped</button>':'<button class="wr-btn ghost" data-summary>📸 Karta na Instagram</button>')+'</div>');
+ add('konec','<div class="wr-k wr-anim">'+esc(y)+' v kostce</div><div class="wr-list wr-anim">'+[['Závodů',mine.length],['Osobák',best?fmt(time(best)):'–'],['Na bedně',medals.length+'×'],['Najeto','≈ '+kmAll+' km']].map(([a,b])=>'<div><span>'+a+'</span><b>'+b+'</b></div>').join('')+'</div><div class="wr-mid wr-anim" style="margin-top:8px">Díky za sezónu'+(p?', '+name:'')+'! 💛</div><div class="row wr-anim"><button class="wr-btn" data-wr-again>Přehrát znovu</button>'+(p?'<button class="wr-btn ghost" data-wr-team>Týmový Wrapped</button>':'<button class="wr-btn ghost" data-summary>📸 Karta na Instagram</button>').replace(/<button[^>]*data-summary[^>]*>[^<]*<\/button>/,shown('summary')?'$&':'')+'</div>');
  return S;
 }
 function wrExtra(add,big,{y,p,mine,okM,best,kmAll}){
@@ -460,7 +460,6 @@ function wrMusic(){
 const SPOTIFY_TRACK='3iBUKOjPr3FTDnWlzocKPc';
 let spApi=null,spCtrl=null;const spReady=new Promise(ok=>{window.onSpotifyIframeApiReady=api=>{spApi=api;ok(api)}});
 function spLoad(){if(document.getElementById('spapi'))return;const s=document.createElement('script');s.id='spapi';s.src='https://open.spotify.com/embed/iframe-api/v1';s.async=true;document.head.append(s)}
-spLoad();
 function wrPlayer(on){
  let d=$('#wrsp');
  if(!on){try{spCtrl?.destroy()}catch{}spCtrl=null;if(d)d.remove();return}
@@ -481,19 +480,42 @@ function wrPlayer(on){
  };
  if(spApi)go(spApi);else spReady.then(go);
 }
+// Vlastní hudba: když je vedle index.html soubor wrapped.mp3, hraje ten (i na iPhonu, dokola). Jinak přehrávač Spotify.
+let wrMp3=null;
+function wrSong(){
+ const a=new Audio('wrapped.mp3');a.loop=true;a.preload='auto';wrMp3=a;
+ a.play().catch(()=>{if(wrMp3===a){wrMp3=null;if(wr)wrPlayer(true)}});
+}
+// ---------- Viditelnost Wrapped a Shrnutí sezóny ----------
+const vis=()=>({wrapped:true,summary:true,...data.nastaveni.find(x=>x.id==='zobrazeni')});
+const shown=k=>vis()[k]!==false;
+let visOpen=false;document.addEventListener('toggle',e=>{if(e.target.matches?.('[data-visbox]'))visOpen=e.target.open},true);
+function wrButtons(){
+ const b=[];const tag=k=>canWrite&&!shown(k)?' <small>(skryto)</small>':'';
+ if(shown('wrapped')||canWrite)b.push('<button class="pri" data-wrapped>🎁 Sezóna Wrapped'+tag('wrapped')+'</button>');
+ if(shown('summary')||canWrite)b.push('<button data-summary>📸 Shrnutí sezóny'+tag('summary')+'</button>');
+ return b.length?'<div class="row">'+b.join('')+'</div>':'';
+}
+function visCard(){
+ if(!canWrite)return '';const v=vis(),c=(k,t)=>'<label class="npl"><input type="checkbox" data-vis="'+k+'"'+(v[k]!==false?' checked':'')+'> '+t+'</label>';
+ return '<details class="card" data-visbox'+(visOpen?' open':'')+'><summary><b>👁️ Co uvidí návštěvníci</b> <span class="mut small">(jen pro správce)</span></summary><div style="margin-top:10px">'+c('wrapped','🎁 Sezóna Wrapped')+c('summary','📸 Shrnutí sezóny')+'<p class="mut small">Co je odškrtnuté, návštěvníci neuvidí. Ty jako správce to vidíš pořád, s poznámkou „skryto“.</p><p id="vismsg" class="small" role="status"></p></div></details>';
+}
+document.addEventListener('change',async e=>{const c=e.target.closest('[data-vis]');if(!c||!canWrite)return;
+ const v=vis();delete v.id;v[c.dataset.vis]=c.checked;c.disabled=true;
+ try{await db.doc('nastaveni/zobrazeni').set(v)}catch{const m=$('#vismsg');if(m)m.textContent='Uložení se nepovedlo, zkus to znovu.';c.checked=!c.checked}c.disabled=false});
 function openWrapped(pid=''){
  let el=$('#wr');if(!el){el=document.createElement('div');el.id='wr';el.className='wr';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label','Sezóna Wrapped');document.body.append(el)}
- wr={pid,i:0,s:wrSlides(pid)};el.hidden=false;wrPlayer(true);document.body.style.overflow='hidden';wrShow();
+ wr={pid,i:0,s:wrSlides(pid)};el.hidden=false;if(!wrAudio)wrMusic();document.body.style.overflow='hidden';wrShow();
 }
 function wrShow(){
  const el=$('#wr'),n=wr.s.length;wr.i=Math.max(0,Math.min(n-1,wr.i));
  el.style.setProperty('--wbg',WR_BG[wr.i%WR_BG.length]);
- el.innerHTML='<div class="wr-bars">'+wr.s.map((_,i)=>'<i class="'+(i<wr.i?'done':i===wr.i?'now':'')+'"></i>').join('')+'</div><div class="wr-top"><span>SDH Krásná · Wrapped</span><span style="display:flex;gap:8px"><button data-wr-close aria-label="Zavřít">✕</button></span></div><button class="wr-tap l" data-wr-prev aria-label="Předchozí" style="background:none;border:0"></button><button class="wr-tap r" data-wr-next aria-label="Další" style="background:none;border:0"></button><div class="wr-body">'+wr.s[wr.i].h+'</div>';
+ el.innerHTML='<div class="wr-bars">'+wr.s.map((_,i)=>'<i class="'+(i<wr.i?'done':i===wr.i?'now':'')+'"></i>').join('')+'</div><div class="wr-top"><span>SDH Krásná · Wrapped</span><span style="display:flex;gap:8px"><button data-wr-music aria-label="'+(wrAudio?'Vypnout hudbu':'Zapnout hudbu')+'">'+(wrAudio?'🔊':'🔇')+'</button><button data-wr-close aria-label="Zavřít">✕</button></span></div><button class="wr-tap l" data-wr-prev aria-label="Předchozí" style="background:none;border:0"></button><button class="wr-tap r" data-wr-next aria-label="Další" style="background:none;border:0"></button><div class="wr-body">'+wr.s[wr.i].h+'</div>';
  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
  el.querySelectorAll('[data-n]').forEach(x=>{const to=+x.dataset.n,suf=x.textContent.replace(/^[\d\s]+/,'');if(reduce||!(to>1))return;const t0=performance.now(),dur=900;const f=t=>{const k=Math.min(1,(t-t0)/dur);x.textContent=Math.round(to*(1-Math.pow(1-k,3)))+suf;if(k<1&&x.isConnected)requestAnimationFrame(f)};requestAnimationFrame(f)});
  const sel=$('#wrp');if(sel)sel.onchange=()=>{if(sel.value)openWrapped(sel.value)};
 }
-function closeWrapped(){wrPlayer(false);if(wrAudio){wrAudio.stop();wrAudio=null}const el=$('#wr');if(el)el.hidden=true;document.body.style.overflow='';wr=null}
+function closeWrapped(){wrPlayer(false);if(wrMp3){wrMp3.pause();wrMp3=null}if(wrAudio){wrAudio.stop();wrAudio=null}const el=$('#wr');if(el)el.hidden=true;document.body.style.overflow='';wr=null}
 document.addEventListener('click',e=>{
  if(!wr)return;const t=e.target.closest('[data-wr-music],[data-wr-close],[data-wr-prev],[data-wr-next],[data-wr-again],[data-wr-team],[data-summary]');if(!t)return;
  if(t.matches('[data-wr-music]')){wrMusic();wrShow()}
@@ -876,7 +898,7 @@ function about(){
  const a=aboutData(),done=races().filter(ran),t=done.filter(counted).map(time),years=[...new Set(done.map(r=>+String(r.date).slice(0,4)))].filter(Boolean),first=parseInt(a.prvni),last=Math.max(new Date().getFullYear()-(done.some(r=>String(r.date).startsWith(String(new Date().getFullYear())))?0:1),...years),nSeasons=first>1900&&first<=last?last-first+1:years.length;
  const main=data.tym.filter(m=>!(m.squad?m.squad==='zalozni':m.role==='Náhradník'));
  const contact=[a.kontakt&&'<div><b>'+esc(a.kontakt)+'</b></div>',a.email&&'<div>✉️ <span style="user-select:all">'+esc(a.email)+'</span></div>',a.telefon&&'<div>📞 <span style="user-select:all">'+esc(a.telefon)+'</span></div>','<div>📷 <a href="https://www.instagram.com/sdh_krasna" target="_blank" rel="noopener">@sdh_krasna</a></div>'].filter(Boolean).join('');
- return '<section class="card ahero"><img src="erb.png" alt="Znak obce Krásná" class="aerb"><h1>'+esc(a.title)+'</h1><span class="acredit">Foto: Lukáš Janečka</span></section>'+
+ return '<section class="card ahero"><img src="erb.png" alt="Znak obce Krásná" class="aerb"><h1>'+esc(a.title)+'</h1></section>'+
  '<div class="tiles">'+tile('👥','Členů v týmu',main.length)+tile('🏁','Odběhnutých závodů',done.length)+tile('🏆','Osobák',fmt(t.length?Math.min(...t):null))+tile('📅','Odběhaných sezón',nSeasons)+'</div>'+
  '<section class="card"><h2>O nás</h2>'+aboutHtml(a.text)+'</section>'+
  '<section class="card" style="border:2px solid var(--accent)"><h2>🔥 Nábor</h2>'+aboutHtml(a.nabor)+'<div style="display:grid;gap:6px;margin-top:8px">'+contact+'</div></section>'+
@@ -997,8 +1019,8 @@ document.addEventListener('click',async e=>{
  else if('close' in d)$('#dlg').close();
  else if(d.result)openResult(d.result);
  else if('quick' in d)openForm('zavody',{cat:F.c||'muzi',date:today},true);
- else if('summary' in d)openSummary();
- else if('wrapped' in d)openWrapped();
+ else if('summary' in d){if(shown('summary')||canWrite)openSummary()}
+ else if('wrapped' in d){if(shown('wrapped')||canWrite)openWrapped()}
  else if('save' in d)saveCard();
  else if('backup' in d)backup();
  else if(d.fold){document.querySelectorAll('details[data-sec]').forEach(x=>x.open=d.fold==='1')}
