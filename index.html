@@ -186,6 +186,7 @@ textarea{font:inherit;color:var(--fg);background:var(--card2);border:1px solid v
 .newb{border:2px solid var(--accent)}.newb ul{margin:0;padding-left:18px;display:grid;gap:6px}.nbb{font-weight:700;color:var(--accent)}.nbicons{font-size:1.15rem;display:flex;flex-wrap:wrap;gap:4px 6px;margin-top:4px}
 .btip{position:relative;cursor:help;outline:none;border-radius:4px}.btip:focus-visible{box-shadow:0 0 0 2px var(--accent)}
 #tipbox{position:fixed;z-index:1000;background:#111;color:#fff;border:1px solid var(--accent);padding:6px 10px;border-radius:6px;font-size:.85rem;font-weight:600;max-width:min(320px,90vw);pointer-events:none;box-shadow:0 4px 14px #0008}
+#f label:has(textarea){grid-column:1/-1}
 .tipcta{display:block;margin-top:12px;padding:14px 16px;border:2px dashed var(--accent);border-radius:6px;color:var(--accent);font-weight:700;text-decoration:none}
 </style>
 <script>window.va=window.va||function(){(window.vaq=window.vaq||[]).push(arguments)};</script>
@@ -358,7 +359,7 @@ function dashboard(){
  const km=sum(data.zavody.filter(r=>r.date<=today&&(!F.y||r.date.startsWith(F.y))),'km');
  const shown=(planned?all.filter(r=>!ran(r)):done.slice().reverse()).filter(r=>!F.q||r.name.toLowerCase().includes(F.q.toLowerCase()));
  const nw=newsSorted()[0],ot=openTipRaces()[0];
- return '<h1>Týmový Dashboard</h1><p class="mut">Výsledky & Analýza SDH Krásná</p>'+filters(true)+(see('countdown')?countdown():'')+(ot&&tipsOk&&see('tab_tipovacka')?'<a class="tipcta" href="#tipovacka">🎯 Tipni si náš čas na '+esc(ot.name)+' →</a>':'')+resultCard()+migrateCard()+(see('newbadges')?newBadgesCard():'')+(nw&&see('news')&&see('tab_aktuality')?newsCard(nw,true):'')+wrButtons()+visCard()+
+ return '<h1>Týmový Dashboard</h1><p class="mut">Výsledky & Analýza SDH Krásná</p>'+filters(true)+(see('countdown')?countdown():'')+(ot&&tipsOk&&see('tab_tipovacka')?'<a class="tipcta" href="#tipovacka">🎯 Tipni si náš čas na '+esc(ot.name)+' →</a>':'')+resultCard()+migrateCard()+backupCard()+(see('newbadges')?newBadgesCard():'')+(nw&&see('news')&&see('tab_aktuality')?newsCard(nw,true):'')+wrButtons()+visCard()+
  (canWrite?'<div class="row"><button class="pri" data-quick>⚡ Rychlý zápis</button><button data-new="zavody">+ Zapsat útok (vše)</button></div>':'')+
  (see('stats')?'<div class="hero"><div><span>🏆 OSOBÁK</span><b>'+fmt(best)+'</b></div><span>'+(best==null?'':esc(done.find(r=>counted(r)&&time(r)===best).name)+', '+day(done.find(r=>counted(r)&&time(r)===best).date))+'</span></div><div class="tiles">'+tile('⏱️','Průměr',fmt(mean(t)))+tile('🏅','Na bedně',medals+'×')+
  tile('🔥','Fazóna (bedny)',last.filter(r=>+r.rank>=1&&+r.rank<=3).length+' / '+last.length,'<div class="small mut">posledních 5 závodů</div>')+
@@ -368,7 +369,7 @@ function dashboard(){
  '<p class="mut small">Kilometry jsou odhad od naší hasičárny a nejsou přesné.</p><div id="list">'+raceList(shown.slice(0,limit))+(shown.length>limit?'<button data-more>Zobrazit dalších 10 starších závodů</button>':'')+'</div>':'')+
  (see('costs')?costs():'')+
  (see('partners')?'<section class="card"><h2>💛 Podporují nás</h2><div class="lstrip">'+partners().map(p=>'<a href="#partneri" title="'+esc(p.name)+'">'+(logoSrc(p)?'<img src="'+esc(logoSrc(p))+'" alt="'+esc(p.name)+'" loading="lazy">':'<span>'+esc(p.name)+'</span>')+'</a>').join('')+'</div>'+(see('tab_partneri')?'<p style="margin-top:10px"><a href="#partneri">Všichni partneři a sponzoři →</a></p>':'')+'</section>':'')+
- (canWrite&&downloads?section('Záloha dat','<p class="mut small">Stáhne závody, tým, odznaky i náklady do jednoho souboru.</p><div class="row"><button data-backup>💾 Stáhnout zálohu</button></div><p id="backupmsg" role="status"></p>'):'');
+ (canWrite&&downloads?section('Záloha dat','<p class="mut small">Stáhne závody, tým, odznaky i náklady do jednoho souboru.</p><div class="row"><button data-backup>💾 Stáhnout zálohu</button></div><p data-backupmsg role="status"></p>'):'');
 }
 const seasonYear=()=>F.y||(data.zavody.filter(r=>!training(r)&&ran(r)).map(r=>r.date.slice(0,4)).sort().pop()||today.slice(0,4));
 let downloads=null;
@@ -377,7 +378,16 @@ async function save(filename,blob){
 }
 async function backup(){
  const ok=await save('sdh-krasna-zaloha-'+today+'.json',JSON.stringify({datum:today,...data},null,1));
- $('#backupmsg').textContent=ok?'Záloha uložena.':'Záloha se neuložila. Zkuste to znovu a stažení potvrďte.';
+ document.querySelectorAll('[data-backupmsg]').forEach(m=>m.textContent=ok?'Záloha uložena. Schovej si soubor třeba na Google Disk nebo do e-mailu.':'Záloha se neuložila. Zkuste to znovu a stažení potvrďte.');
+ if(ok&&canWrite){backupJust=true;try{await db.doc('nastaveni/zaloha').set({last:today})}catch{}}
+}
+// Připomínka zálohy: správci se jednou za 30 dní ukáže na Dashboardu
+const BACKUP_DAYS=30;let backupJust=false;
+function backupCard(){
+ if(!canWrite||!downloads)return '';const last=data.nastaveni.find(x=>x.id==='zaloha')?.last,d=last?Math.round((Date.parse(today)-Date.parse(last))/864e5):null;
+ if(backupJust&&d===0)return '<section class="card" style="border:2px solid var(--accent)"><h2>✅ Záloha stažená</h2><p>Díky! Soubor najdeš ve Stažených souborech. Schovej si ho mimo web, třeba na Google Disk nebo do e-mailu. Další připomínka přijde za '+BACKUP_DAYS+' dní.</p></section>';
+ if(d!=null&&d<BACKUP_DAYS)return '';
+ return '<section class="card" style="border:2px dashed var(--accent)"><h2>💾 Je čas na zálohu</h2><p>'+(last?'Poslední záloha byla '+day(last)+', tedy před '+d+' dny.':'Zatím jste si nestáhli žádnou zálohu.')+' Stáhni si soubor se všemi daty webu a schovej ho mimo web, třeba na Google Disk nebo do e-mailu.</p><div class="row"><button class="pri" data-backup>💾 Stáhnout zálohu</button></div><p data-backupmsg role="status" class="small"></p></section>';
 }
 function drawCard(cv){
  const y=seasonYear(),done=races().filter(r=>ran(r)&&r.date.startsWith(y)&&(!F.c||(r.cat||'muzi')===F.c)),ok=done.filter(counted),t=ok.map(time);
