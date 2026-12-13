@@ -33,7 +33,8 @@ async function loadRaces({ url, key }) {
 
 function buildIcs(races, host, onlyRaces) {
   const now = new Date(), stamp = now.toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
-  const from = new Date(now.getTime() - 120 * 864e5).toISOString().slice(0, 10);
+  // Celá letošní i loňská sezóna + všechno plánované
+  const from = (now.getUTCFullYear() - 1) + '-01-01';
   const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//SDH Krasna//Kalendar//CS', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
     'X-WR-CALNAME:' + (onlyRaces ? 'SDH Krásná – závody' : 'SDH Krásná'), 'X-WR-TIMEZONE:Europe/Prague',
     'REFRESH-INTERVAL;VALUE=DURATION:PT6H', 'X-PUBLISHED-TTL:PT6H'];
