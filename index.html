@@ -293,6 +293,7 @@ function raceList(rows){
 }
 const costsFor=y=>({...MONEY,...data.nastaveni.find(x=>x.id===y)});
 // Startovné a spotřeba: když je u závodu vyplněné, platí to; jinak průměr ze sezóny
+const webLink=u=>{u=String(u||'').trim();if(!u)return '';if(/^https?:\/\//i.test(u))return /^https?:\/\/[^\s"'<>]+$/i.test(u)?u:'';if(/^(www\.)?[a-z0-9-]+(\.[a-z0-9-]+)+(\/[^\s"'<>]*)?$/i.test(u))return 'https://'+u;return ''};
 const feeOf=r=>{const v=String(r.fee??'').trim();if(v==='')return null;const x=parseFloat(v.replace(',','.'));return isNaN(x)?null:Math.max(0,x)};
 function costCalc(y){
  const c=costsFor(y),inYear=data.zavody.filter(x=>String(x.date).startsWith(y)&&x.date<=today),r=inYear.filter(x=>!training(x)&&ran(x));
@@ -848,7 +849,7 @@ function team(){
 const GALLERY=[['title','Popisek','text'],['date','Datum','date'],['photo','Fotka','photo'],['url','Nebo odkaz (Instagram, YouTube…)','url']];
 function gallery(){
  const items=[...data.galerie.map(g=>({...g,kind:'g'})),...data.zavody.filter(r=>/^https:\/\//.test(r.video||'')).map(r=>({id:r.id,title:r.name,date:r.date,url:r.video,kind:'v'}))].sort((a,b)=>String(b.date).localeCompare(String(a.date)));
- const card=g=>{const link=/^https:\/\//.test(g.url||'')?g.url:'',yt=/youtu/.test(link),ig=/instagram/.test(link);
+ const card=g=>{const link=webLink(g.url),yt=/youtu/.test(link),ig=/instagram/.test(link);
   return '<article class="card" style="margin:0">'+(isImg(g.photo)?'<img loading="lazy" src="'+g.photo+'" alt="'+esc(g.title)+'" style="width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:4px;display:block">':'<div style="aspect-ratio:4/3;display:grid;place-items:center;background:var(--card2);border-radius:4px;font-size:3rem">'+(yt?'▶️':ig?'📷':g.kind==='v'?'▶️':'🔗')+'</div>')+
   '<p><b>'+esc(g.title||'Bez popisku')+'</b><br><span class="mut small">'+day(g.date)+(g.kind==='v'?' · video ze závodu':'')+'</span></p><div class="row" style="margin-top:6px">'+(link?'<a href="'+esc(link)+'" target="_blank" rel="noopener">'+(yt?'Přehrát na YouTube':ig?'Otevřít na Instagramu':'Otevřít odkaz')+'</a>':'')+(canWrite&&g.kind==='g'?'<button data-gal="'+esc(g.id)+'">Upravit</button>':'')+'</div></article>'};
  return '<h1>Galerie</h1><p class="mut">Fotky a videa ze závodů</p>'+(canWrite?'<div class="row"><button class="pri" data-new="galerie">+ Přidat fotku nebo odkaz</button></div>':'')+
@@ -858,7 +859,7 @@ function gallery(){
 const NEWS=[['title','Nadpis','text'],['date','Datum','date'],['text','Text (prázdný řádek = nový odstavec)','textarea'],['photo','Fotka (nepovinné)','photo'],['url','Odkaz (nepovinné, např. Instagram)','url']];
 const newsSorted=()=>data.aktuality.slice().sort((a,b)=>String(b.date).localeCompare(String(a.date))||String(b.id).localeCompare(String(a.id)));
 function newsCard(n,short){
- const link=/^https:\/\//.test(n.url||'')?n.url:'',txt=String(n.text||''),cut=short&&txt.length>220?txt.slice(0,220).replace(/\s+\S*$/,'')+'…':txt;
+ const link=webLink(n.url),txt=String(n.text||''),cut=short&&txt.length>220?txt.slice(0,220).replace(/\s+\S*$/,'')+'…':txt;
  return '<article class="card news"'+(short?'':' id="aktualita-'+esc(n.id)+'"')+'>'+(isImg(n.photo)?'<img loading="lazy" src="'+n.photo+'" alt="'+esc(n.title)+'">':'')+'<div><span class="mut small">'+day(n.date)+'</span><h2 style="margin:2px 0 8px">'+esc(n.title)+'</h2>'+aboutHtml(cut)+
  '<div class="row" style="margin-top:4px">'+(short&&see('tab_aktuality')?'<a href="#aktuality">Všechny aktuality →</a>':'')+(link?'<a href="'+esc(link)+'" target="_blank" rel="noopener">Otevřít odkaz</a>':'')+(!short?'<button class="small" data-share="aktualita-'+esc(n.id)+'" data-title="'+esc(n.title)+'">🔗 Sdílet</button>':'')+(canWrite&&!short?'<button data-news="'+esc(n.id)+'">Upravit</button>':'')+'</div></div></article>';
 }
@@ -873,7 +874,7 @@ function news(){
 let newsLimit=15;
 document.addEventListener('click',e=>{if(e.target.closest('[data-newsmore]')){newsLimit+=15;render()}});
 // ---------- Partneři ----------
-const PARTNER=[['name','Název','text'],['typ','Druh',['Sponzor','Partner','Podpora z dotací']],['popis','Čím nám pomáhá (nepovinné)'],['url','Web (nepovinné)','url'],['logo','Logo (nepovinné)','photo'],['order','Pořadí (číslo)','number']];
+const PARTNER=[['name','Název','text'],['typ','Druh',['Sponzor','Partner','Podpora z dotací']],['popis','Čím nám pomáhá (nepovinné)'],['url','Web (nepovinné, např. www.krasna.cz)'],['logo','Logo (nepovinné)','photo'],['order','Pořadí (číslo)','number']];
 const P_DEF=[
  {id:'obec',name:'Obec Krásná',typ:'Sponzor',order:1},
  {id:'farma',name:'Farma Krásná s.r.o.',typ:'Sponzor',order:2},
@@ -887,7 +888,7 @@ const LOGOS={"obec": "data:image/webp;base64,UklGRnwNAABXRUJQVlA4IHANAAAQNQCdASq
 const partners=()=>(data.partneri.length?data.partneri:P_DEF).slice().sort((a,b)=>(+a.order||99)-(+b.order||99)||String(a.name).localeCompare(String(b.name),'cs'));
 const initials=n=>String(n||'?').replace(/(s\.r\.o\.|a\.s\.|z\. ?s\.|,)/g,'').split(/\s+/).filter(w=>w.length>2).slice(0,3).map(w=>w[0].toUpperCase()).join('')||String(n||'?')[0];
 function partnerCard(p){
- const link=/^https:\/\//.test(p.url||'')?p.url:'';
+ const link=webLink(p.url);
  const inner='<div class="plogo">'+(logoSrc(p)?'<img src="'+esc(logoSrc(p))+'" alt="Logo '+esc(p.name)+'" loading="lazy">':'<span>'+esc(initials(p.name))+'</span>')+'</div><b>'+esc(p.name)+'</b>'+(p.popis?'<span class="mut small">'+esc(p.popis)+'</span>':'')+(link?'<span class="small" style="color:var(--accent)">Navštívit web →</span>':'');
  return '<div class="card partner">'+(link?'<a href="'+esc(link)+'" target="_blank" rel="noopener">'+inner+'</a>':'<div>'+inner+'</div>')+(canWrite?'<button class="small" data-partner="'+esc(p.id)+'">Upravit</button>':'')+'</div>';
 }
