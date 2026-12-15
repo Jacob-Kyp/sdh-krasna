@@ -36,14 +36,8 @@
 .fun-horo{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}.fun-horo>div{background:var(--card2);border-radius:10px;padding:10px 12px}
 .fun-dict dt{font-weight:800;margin-top:10px;color:var(--accent)}.fun-dict dd{margin:2px 0 0}
 .fun-confetti{position:fixed;inset:0;pointer-events:none;z-index:2000}
-.fun-squirt{position:fixed;inset:0;pointer-events:none;z-index:1900;overflow:hidden}
-.fun-jet{position:absolute;left:-10%;bottom:12%;width:0;height:14px;border-radius:10px;background:linear-gradient(90deg,rgba(96,165,250,.2),#60a5fa 30%,#bfdbfe);transform-origin:left center;transform:rotate(-24deg);animation:fun-jet .7s ease-out forwards;box-shadow:0 0 18px #60a5fa}
-@keyframes fun-jet{to{width:115%}}
-.fun-target{position:absolute;right:8%;top:16%;font-size:72px;transition:transform .6s cubic-bezier(.3,1.6,.6,1)}
-.fun-squirt.hit .fun-target{transform:rotate(95deg) translateY(30px)}
-.fun-squirt i{position:absolute;right:calc(8% + 30px);top:calc(16% + 40px);width:10px;height:10px;border-radius:50%;background:#93c5fd;opacity:0}
-.fun-squirt.hit i{animation:fun-drop 1s ease-out forwards;animation-delay:calc(var(--d) * 20ms)}
-@keyframes fun-drop{0%{opacity:1;transform:none}100%{opacity:0;transform:translate(calc((var(--d) - 7) * 22px),calc(120px + var(--d) * 6px))}}
+.fun-fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:1900}
+.fun-glass{position:fixed;inset:0;pointer-events:none;z-index:1899;-webkit-backdrop-filter:blur(2.5px) saturate(1.3) brightness(1.06);backdrop-filter:blur(2.5px) saturate(1.3) brightness(1.06);-webkit-mask-size:100% 100%;mask-size:100% 100%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat}
 .fun-truck{position:fixed;left:0;right:0;bottom:8%;height:90px;pointer-events:none;z-index:1950;overflow:hidden}
 .fun-truck-car{position:absolute;bottom:0;left:-120px;font-size:84px;transform:scaleX(-1);animation:fun-drive 3.6s linear forwards}
 @keyframes fun-drive{to{left:110%}}
@@ -55,4 +49,16 @@
 .fun-trailer.final .fun-tline.in{animation:fun-tfinal 1s ease forwards;color:#facc15}
 @keyframes fun-tfinal{from{opacity:0;transform:scale(2)}to{opacity:1;transform:none}}
 .fun-tclose{position:absolute;top:max(12px,env(safe-area-inset-top,0px));right:max(12px,env(safe-area-inset-right,0px));background:#0008;color:#fff;border:1px solid #fff5;border-radius:99px;width:44px;height:44px;font-size:1.2rem}
-@media (prefers-reduced-motion:reduce){.fun-mascot-svg.happy,.fun-tline.in,.fun-truck-car,.fun-jet{animation-duration:.01s!important}}
+@media (prefers-reduced-motion:reduce){.fun-mascot-svg.happy,.fun-tline.in,.fun-truck-car{animation-duration:.01s!important}}
+.fun-edit{font-size:.8rem;padding:2px 8px;margin-left:6px;vertical-align:middle;font-weight:600;line-height:1.4}
+h1 .fun-edit{font-size:.9rem}
+.fun-hint{margin:-6px 0 0}
+.fun-upl{position:relative;display:inline-flex;align-items:center;gap:6px;padding:10px 14px;border-radius:10px;background:var(--accent);color:var(--on);font-weight:700;cursor:pointer;margin:4px 0}
+.fun-upl input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%}
+.fun-upl:focus-within{outline:3px solid var(--fg);outline-offset:2px}
+.fun-mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:6px;margin:8px 0;max-height:360px;overflow:auto}
+.fun-mth{position:relative;aspect-ratio:1;border-radius:8px;overflow:hidden;background:var(--card2)}
+.fun-mth img{width:100%;height:100%;object-fit:cover;display:block}
+.fun-mth button{position:absolute;right:4px;bottom:4px;padding:2px 6px;font-size:.8rem;background:#000a;color:#fff;border-color:#fff4}
+.fun-mth button.pri{background:#b91c1c;border-color:#b91c1c;color:#fff}
+.fun-pscroll{max-height:260px;overflow:auto}

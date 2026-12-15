@@ -3,7 +3,7 @@
 // Každá část jde vypnout v Dashboard → ⚙️ Správa → „Co uvidí návštěvníci“ → skupina Zábava.
 /* global data,races,ran,counted,time,fmt,day,esc,lineup,errWhos,errPosts,playerStats,memberBadges,badgesOn,catOf,medal,
    sb,db,canWrite,see,today,render,$,opt,tbl,section,result,leagueLabel,going,training,byDate,isImg,POSTS,VIS,openDetail,
-   downloads,armed,num,openTipRaces,tipsOk,seasonYear,sum */
+   downloads,armed,num,openTipRaces,tipsOk,seasonYear,sum,asVisitor,shrink,training */
 (()=>{
 'use strict';
 const KEYS=[
@@ -30,6 +30,11 @@ const nf=n=>Math.round(n).toLocaleString('cs-CZ');
 const dlg=html=>{$('#dlg').innerHTML=html;if(!$('#dlg').open)$('#dlg').showModal()};
 const store={get:k=>{try{return localStorage.getItem('fun_'+k)}catch{return null}},set:(k,v)=>{try{localStorage.setItem('fun_'+k,v)}catch{}}};
 const sanitizeName=s=>String(s||'').replace(/\s+/g,' ').trim().slice(0,20);
+// Zábava počítá jen s aktuální sestavou, náhradníci (záložní sestava) se nikde nepočítají.
+const reserve=m=>m.squad?m.squad==='zalozni':m.role==='Náhradník';
+const crew=()=>data.tym.filter(m=>!reserve(m));
+const admin=()=>!!canWrite&&!(typeof asVisitor!=='undefined'&&asVisitor);
+const reduced=()=>{try{return matchMedia('(prefers-reduced-motion: reduce)').matches}catch{return false}};
 async function shareImage(canvas,filename,msgEl){
  const blob=await new Promise(ok=>canvas.toBlob(ok,'image/png')),file=new File([blob],filename,{type:'image/png'});
  let canShare=false;try{canShare=!!navigator.canShare?.({files:[file]})}catch{}
@@ -48,10 +53,11 @@ const SND={
  siren(dur=2.4){const c=ctx();if(!c)return;const o=c.createOscillator(),g=c.createGain(),t=c.currentTime;o.type='sawtooth';for(let i=0;i<dur/1.2;i++){o.frequency.setValueAtTime(650,t+i*1.2);o.frequency.linearRampToValueAtTime(1150,t+i*1.2+.6);o.frequency.linearRampToValueAtTime(650,t+i*1.2+1.2)}g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.07,t+.1);g.gain.setValueAtTime(.07,t+dur-.2);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(g).connect(c.destination);o.start();o.stop(t+dur)},
  engine(){const c=ctx();if(!c)return;const t=c.currentTime,o=c.createOscillator(),l=c.createOscillator(),lg=c.createGain(),g=c.createGain();o.type='sawtooth';o.frequency.setValueAtTime(30,t);o.frequency.exponentialRampToValueAtTime(95,t+1.4);o.frequency.setValueAtTime(95,t+2.2);l.frequency.value=18;lg.gain.value=.05;l.connect(lg).connect(g.gain);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.12,t+.3);g.gain.setValueAtTime(.12,t+2.2);g.gain.exponentialRampToValueAtTime(.0001,t+2.8);const f=c.createBiquadFilter();f.type='lowpass';f.frequency.value=600;o.connect(f).connect(g).connect(c.destination);o.start();l.start();o.stop(t+2.9);l.stop(t+2.9)},
  water(dur=1.6){const c=ctx();if(!c)return;const s=noise(c,dur),f=c.createBiquadFilter(),g=c.createGain(),t=c.currentTime;f.type='bandpass';f.frequency.value=1400;f.Q.value=.6;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.35,t+.15);g.gain.exponentialRampToValueAtTime(.0001,t+dur);s.connect(f).connect(g).connect(c.destination);s.start()},
- jedem(){try{const u=new SpeechSynthesisUtterance('Jedeeeem!');u.lang='cs-CZ';u.rate=.9;u.pitch=1.2;speechSynthesis.cancel();speechSynthesis.speak(u)}catch{}},
+ splat(){const c=ctx();if(!c)return;const s=noise(c,.4),f=c.createBiquadFilter(),g=c.createGain(),t=c.currentTime;f.type='lowpass';f.frequency.setValueAtTime(2600,t);f.frequency.exponentialRampToValueAtTime(280,t+.32);g.gain.setValueAtTime(.85,t);g.gain.exponentialRampToValueAtTime(.001,t+.36);s.connect(f).connect(g).connect(c.destination);s.start()},
+ jedem(){try{const u=new SpeechSynthesisUtterance(T('zvuky','jedem'));u.lang='cs-CZ';u.rate=.9;u.pitch=1.2;speechSynthesis.cancel();speechSynthesis.speak(u)}catch{}},
  ding(){const c=ctx();if(!c)return;const o=c.createOscillator(),g=c.createGain(),t=c.currentTime;o.frequency.setValueAtTime(880,t);o.frequency.setValueAtTime(1320,t+.12);g.gain.setValueAtTime(.12,t);g.gain.exponentialRampToValueAtTime(.0001,t+.5);o.connect(g).connect(c.destination);o.start();o.stop(t+.5)}
 };
-const play=n=>{if(soundOn())try{SND[n]()}catch{}};
+const play=(n,...a)=>{if(soundOn())try{SND[n](...a)}catch{}};
 
 // ---------- konfety ----------
 function confetti(n=160){
@@ -93,21 +99,22 @@ const SLOVNIK=[['Požární útok','Disciplína, kdy 7 lidí co nejrychleji nat�
  ['Výstřik','Okamžik, kdy z proudnic vyletí voda. Fanoušci v tu chvíli řvou nejvíc.']];
 
 // ---------- 🎲 výmluvy u NP ----------
-const excuseFor=r=>{const nps=ranAll().filter(x=>x.np),i=Math.max(0,nps.findIndex(x=>x.id===r.id)),list=shuffle(EXCUSES,rng('vymluvy'));return list[i%list.length]};
+const excuseFor=r=>{const nps=ranAll().filter(x=>x.np),i=Math.max(0,nps.findIndex(x=>x.id===r.id)),list=shuffle(T('hanba','vymluvy'),rng('vymluvy'));return list[i%list.length]};
 function excuseBlock(r){
  if(!on('vymluvy')||!r.np)return '';
  const first=excuseFor(r);
  return '<div class="fun-excuse"><button class="small" data-fun="excuse">🎲 Proč se to nepovedlo?</button><p class="fun-exc" aria-live="polite">„'+esc(first)+'“</p></div>';
 }
 
-// ---------- 🎉 konfety u vítězství a osobáku ----------
+// ---------- 🎉 konfety za bednu (1.–3. místo) a osobák ----------
+// Osobák = v době závodu nejlepší čas v kategorii; první závod v datech se za osobák nepočítá a tréninky taky ne.
 function isPB(r){
- if(!counted(r))return false;const c=catOf(r),t=time(r);
- return !ranAll().some(x=>x.id!==r.id&&counted(x)&&catOf(x)===c&&byDate(x,r)<0&&time(x)<=t);
+ if(training(r)||!counted(r))return false;const c=catOf(r),t=time(r),prev=ranAll().filter(x=>x.id!==r.id&&counted(x)&&catOf(x)===c&&byDate(x,r)<0);
+ return prev.length>0&&prev.every(x=>time(x)>t);
 }
 function onDetail(r){
- if(!on('konfety')||!ran(r))return;
- if(+r.rank===1||isPB(r)){confetti();play('siren')}
+ if(!on('konfety')||!ran(r)||training(r))return;
+ if(medal(r)||isPB(r)){confetti();play('siren')}
 }
 
 // ---------- 🔮 koule, 💤 spánek, 🌡️ hecometr u dalšího závodu ----------
@@ -171,7 +178,7 @@ function dash(){
 }
 
 // ---------- 🃏 kartičky ----------
-function rarity(m){const l=data.tym.map(x=>[x.id,cardStatsRaw(x).ovr]).sort((a,b)=>b[1]-a[1]),i=l.findIndex(x=>x[0]===m.id);return i<2?'legend':i<5?'epic':'rare'}
+function rarity(m){const l=crew().map(x=>[x.id,cardStatsRaw(x).ovr]).sort((a,b)=>b[1]-a[1]),i=l.findIndex(x=>x[0]===m.id);return i<2?'legend':i<5?'epic':'rare'}
 const cardStats=m=>({...cardStatsRaw(m),rar:rarity(m)});
 function cardStatsRaw(m){
  const all=ranAll(),ps=playerStats(m,all),mine=ps.mine,valid=mine.filter(counted).map(time),teamBest=Math.min(...all.filter(counted).map(time).concat([99]));
@@ -216,7 +223,7 @@ async function openCard(id){
  $('#dlg').append(msg);
  if(sh){const a=$('#dlg [data-x=share]'),b=$('#dlg [data-x=dl]');if(a)a.onclick=sh.share;if(b)b.onclick=sh.download}
 }
-const memberExtra=m=>on('karticky')?'<button class="small" data-fun="card" data-id="'+esc(m.id)+'">🃏 Kartička</button>':'';
+const memberExtra=m=>on('karticky')&&!reserve(m)?'<button class="small" data-fun="card" data-id="'+esc(m.id)+'">🃏 Kartička</button>':'';
 
 // ---------- 🥇 vyzvi kamaráda (tipovačka) ----------
 function tipShare(r){
@@ -224,7 +231,7 @@ function tipShare(r){
  return '<button class="small" data-fun="challenge" data-id="'+esc(r.id)+'">📣 Vyzvi kamaráda</button>';
 }
 async function challenge(id,b){
- const r=data.zavody.find(x=>x.id===id),url=location.origin+location.pathname+'#tipovacka',text='Myslím, že Krásná na '+(r?r.name:'dalším závodě')+' dá pod 16! 🚒 Tipni si taky, jestli to trefíš líp než já:';
+ const r=data.zavody.find(x=>x.id===id),url=location.origin+location.pathname+'#tipovacka',text=T('vyzva','text').replace(/\{zavod\}/gi,r?r.name:'dalším závodě');
  if(navigator.share){try{await navigator.share({title:'Tipovačka SDH Krásná',text,url});return}catch(e){if(e.name==='AbortError')return}}
  try{await navigator.clipboard.writeText(text+' '+url);b.textContent='✓ Zkopírováno, pošli to dál'}catch{prompt('Zkopíruj a pošli:',text+' '+url)}
 }
@@ -238,7 +245,7 @@ async function loadBoard(){
 }
 function openGame(){
  game={state:'ready',t0:0,timer:null,tries:[]};
- dlg('<h2>⏱️ Jsi rychlejší než náš útok?</h2><p class="small">Až zazní výstřel a pole zezelená, co nejrychleji ťukni. Tři pokusy, počítá se průměr.</p><button class="fun-pad" data-fun="pad" aria-live="polite"><b>Ťukni pro start</b></button><div id="gres"></div><div class="row"><button data-close>Zavřít</button></div>');
+ dlg('<h2>⏱️ '+esc(T('hra','nadpis'))+'</h2><p class="small">Až zazní výstřel a pole zezelená, co nejrychleji ťukni. Tři pokusy, počítá se průměr.</p><button class="fun-pad" data-fun="pad" aria-live="polite"><b>Ťukni pro start</b></button><div id="gres"></div><div class="row"><button data-close>Zavřít</button></div>');
 }
 function pad(b){
  const g=game;if(!g)return;
@@ -250,7 +257,7 @@ function pad(b){
   else{g.state='done';const avg=Math.round(g.tries.reduce((a,c)=>a+c,0)/3);b.className='fun-pad';b.innerHTML='<b>'+avg+' ms</b><span>průměr ze 3 pokusů · ťukni pro novou hru</span>';gameResult(avg)}}
 }
 function gameResult(avg){
- const verdict=avg<230?'Reakce jako strojník po třech kafích. Bereme tě do týmu! 🔥':avg<290?'Na startu bys neudělal ostudu. 💪':avg<360?'Dobrý fanoušek, ale strojník zatím ne. 😄':'Než zareaguješ, je útok dávno hotový. 🐌';
+ const V=T('hra','verdikty'),verdict=V[Math.min(V.length-1,avg<230?0:avg<290?1:avg<360?2:3)];
  const saved=store.get('hra_jmeno')||'';
  $('#gres').innerHTML='<p><b>'+verdict+'</b></p><p class="small mut">Náš útok trvá kolem 16 s, ty jsi zareagoval za '+(avg/1000).toFixed(2).replace('.',',')+' s.</p>'+
   '<form id="gform" class="row"><input name="jmeno" maxlength="20" required placeholder="Tvoje jméno do žebříčku" value="'+esc(saved)+'" aria-label="Jméno do žebříčku"><button class="pri">Zapsat do žebříčku</button></form><p id="gmsg" class="small" role="status"></p>';
@@ -272,31 +279,33 @@ function quizQuestions(){
    qs.push({q:'Jaký byl náš nejlepší čas v sezóně '+y+'?',a:fmt(time(b))+' s',o:opts4(fmt(time(b))+' s',[.38,.71,-.44,1.2].map(d=>fmt(time(b)+d)+' s'))});
    qs.push({q:'Kde jsme v roce '+y+' zaběhli nejlepší čas?',a:b.name,o:opts4(b.name,[...new Set(val.map(r=>r.name))])})}
   const win=yr.find(r=>+r.rank===1);if(win)qs.push({q:'Kde jsme v roce '+y+' vyhráli?',a:win.name,o:opts4(win.name,[...new Set(yr.filter(r=>+r.rank!==1).map(r=>r.name))])});
-  const st=data.tym.map(m=>[m,yr.filter(r=>lineup(r).includes(m.id)).length]).sort((a,b)=>b[1]-a[1]);
+  const st=crew().map(m=>[m,yr.filter(r=>lineup(r).includes(m.id)).length]).sort((a,b)=>b[1]-a[1]);
   if(st.length>=4&&st[0][1]>st[1][1])qs.push({q:'Kdo měl v roce '+y+' nejvíc startů?',a:st[0][0].name,o:opts4(st[0][0].name,st.slice(1).map(x=>x[0].name))});
   const km=Math.round(sum(data.zavody.filter(r=>String(r.date).startsWith(y)&&r.date<=today),'km')/100)*100;
   if(km>0)qs.push({q:'Kolik zhruba kilometrů jsme v roce '+y+' najezdili na závody?',a:'≈ '+nf(km)+' km',o:opts4('≈ '+nf(km)+' km',[.5,.7,1.6,2.2].map(k=>'≈ '+nf(Math.round(km*k/100)*100)+' km'))});
  }
- const gen=[
-  {q:'Kolik členů má družstvo při požárním útoku?',a:'7',o:['5','6','7','9']},
-  {q:'Co je savice?',a:'Sací hadice, kterou mašina nasává vodu z kádě',o:['Sací hadice, kterou mašina nasává vodu z kádě','Hadice od rozdělovače k proudnici','Náhradník na lavičce','Druh terče']},
-  {q:'K čemu je rozdělovač?',a:'Rozdělí vodu z béčka do dvou céček',o:['Rozdělí vodu z béčka do dvou céček','Měří čas útoku','Ohřívá vodu v kádi','Rozděluje párky po závodě']},
-  {q:'Kdy se zastaví čas útoku?',a:'Když jsou zasažené oba terče',o:['Když jsou zasažené oba terče','Když strojník nastartuje','Když voda doteče k rozdělovači','Po jedné minutě']},
-  {q:'Co znamená zkratka NP?',a:'Neplatný pokus',o:['Neplatný pokus','Nový proudař','Nejlepší práce','Nafta pryč']},
-  {q:'Odkud mašina při útoku bere vodu?',a:'Z kádě',o:['Z kádě','Z hydrantu','Z cisterny auta','Z potoka u trati']},
-  {q:'Kdo obsluhuje mašinu?',a:'Strojník',o:['Strojník','Košař','Rozdělovač','Levý proud']},
-  {q:'Který čas proudů se počítá jako výsledek útoku?',a:'Ten pomalejší',o:['Ten pomalejší','Ten rychlejší','Průměr obou','Součet obou']}];
+ const gen=T('kviz','otazky');
  const pickData=shuffle(qs,R).slice(0,6);
- return shuffle([...pickData,...shuffle(gen,R).slice(0,10-pickData.length)],R).map(q=>({...q,o:q.o.length<4?shuffle([...new Set([q.a,...q.o])]):q.o}));
+ return shuffle([...pickData,...shuffle(gen,R).slice(0,10-pickData.length)],R).map(q=>({...q,o:shuffle([...new Set([q.a,...q.o])],R)}));
 }
+const QUIZ_GEN=[
+ {q:'Kolik členů má družstvo při požárním útoku?',a:'7',o:['5','6','7','9']},
+ {q:'Co je savice?',a:'Sací hadice, kterou mašina nasává vodu z kádě',o:['Hadice od rozdělovače k proudnici','Náhradník na lavičce','Druh terče']},
+ {q:'K čemu je rozdělovač?',a:'Rozdělí vodu z béčka do dvou céček',o:['Měří čas útoku','Ohřívá vodu v kádi','Rozděluje párky po závodě']},
+ {q:'Kdy se zastaví čas útoku?',a:'Když jsou zasažené oba terče',o:['Když strojník nastartuje','Když voda doteče k rozdělovači','Po jedné minutě']},
+ {q:'Co znamená zkratka NP?',a:'Neplatný pokus',o:['Nový proudař','Nejlepší práce','Nafta pryč']},
+ {q:'Odkud mašina při útoku bere vodu?',a:'Z kádě',o:['Z hydrantu','Z cisterny auta','Z potoka u trati']},
+ {q:'Kdo obsluhuje mašinu?',a:'Strojník',o:['Košař','Rozdělovač','Levý proud']},
+ {q:'Který čas proudů se počítá jako výsledek útoku?',a:'Ten pomalejší',o:['Ten rychlejší','Průměr obou','Součet obou']}].map(q=>({...q,o:[q.a,...q.o.filter(o=>o!==q.a)].slice(0,4)}));
+const RANKS=['🏆 Velitel sboru','🎖️ Velitel družstva','🧯 Strojník','🧑‍🚒 Hasič v záloze','🐣 Hasič amatér'];
 let quiz=null;
 function openQuiz(){quiz={qs:quizQuestions(),i:0,ok:0};quizStep()}
 function quizStep(){
  const z=quiz,q=z.qs[z.i];
- if(!q){const s=z.ok,n=z.qs.length,t=s>=n?'🏆 Velitel sboru':s>=n-1?'🎖️ Velitel družstva':s>=n*.7?'🧯 Strojník':s>=n*.4?'🧑‍🚒 Hasič v záloze':'🐣 Hasič amatér';
+ if(!q){const s=z.ok,n=z.qs.length,RK=T('kviz','hodnosti'),t=RK[Math.min(RK.length-1,s>=n?0:s>=n-1?1:s>=n*.7?2:s>=n*.4?3:4)];
   if(s>=n-1){confetti();play('siren')}
   return dlg('<h2>🧯 Hotovo!</h2><p style="font-size:2rem"><b>'+s+' / '+n+'</b></p><p>Tvoje hodnost: <b>'+t+'</b></p><div class="row"><button class="pri" data-fun="quiz">Hrát znovu</button><button data-close>Zavřít</button></div>')}
- dlg('<h2>🧯 Hasičský kvíz</h2><p class="mut small">Otázka '+(z.i+1)+' / '+z.qs.length+' · správně '+z.ok+'</p><h3>'+esc(q.q)+'</h3><div class="fun-opts">'+q.o.map((o,i)=>'<button data-fun="qa" data-i="'+i+'">'+esc(o)+'</button>').join('')+'</div><p id="qfb" role="status"></p><div class="row"><button data-close>Ukončit</button></div>');
+ dlg('<h2>🧯 '+esc(T('kviz','nadpis'))+'</h2><p class="mut small">Otázka '+(z.i+1)+' / '+z.qs.length+' · správně '+z.ok+'</p><h3>'+esc(q.q)+'</h3><div class="fun-opts">'+q.o.map((o,i)=>'<button data-fun="qa" data-i="'+i+'">'+esc(o)+'</button>').join('')+'</div><p id="qfb" role="status"></p><div class="row"><button data-close>Ukončit</button></div>');
 }
 function quizAnswer(i){
  const z=quiz,q=z.qs[z.i],ok=q.o[i]===q.a;if(z.lock)return;z.lock=1;if(ok)z.ok++;
@@ -318,9 +327,9 @@ const PDESC={'Koš':'Klidná síla. Bez tebe by nebyla voda, a všichni to věd�
 let pq=null;
 function openPost(){pq={i:0,s:{}};postStep()}
 function postStep(){
- const q=PQ[pq.i];
- if(!q){const top=Object.entries(pq.s).sort((a,b)=>b[1]-a[1])[0][0];confetti(80);return dlg('<h2>🧑‍🚒 Jsi '+esc(top)+'!</h2><p>'+esc(PDESC[top])+'</p><div class="row"><button class="pri" data-fun="post">Znovu</button><button data-close>Zavřít</button></div>')}
- dlg('<h2>🧑‍🚒 Který post jsi ty?</h2><p class="mut small">Otázka '+(pq.i+1)+' / '+PQ.length+'</p><h3>'+esc(q[0])+'</h3><div class="fun-opts">'+q[1].map(([t,p])=>'<button data-fun="pa" data-p="'+esc(p)+'">'+esc(t)+'</button>').join('')+'</div><div class="row"><button data-close>Ukončit</button></div>');
+ const Q=T('post','otazky'),q=Q[pq.i];
+ if(!q){const top=(Object.entries(pq.s).sort((a,b)=>b[1]-a[1])[0]||['?'])[0],desc=Object.fromEntries(T('post','popisy'))[top]||'';confetti(80);return dlg('<h2>🧑‍🚒 Jsi '+esc(top)+'!</h2><p>'+esc(desc)+'</p><div class="row"><button class="pri" data-fun="post">Znovu</button><button data-close>Zavřít</button></div>')}
+ dlg('<h2>🧑‍🚒 '+esc(T('post','nadpis'))+'</h2><p class="mut small">Otázka '+(pq.i+1)+' / '+Q.length+'</p><h3>'+esc(q[0])+'</h3><div class="fun-opts">'+q[1].map(([t,p])=>'<button data-fun="pa" data-p="'+esc(p)+'">'+esc(t)+'</button>').join('')+'</div><div class="row"><button data-close>Ukončit</button></div>');
 }
 
 // ---------- 🧠 pamatuješ si ----------
@@ -331,9 +340,9 @@ function openMemory(){
 }
 function memStep(){
  const r=mem.rounds[mem.i];
- if(!r)return dlg('<h2>🧠 Výsledek</h2><p style="font-size:2rem"><b>'+mem.ok+' / '+mem.rounds.length+'</b></p><p>'+(mem.ok>=4?'Paměť jako kronikář sboru! 📚':mem.ok>=2?'Slušné, ale kronika by se zlobila. 😄':'Asi jsi u toho nebyl, co? 🙈')+'</p><div class="row"><button class="pri" data-fun="memory">Znovu</button><button data-close>Zavřít</button></div>');
+ if(!r)return dlg('<h2>🧠 Výsledek</h2><p style="font-size:2rem"><b>'+mem.ok+' / '+mem.rounds.length+'</b></p><p>'+esc((V=>V[Math.min(V.length-1,mem.ok>=4?0:mem.ok>=2?1:2)])(T('pamet','verdikty')))+'</p><div class="row"><button class="pri" data-fun="memory">Znovu</button><button data-close>Zavřít</button></div>');
  const others=shuffle([...new Set(ranAll().filter(x=>x.name!==r.name).map(x=>x.name))]).slice(0,3),o=shuffle([r.name,...others]);mem.o=o;mem.a=r.name;
- dlg('<h2>🧠 Pamatuješ si?</h2><p class="mut small">Kolo '+(mem.i+1)+' / '+mem.rounds.length+'</p><p>Ze kterého závodu je tenhle čas?</p><p style="font-size:2.4rem;text-align:center"><b>'+fmt(time(r))+' s</b></p><p class="small mut" style="text-align:center">'+(catOf(r)==='dorost'?'dorost · ':'')+esc(leagueLabel(r)||'')+'</p><div class="fun-opts">'+o.map((n,i)=>'<button data-fun="ma" data-i="'+i+'">'+esc(n)+'</button>').join('')+'</div><p id="mfb" role="status"></p>');
+ dlg('<h2>🧠 '+esc(T('pamet','nadpis'))+'</h2><p class="mut small">Kolo '+(mem.i+1)+' / '+mem.rounds.length+'</p><p>Ze kterého závodu je tenhle čas?</p><p style="font-size:2.4rem;text-align:center"><b>'+fmt(time(r))+' s</b></p><p class="small mut" style="text-align:center">'+(catOf(r)==='dorost'?'dorost · ':'')+esc(leagueLabel(r)||'')+'</p><div class="fun-opts">'+o.map((n,i)=>'<button data-fun="ma" data-i="'+i+'">'+esc(n)+'</button>').join('')+'</div><p id="mfb" role="status"></p>');
 }
 function memAnswer(i){
  if(mem.lock)return;mem.lock=1;const ok=mem.o[i]===mem.a,r=mem.rounds[mem.i];if(ok)mem.ok++;
@@ -346,8 +355,9 @@ function memAnswer(i){
 const TASKS=['Kdo řídí na příští závod?','Kdo veze pivo?','Kdo myje savice?','Kdo platí párky?','Kdo uklízí základnu?','Kdo nese káď?'];
 let wheel=null;
 function openWheel(){
- const names=(store.get('kolo')||data.tym.map(nick).join('\n')).split('\n').map(s=>s.trim()).filter(Boolean);
- dlg('<h2>🎰 Kolo štěstí</h2><label>Co losujeme?<select id="wtask">'+opt(TASKS.map(t=>[t,t]),TASKS[0])+'</select></label><canvas id="wcv" width="600" height="600" style="width:100%;max-width:320px;display:block;margin:12px auto" role="img" aria-label="Kolo štěstí"></canvas><p id="wres" style="text-align:center;font-size:1.3rem" role="status"></p><div class="row"><button class="pri" data-fun="spin">🎰 Roztočit</button><button data-close>Zavřít</button></div><details><summary class="small">Upravit jména na kole</summary><textarea id="wnames" rows="6" style="width:100%">'+esc(names.join('\n'))+'</textarea><p class="small mut">Každé jméno na nový řádek.</p></details>');
+ const def=T('kolo','jmena').length?T('kolo','jmena'):crew().map(nick),TK=T('kolo','ukoly');
+ const names=(store.get('kolo')||def.join('\n')).split('\n').map(s=>s.trim()).filter(Boolean);
+ dlg('<h2>🎰 '+esc(T('kolo','nadpis'))+'</h2><label>Co losujeme?<select id="wtask">'+opt(TK.map(t=>[t,t]),TK[0])+'</select></label><canvas id="wcv" width="600" height="600" style="width:100%;max-width:320px;display:block;margin:12px auto" role="img" aria-label="Kolo štěstí"></canvas><p id="wres" style="text-align:center;font-size:1.3rem" role="status"></p><div class="row"><button class="pri" data-fun="spin">🎰 Roztočit</button><button data-close>Zavřít</button></div><details><summary class="small">Upravit jména na kole</summary><textarea id="wnames" rows="6" style="width:100%">'+esc(names.join('\n'))+'</textarea><p class="small mut">Každé jméno na nový řádek.</p></details>');
  wheel={names,angle:0,spinning:false};drawWheel();
  $('#wnames').oninput=e=>{wheel.names=e.target.value.split('\n').map(s=>s.trim()).filter(Boolean).slice(0,24);store.set('kolo',wheel.names.join('\n'));drawWheel()};
 }
@@ -366,48 +376,103 @@ function spin(){
 }
 
 // ---------- 📸 memy ----------
-let memeImg=null;
+let memeImg=null,memeSrc='',memeTxt=-1;
+// Fotky pro memy: nahrané do úložiště foto/memy/ (velká verze) a foto/memy/mini/ (náhled), seznam je v nastaveni/memfoto.
+const memIds=()=>{const d=data.nastaveni.find(x=>x.id==='memfoto');return Array.isArray(d?.fotky)?d.fotky.filter(x=>/^[a-z0-9]{6,30}$/.test(x)):[]};
+const memUrl=(id,mini)=>{try{return sb.storage.from('foto').getPublicUrl('memy/'+(mini?'mini/':'')+id+'.jpg').data.publicUrl}catch{return ''}};
+const memePool=()=>[...memIds().map(id=>({src:memUrl(id),th:memUrl(id,1)})),...data.galerie.filter(g=>isImg(g.photo)).map(g=>({src:g.photo,th:g.photo}))].filter(p=>p.src);
 function openMeme(){
- const pics=data.galerie.filter(g=>isImg(g.photo)).slice(-12).reverse();
- dlg('<h2>📸 Generátor memů</h2><p class="small">Vyber fotku z galerie nebo nahraj vlastní a dopiš text.</p><div class="fun-pics">'+pics.map((g,i)=>'<button data-fun="mpic" data-src="'+esc(g.photo)+'" aria-label="Fotka '+(i+1)+'"><img src="'+esc(g.photo)+'" alt="" loading="lazy"></button>').join('')+'</div>'+
-  '<label>Vlastní fotka<input type="file" accept="image/*" id="mfile"></label><label>Text nahoře<input id="mtop" maxlength="60" value="KDYŽ STROJNÍK ŘEKNE"></label><label>Text dole<input id="mbot" maxlength="60" value="„TO DÁME POD 16“"></label>'+
-  '<canvas id="mcv" width="1080" height="1080" style="width:100%;max-width:360px;display:block;margin:12px auto;border-radius:8px;background:#272a24" role="img" aria-label="Náhled memu"></canvas><p id="mmsg" class="small mut" role="status"></p><div class="row">'+(downloads?'<button class="pri" data-fun="mdl">⬇️ Stáhnout</button>':'')+'<button data-fun="mshare">📤 Sdílet</button><button data-close>Zavřít</button></div>');
- memeImg=null;drawMeme();
+ const pool=memePool();
+ dlg('<h2>📸 '+esc(T('memy','nadpis'))+'</h2><div class="row"><button class="pri" data-fun="mdice">🎲 Hodit kostkou</button><button class="small" data-fun="mtext">🎲 Jiný text</button><button class="small" data-fun="mphoto">🎲 Jiná fotka</button></div>'+
+  '<canvas id="mcv" width="1080" height="1080" style="width:100%;max-width:360px;display:block;margin:12px auto;border-radius:8px;background:#272a24" role="img" aria-label="Náhled memu"></canvas><p id="mmsg" class="small mut" role="status"></p>'+
+  '<label>Text nahoře<input id="mtop" maxlength="90"></label><label>Text dole<input id="mbot" maxlength="90"></label>'+
+  '<details><summary class="small">🖼️ Vybrat fotku sám ('+pool.length+')</summary><div class="fun-pics fun-pscroll">'+pool.map((p,i)=>'<button data-fun="mpic" data-src="'+esc(p.src)+'" aria-label="Fotka '+(i+1)+'"><img src="'+esc(p.th)+'" alt="" loading="lazy"></button>').join('')+'</div><label>Vlastní fotka z mobilu<input type="file" accept="image/*" id="mfile"></label></details>'+
+  '<div class="row">'+(downloads?'<button class="pri" data-fun="mdl">⬇️ Stáhnout</button>':'')+'<button data-fun="mshare">📤 Sdílet</button><button data-close>Zavřít</button></div>'+
+  (admin()?'<p class="small"><button class="small" data-fun="edit" data-k="memy">⚙️ Texty a fotky memů</button></p>':''));
+ memeImg=null;memeSrc='';
  $('#mtop').oninput=$('#mbot').oninput=drawMeme;
- $('#mfile').onchange=e=>{const f=e.target.files[0];if(!f)return;const i=new Image();i.onload=()=>{memeImg=i;drawMeme()};i.src=URL.createObjectURL(f)};
- if(pics[0])memePic(pics[0].photo);
+ $('#mfile').onchange=e=>{const f=e.target.files[0];if(!f)return;const i=new Image();i.onload=()=>{memeImg=i;memeSrc='';drawMeme()};i.src=URL.createObjectURL(f)};
+ memeDice('both');
 }
-function memePic(src){const i=new Image();if(!String(src).startsWith('data:'))i.crossOrigin='anonymous';i.onload=()=>{memeImg=i;drawMeme()};i.onerror=()=>{$('#mmsg').textContent='Tuhle fotku se nepodařilo načíst, zkus jinou.'};i.src=src}
+function memeDice(what){
+ if(what!=='text'){
+  const pool=memePool();
+  if(pool.length){let p=pick(pool,Math.random);for(let k=0;k<6&&pool.length>1&&p.src===memeSrc;k++)p=pick(pool,Math.random);memePic(p.src)}
+  else $('#mmsg').textContent='Zatím tu nejsou žádné fotky. Nahraj vlastní, nebo ať správce přidá fotky pro memy.';
+ }
+ if(what!=='photo'){
+  const L=T('memy','texty');let i=Math.floor(Math.random()*L.length);if(L.length>1&&i===memeTxt)i=(i+1)%L.length;memeTxt=i;
+  const names=crew().map(nick),nm=names.length?pick(names,Math.random):'Strojník',fill=s=>String(s||'').replace(/\{jmeno\}/gi,nm);
+  $('#mtop').value=fill(L[i][0]);$('#mbot').value=fill(L[i][1]);
+ }
+ drawMeme();
+}
+function memePic(src){memeSrc=src;$('#mmsg').textContent='Načítám fotku…';const i=new Image();if(!String(src).startsWith('data:'))i.crossOrigin='anonymous';i.onload=()=>{if(memeSrc!==src)return;memeImg=i;$('#mmsg').textContent='';drawMeme()};i.onerror=()=>{$('#mmsg').textContent='Tuhle fotku se nepodařilo načíst, hoď kostkou znovu.'};i.src=src}
 function drawMeme(){
  const cv=$('#mcv');if(!cv)return;const g=cv.getContext('2d'),W=1080;let H=1080;
  if(memeImg){H=Math.round(Math.min(1350,Math.max(720,W*memeImg.height/memeImg.width)));cv.height=H;const k=Math.max(W/memeImg.width,H/memeImg.height);g.drawImage(memeImg,(W-memeImg.width*k)/2,(H-memeImg.height*k)/2,memeImg.width*k,memeImg.height*k)}
  else{cv.height=H;g.fillStyle='#272a24';g.fillRect(0,0,W,H);g.fillStyle='#bcbfb1';g.font='600 40px system-ui';g.textAlign='center';g.fillText('Vyber fotku',W/2,H/2)}
- const txt=(t,y,base)=>{t=String(t||'').toUpperCase();if(!t)return;let fs=96;g.font='900 '+fs+'px Impact,"Arial Black",system-ui,sans-serif';while(g.measureText(t).width>W-60&&fs>40){fs-=4;g.font='900 '+fs+'px Impact,"Arial Black",system-ui,sans-serif'}
-  g.textAlign='center';g.textBaseline=base;g.lineWidth=fs/7;g.strokeStyle='#000';g.lineJoin='round';g.strokeText(t,W/2,y);g.fillStyle='#fff';g.fillText(t,W/2,y)};
- txt($('#mtop')?.value,24,'top');txt($('#mbot')?.value,H-24,'bottom');g.textBaseline='alphabetic';
+ const F=fs=>'900 '+fs+'px Impact,"Arial Black",system-ui,sans-serif',max=W-60;
+ const wrap=(t,fs)=>{g.font=F(fs);const out=[];let cur='';for(const w of t.split(' ')){const x=cur?cur+' '+w:w;if(!cur||g.measureText(x).width<=max)cur=x;else{out.push(cur);cur=w}}if(cur)out.push(cur);return out};
+ const txt=(t,top)=>{t=String(t||'').toUpperCase().replace(/\s+/g,' ').trim();if(!t)return;let fs=96,ls=wrap(t,fs);
+  while(fs>40&&(ls.length>(fs>72?2:3)||ls.some(l=>g.measureText(l).width>max))){fs-=4;ls=wrap(t,fs)}
+  const lh=fs*1.06;g.textAlign='center';g.textBaseline=top?'top':'bottom';g.lineWidth=fs/7;g.strokeStyle='#000';g.lineJoin='round';g.fillStyle='#fff';
+  ls.forEach((l,i)=>{const y=top?24+i*lh:H-24-(ls.length-1-i)*lh;g.strokeText(l,W/2,y);g.fillText(l,W/2,y)})};
+ txt($('#mtop')?.value,true);txt($('#mbot')?.value,false);g.textBaseline='alphabetic';
 }
 async function memeOut(kind){
  const cv=$('#mcv');try{const sh=await shareImage(cv,'mem-sdh-krasna.png',$('#mmsg'));if(kind==='share'&&sh.canShare)return sh.share();return sh.download()}catch{$('#mmsg').textContent='Tuhle fotku nejde uložit (je z jiného webu). Nahraj ji jako vlastní.'}
 }
+// správa fotek pro memy (jen správci, v editoru memů)
+function memManager(){
+ return '<hr><h3>🖼️ Fotky pro memy (<span id="mcount">'+memIds().length+'</span>)</h3><p class="small mut">Vyber fotky v mobilu. Web je zmenší a uloží do úložiště webu, tam kde je galerie. Kostka bere tyhle fotky a k nim fotky z Galerie. Víc fotek najednou jde, nech stránku otevřenou, dokud nahrávání neskončí.</p>'+
+  '<label class="fun-upl"><input type="file" accept="image/*" multiple id="mup">📥 Nahrát fotky</label><p id="mupmsg" class="small" role="status"></p><div class="fun-mgrid" id="mgrid">'+memGrid()+'</div>';
+}
+function memGrid(){
+ const ids=memIds().slice().reverse();
+ return ids.length?ids.map(id=>'<div class="fun-mth"><img src="'+esc(memUrl(id,1))+'" alt="" loading="lazy"><button class="small" data-fun="mdel" data-id="'+id+'" aria-label="Smazat fotku">🗑️</button></div>').join(''):'<p class="small mut">Zatím žádné. Kostka teď bere jen fotky z Galerie.</p>';
+}
+const memRefresh=()=>{const g=$('#mgrid'),c=$('#mcount');if(g)g.innerHTML=memGrid();if(c)c.textContent=memIds().length};
+async function memUpload(files){
+ const msg=t=>{const m=$('#mupmsg');if(m)m.textContent=t},list=[...files].filter(f=>/^image\//.test(f.type)||/\.(jpe?g|png|webp|heic|heif)$/i.test(f.name));
+ if(!list.length||!sb)return;let ok=0,bad=0,pending=[];
+ const up=async(path,dataUrl)=>{const blob=await (await fetch(dataUrl)).blob();const {error}=await sb.storage.from('foto').upload(path,blob,{contentType:'image/jpeg',cacheControl:'31536000',upsert:false});if(error)throw error};
+ const flush=async()=>{if(!pending.length)return;const add=pending;pending=[];await db.doc('nastaveni/memfoto').set({fotky:[...memIds(),...add].slice(-1500)});memRefresh()};
+ for(const [i,f] of list.entries()){
+  msg('Nahrávám '+(i+1)+' / '+list.length+'…'+(bad?' ('+bad+' se nepovedlo)':''));
+  try{const big=await shrink(f,1280,.82),mini=await shrink(f,360,.72),id=Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+   await up('memy/'+id+'.jpg',big);await up('memy/mini/'+id+'.jpg',mini);pending.push(id);ok++;
+   if(pending.length>=5)await flush()}catch{bad++}
+ }
+ try{await flush()}catch{msg('Fotky se nahrály, ale seznam se neuložil. Zkus to znovu.');return}
+ msg('Hotovo: nahráno '+ok+(ok===1?' fotka':ok>1&&ok<5?' fotky':' fotek')+'.'+(bad?' '+bad+' se nepovedlo (fotka z iPhonu ve formátu HEIC jde nahrát jen z telefonu).':''));
+ const inp=$('#mup');if(inp)inp.value='';
+}
+async function memDelete(id,b){
+ if(armed!=='mem'+id){armed='mem'+id;b.textContent='Smazat?';b.classList.add('pri');return}
+ armed=false;b.disabled=true;
+ try{await db.doc('nastaveni/memfoto').set({fotky:memIds().filter(x=>x!==id)});try{await sb.storage.from('foto').remove(['memy/'+id+'.jpg','memy/mini/'+id+'.jpg'])}catch{}memRefresh()}
+ catch{b.disabled=false;b.textContent='Nepovedlo se'}
+}
 
 // ---------- vtipné statistiky ----------
 function funStats(){
- const y=lastYear(),yr=yearRaces(y),parts=[];
+ const y=lastYear(),yr=yearRaces(y),parts=[],ids=new Set(crew().map(m=>m.id)),cz=(n,a,b,c)=>n===1?a:n>1&&n<5?b:c;
  if(on('pivo')){
-  const debt={};for(const r of yr)for(const id of errWhos(r))debt[id]=(debt[id]||0)+1;
+  const k=T('pivo','piva'),debt={};for(const r of yr)for(const id of errWhos(r))if(ids.has(id))debt[id]=(debt[id]||0)+k;
   const rows=Object.entries(debt).map(([id,n])=>[member(id),n]).filter(x=>x[0]).sort((a,b)=>b[1]-a[1]);
-  parts.push(section('🍺 Pivní dluh '+esc(y),'<p class="small mut">Pravidlo: každá zapsaná chyba = 1 pivo pro tým.</p>'+(rows.length?tbl(['','Kdo','Dluží'],rows.map(([m,n],i)=>[i===0?'👑':'',esc(m.name)+(i===0?' <span class="small mut">(dlužník roku)</span>':''),'🍺'.repeat(Math.min(n,8))+(n>8?' +'+(n-8):'')+' <b>'+n+'</b>'])):'<p>Nikdo nic nedluží. Buď jste bezchybní, nebo se chyby nezapisují. 🤔</p>'))) }
- const attacks=yr.length,people=yr.reduce((a,r)=>a+(lineup(r).length||7),0);
- const tiles=[];
- if(on('parky'))tiles.push(['🌭','Párkový index',nf(people*2)+' párků','2 párky na závodníka a závod. To je '+nf(people*2*.15)+' m párků v řadě.']);
- if(on('hadice'))tiles.push(['📏','Rozvinuté hadice','≈ '+(attacks*120/1000).toFixed(1).replace('.',',')+' km','počítáme 2 béčka a 4 céčka po 20 m na útok, tedy '+nf(attacks*120/105)+'× délka fotbalového hřiště']);
- if(on('voda'))tiles.push(['💧','Vodní účet','≈ '+nf(attacks*500)+' l','odhad 500 l na útok, to je '+nf(attacks*500/150)+' plných van']);
- if(on('kohout')){const c={};for(const r of yr)if(r.firstArrive)c[r.firstArrive]=(c[r.firstArrive]||0)+1;const top=Object.entries(c).sort((a,b)=>b[1]-a[1])[0];
+  parts.push(section('🍺 '+esc(T('pivo','nadpis'))+' '+esc(y)+editBtn('pivo'),'<p class="small mut">Pravidlo: každá zapsaná chyba = '+nf(k)+' '+cz(k,'pivo','piva','piv')+' pro tým. Počítá se jen aktuální sestava.</p>'+(rows.length?tbl(['','Kdo','Dluží'],rows.map(([m,n],i)=>[i===0?'👑':'',esc(m.name)+(i===0?' <span class="small mut">(dlužník roku)</span>':''),'🍺'.repeat(Math.min(Math.round(n),8))+(n>8?' +'+nf(n-8):'')+' <b>'+nf(n)+'</b>'])):'<p>Nikdo nic nedluží. Buď jste bezchybní, nebo se chyby nezapisují. 🤔</p>')))}
+ const attacks=yr.length,people=yr.reduce((a,r)=>{const l=lineup(r);return a+(l.length?l.filter(id=>ids.has(id)).length:7)},0);
+ const P=T('statistiky','parky'),M=T('statistiky','hadice'),L=T('statistiky','voda'),tiles=[];
+ if(on('parky'))tiles.push(['🌭','Párkový index',nf(people*P)+' '+cz(Math.round(people*P),'párek','párky','párků'),nf(P)+' '+cz(P,'párek','párky','párků')+' na závodníka a závod. To je '+nf(people*P*.15)+' m párků v řadě.']);
+ if(on('hadice'))tiles.push(['📏','Rozvinuté hadice','≈ '+(attacks*M/1000).toFixed(1).replace('.',',')+' km','počítáme '+nf(M)+' m hadic na útok, tedy '+nf(attacks*M/105)+'× délka fotbalového hřiště']);
+ if(on('voda'))tiles.push(['💧','Vodní účet','≈ '+nf(attacks*L)+' l','odhad '+nf(L)+' l na útok, to je '+nf(attacks*L/150)+' plných van']);
+ if(on('kohout')){const c={};for(const r of yr)if(r.firstArrive&&ids.has(r.firstArrive))c[r.firstArrive]=(c[r.firstArrive]||0)+1;const top=Object.entries(c).sort((a,b)=>b[1]-a[1])[0];
   tiles.push(['🐓','Kohout roku',top&&member(top[0])?esc(nick(member(top[0]))):'zatím nikdo',top?top[1]+'× přijel na závod první':'zapisuj u závodu v „Další údaje“ → Kdo přijel první'])}
- if(tiles.length)parts.push('<section class="card"><h2>📊 Vtipné statistiky '+esc(y)+'</h2><div class="tiles">'+tiles.map(([i,l,v,n])=>'<div class="tile"><i>'+i+'</i><span>'+l+'</span><b>'+v+'</b><div class="small mut">'+n+'</div></div>').join('')+'</div></section>');
+ if(tiles.length)parts.push('<section class="card"><h2>📊 '+esc(T('statistiky','nadpis'))+' '+esc(y)+editBtn('statistiky')+'</h2><div class="tiles">'+tiles.map(([i,l,v,n])=>'<div class="tile"><i>'+i+'</i><span>'+l+'</span><b>'+v+'</b><div class="small mut">'+n+'</div></div>').join('')+'</div><p class="small mut">Párky, hadice a voda jsou vtipné odhady, ne přesná čísla.</p></section>');
  if(on('hanba')){
   const val=yr.filter(counted),slow=val.length?val.reduce((a,r)=>time(r)>time(a)?r:a):null,nps=yr.filter(r=>r.np);
-  parts.push(section('🐌 Síň hanby '+esc(y),(slow?'<p><b>Nejpomalejší útok:</b> '+esc(slow.name)+' · '+fmt(time(slow))+' s ('+day(slow.date)+'). Ale i tak jsme trefili! 💪</p>':'')+(nps.length?'<p><b>Neplatné pokusy ('+nps.length+'):</b></p><ul class="fun-list">'+nps.map(r=>'<li><a href="#zavod-'+esc(r.id)+'">'+esc(r.name)+'</a> · <i>„'+esc(excuseFor(r))+'“</i></li>').join('')+'</ul>':'<p>Žádné NP. Síň hanby je prázdná! 🎉</p>')))}
+  parts.push(section('🐌 '+esc(T('hanba','nadpis'))+' '+esc(y)+editBtn('hanba'),(slow?'<p><b>Nejpomalejší útok:</b> '+esc(slow.name)+' · '+fmt(time(slow))+' s ('+day(slow.date)+'). Ale i tak jsme trefili! 💪</p>':'')+(nps.length?'<p><b>Neplatné pokusy ('+nps.length+'):</b></p><ul class="fun-list">'+nps.map(r=>'<li><a href="#zavod-'+esc(r.id)+'">'+esc(r.name)+'</a> · <i>„'+esc(excuseFor(r))+'“</i></li>').join('')+'</ul>':'<p>Žádné NP. Síň hanby je prázdná! 🎉</p>')))}
  return parts.join('');
 }
 
@@ -423,7 +488,7 @@ function oscars(){
  let h='<p class="small mut">'+(open?'Hlasování je otevřené! Hlasuj v každé kategorii jednou.':'Hlasování je teď zavřené.'+((votes||[]).length?' Tady jsou výsledky:':''))+'</p>';
  for(const k of cats){
   const my=store.get('osc_'+rok+'_'+k),r=res(k);
-  h+='<div class="fun-osc"><h3>🏆 '+esc(k)+'</h3>'+(open&&!my?'<div class="fun-opts small">'+data.tym.map(m=>'<button data-fun="vote" data-k="'+esc(k)+'" data-v="'+esc(nick(m))+'">'+esc(nick(m))+'</button>').join('')+'</div>':open?'<p class="small">✅ Tvůj hlas: <b>'+esc(my)+'</b></p>':'')+
+  h+='<div class="fun-osc"><h3>🏆 '+esc(k)+'</h3>'+(open&&!my?'<div class="fun-opts small">'+crew().map(m=>'<button data-fun="vote" data-k="'+esc(k)+'" data-v="'+esc(nick(m))+'">'+esc(nick(m))+'</button>').join('')+'</div>':open?'<p class="small">✅ Tvůj hlas: <b>'+esc(my)+'</b></p>':'')+
    (showRes&&r.length?'<p class="small">'+r.slice(0,3).map(([v,n],i)=>['🥇','🥈','🥉'][i]+' '+esc(v)+' ('+n+')').join(' · ')+(canWrite&&open?' <span class="mut">(výsledky vidí jen správci, dokud hlasování běží)</span>':'')+'</p>':'')+'</div>'}
  if(canWrite)h+='<details class="fun-admin"><summary class="small">⚙️ Nastavení Oscarů (jen správci)</summary><label>Rok<input id="oscrok" type="number" value="'+esc(rok)+'"></label><label>Kategorie (každá na nový řádek)<textarea id="osckat" rows="5" style="width:100%">'+esc(cats.join('\n'))+'</textarea></label><div class="row"><button class="pri" data-fun="oscsave" data-open="'+(open?'0':'1')+'">'+(open?'⏹️ Uložit a ukončit hlasování':'▶️ Uložit a spustit hlasování')+'</button></div></details>';
  return section('🏆 Hasičské Oscary '+esc(rok),h);
@@ -442,65 +507,234 @@ async function oscSave(openFlag){
 // ---------- 📅 horoskop ----------
 function horoscope(){
  const d=new Date(today+'T12:00:00'),onejan=new Date(d.getFullYear(),0,1),wk=Math.ceil(((d-onejan)/864e5+onejan.getDay()+1)/7),key=d.getFullYear()+'-'+wk;
- const op=shuffle(HORO.open,rng('ho'+key)),lu=shuffle(HORO.lucky,rng('hl'+key));
- return section('📅 Hasičský horoskop · '+wk+'. týden','<div class="fun-horo">'+POSTS.map((p,i)=>{const r=rng('h'+key+p);return '<div><b>'+esc(p)+'</b><p class="small">'+esc(op[i%op.length])+' '+esc(pick(HORO.msg[p]||HORO.msg['Koš'],r))+'</p><p class="small mut">Šťastný předmět: '+esc(lu[i%lu.length])+' · číslo '+(1+Math.floor(r()*20))+'</p></div>'}).join('')+'</div>');
+ const op=shuffle(T('horoskop','uvody'),rng('ho'+key)),lu=shuffle(T('horoskop','predmety'),rng('hl'+key)),V=T('horoskop','vety'),by={};
+ for(const [p,v] of V)(by[p.toLowerCase()]||(by[p.toLowerCase()]=[])).push(v);const all=V.map(x=>x[1]);
+ return section('📅 '+esc(T('horoskop','nadpis'))+' · '+wk+'. týden'+editBtn('horoskop'),'<div class="fun-horo">'+POSTS.map((p,i)=>{const r=rng('h'+key+p);return '<div><b>'+esc(p)+'</b><p class="small">'+esc(op[i%op.length])+' '+esc(pick(by[p.toLowerCase()]||all,r))+'</p><p class="small mut">Šťastný předmět: '+esc(lu[i%lu.length])+' · číslo '+(1+Math.floor(r()*20))+'</p></div>'}).join('')+'</div>');
 }
 
 // ---------- 💦 stříkni, 🔊 zvukovka, 🎬 trailer, 🕹️ tajný kód ----------
-function squirt(){
- const o=document.createElement('div');o.className='fun-squirt';o.innerHTML='<div class="fun-jet"></div><div class="fun-target">🎯</div>'+Array.from({length:14},(_,i)=>'<i style="--d:'+i+'"></i>').join('');document.body.append(o);
- play('water');setTimeout(()=>o.classList.add('hit'),700);setTimeout(()=>o.remove(),2600);
+// 💦 Stříkni! udělá náhodně paprsek vody na terč, nebo čákanec přímo na obrazovku.
+let lastFx='',fxRun=0;
+function fxLayer(){
+ const cv=document.createElement('canvas'),dpr=Math.min(2,window.devicePixelRatio||1),W=innerWidth,H=innerHeight;
+ cv.className='fun-fx';cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);cv.setAttribute('aria-hidden','true');const g=cv.getContext('2d');g.scale(dpr,dpr);document.body.append(cv);return {cv,g,W,H};
+}
+function fxEnd(els){fxRun=Math.max(0,fxRun-1);for(const e of els){e.style.transition='opacity .45s';e.style.opacity='0'}setTimeout(()=>els.forEach(e=>e.remove()),480)}
+function squirt(kind){
+ if(fxRun>1)return;
+ if(!kind){kind=Math.random()<.5?'beam':'splash';if(kind===lastFx&&Math.random()<.5)kind=kind==='beam'?'splash':'beam'}
+ lastFx=kind;fxRun++;try{kind==='beam'?beam():splash()}catch{fxRun=Math.max(0,fxRun-1)}
+}
+function beam(){
+ const {cv,g,W,H}=fxLayer(),S=Math.max(.7,Math.min(1.6,Math.min(W,H)/700));
+ const x0=W*.07+18,y0=H*.9,tr=Math.max(30,Math.min(W,H)*.075),x1=W*.8,y1=H*.27,gr=.42*Math.max(.8,H/800),T0=Math.max(22,Math.sqrt(2*(y0-y1)/gr)*.88);
+ const vx=(x1-x0)/T0,vy=(y1-y0-.5*gr*T0*T0)/T0,ang=Math.atan2(vy,vx),ca=Math.cos(ang),sa=Math.sin(ang);
+ const P=[],D=[],emit=reduced()?600:1800,t0=performance.now();let last=t0,hits=0,fallT=0,fall=0;
+ play('water',2.4);
+ const drawTarget=()=>{g.save();g.fillStyle='#57534e';g.fillRect(x1-4,y1+tr,8,H-y1-tr);g.fillStyle='#78716c';g.fillRect(x1-tr*1.1,y1+tr-3,tr*2.2,7);
+  g.translate(x1,y1+tr);g.scale(1,Math.max(.05,Math.cos(fall*Math.PI/2)));g.translate(0,-tr);
+  for(const [c,f] of [['#ffffff',1],['#dc2626',.78],['#ffffff',.56],['#dc2626',.34]]){g.beginPath();g.arc(0,0,tr*f,0,7);g.fillStyle=c;g.fill()}
+  g.lineWidth=3;g.strokeStyle='#111';g.beginPath();g.arc(0,0,tr,0,7);g.stroke();g.restore()};
+ const drawNozzle=()=>{g.save();g.lineCap='round';
+  const bx=x0-ca*58*S,by=y0-sa*58*S;g.beginPath();g.moveTo(-40,H+40);g.quadraticCurveTo(bx-60*S,H+10,bx,by);g.lineWidth=20*S;g.strokeStyle='#8a8471';g.stroke();g.lineWidth=15*S;g.strokeStyle='#efe9d6';g.stroke();
+  g.translate(x0,y0);g.rotate(ang);const gd=g.createLinearGradient(0,-12*S,0,12*S);gd.addColorStop(0,'#e5e7eb');gd.addColorStop(.5,'#9ca3af');gd.addColorStop(1,'#4b5563');
+  g.fillStyle=gd;g.beginPath();g.moveTo(-50*S,-11*S);g.lineTo(0,-6*S);g.lineTo(0,6*S);g.lineTo(-50*S,11*S);g.closePath();g.fill();
+  g.fillStyle='#d4a017';g.fillRect(-60*S,-13*S,12*S,26*S);g.restore()};
+ (function f(t){
+  const el=t-t0,dt=Math.min(3,(t-last)/16.7);last=t;g.clearRect(0,0,W,H);
+  if(el<emit)for(let i=0;i<14*dt;i++)P.push({x:x0+ca*4,y:y0+sa*4,vx:vx*(1+(Math.random()-.5)*.07),vy:vy*(1+(Math.random()-.5)*.05)+(Math.random()-.5)*.5,r:(1.4+Math.random()*3.4)*S,a:.45+Math.random()*.45});
+  for(const p of P){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=gr*dt;
+   if(fall<1&&Math.hypot(p.x-x1,p.y-y1)<tr*1.05){p.dead=1;hits++;if(Math.random()<.6)D.push({x:p.x,y:p.y,vx:-1-Math.random()*4.5,vy:-1-Math.random()*5,r:p.r*.8,a:.8})}
+   if(p.y>H+30||p.x>W+30)p.dead=1}
+  for(const p of D){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=gr*dt;p.a-=.012*dt;if(p.y>H+30||p.a<=0)p.dead=1}
+  for(const A of [P,D])for(let i=A.length-1;i>=0;i--)if(A[i].dead)A.splice(i,1);
+  if(hits>55&&!fallT){fallT=t;play('ding')}if(fallT)fall=Math.min(1,(t-fallT)/380);
+  drawTarget();
+  if(el<emit+900){const s0=Math.max(0,(el-emit)/16.7),s1=Math.min(el/16.7,fall<1?T0:T0*2.4);
+   if(s1>s0){g.beginPath();for(let s=s0;s<=s1;s+=1.5)g.lineTo(x0+vx*s,y0+vy*s+.5*gr*s*s);g.lineCap='round';g.lineWidth=10*S;g.strokeStyle='rgba(96,165,250,.45)';g.stroke();g.lineWidth=3.5*S;g.strokeStyle='rgba(239,246,255,.85)';g.stroke()}}
+  for(const p of P.concat(D)){g.beginPath();g.arc(p.x,p.y,p.r,0,7);g.fillStyle='rgba(96,165,250,'+(p.a*.6)+')';g.fill();g.beginPath();g.arc(p.x,p.y,p.r*.45,0,7);g.fillStyle='rgba(239,246,255,'+p.a+')';g.fill()}
+  drawNozzle();
+  if((el>emit&&!P.length&&!D.length&&(!fallT||t-fallT>700))||el>7000)return fxEnd([cv]);
+  requestAnimationFrame(f)})(t0);
+}
+function splash(){
+ const {cv,g,W,H}=fxLayer(),S=Math.max(.6,Math.min(1.5,Math.min(W,H)/650)),drops=[],drips=[],n=2+Math.floor(Math.random()*3),t0=performance.now(),rm=reduced();
+ play('splat');setTimeout(()=>play('water',.9),60);
+ for(let j=0;j<n;j++){
+  const cx=W*(.18+Math.random()*.64),cy=H*(.16+Math.random()*.5),R=(42+Math.random()*62)*S,ph=[Math.random()*6,Math.random()*6,Math.random()*6],dl=j*90;
+  drops.push({x:cx,y:cy,r:R,blob:ph,dl});
+  for(let k=0,m=7+Math.floor(Math.random()*8);k<m;k++){const a=Math.random()*6.283,d=R*(1.05+Math.random()*.95),r=Math.max(3*S,R*(.07+Math.random()*.2)*(1.7-d/R*.45));drops.push({x:cx+Math.cos(a)*d,y:cy+Math.sin(a)*d,r,el:1.25+Math.random()*.7,ang:a,cx,cy,dl:dl+40+d/R*35})}
+  for(let k=0,m=14+Math.floor(Math.random()*18);k<m;k++){const a=Math.random()*6.283,d=R*(1.3+Math.random()*1.7);drops.push({x:cx+Math.cos(a)*d,y:cy+Math.sin(a)*d,r:(1+Math.random()*3.6)*S,cx,cy,dl:dl+60+d/R*30})}
+  for(let k=0,m=1+Math.floor(Math.random()*2);k<m;k++)drips.push({x:cx+(Math.random()-.5)*R*.9,y0:cy+R*.55,y:cy+R*.55,w:(5+Math.random()*6)*S,v:0,acc:.025+Math.random()*.05,start:420+Math.random()*500+dl,stop:H*(.55+Math.random()*.5)});
+ }
+ for(const d of drops.filter(d=>!d.blob&&d.r>7*S&&Math.random()<.25))drips.push({x:d.x,y0:d.y+d.r*.5,y:d.y+d.r*.5,w:Math.max(3*S,d.r*.55),v:0,acc:.02+Math.random()*.04,start:600+Math.random()*700,stop:H*(.6+Math.random()*.45)});
+ const blobPath=(d,k)=>{g.beginPath();const N=28;for(let i=0;i<=N;i++){const a=i/N*6.283,rr=d.r*k*(1+.16*Math.sin(3*a+d.blob[0])+.09*Math.sin(5*a+d.blob[1])+.05*Math.sin(9*a+d.blob[2]));const x=d.x+Math.cos(a)*rr,y=d.y+Math.sin(a)*rr;i?g.lineTo(x,y):g.moveTo(x,y)}g.closePath()};
+ const water=(path,x,y,r)=>{path();g.fillStyle='rgba(170,210,250,.26)';g.fill();g.save();path();g.clip();
+  const gd=g.createRadialGradient(x-r*.35,y-r*.4,r*.05,x,y,r*1.15);gd.addColorStop(0,'rgba(255,255,255,.6)');gd.addColorStop(.35,'rgba(255,255,255,.07)');gd.addColorStop(.8,'rgba(30,64,120,.12)');gd.addColorStop(1,'rgba(15,40,80,.4)');
+  g.fillStyle=gd;g.fillRect(x-r*2.2,y-r*2.2,r*4.4,r*4.4);g.restore();path();g.lineWidth=Math.max(1,r*.05);g.strokeStyle='rgba(20,50,95,.38)';g.stroke();
+  if(r>2.5){g.beginPath();g.ellipse(x-r*.33,y-r*.36,r*.22,r*.12,-.6,0,7);g.fillStyle='rgba(255,255,255,.88)';g.fill()}};
+ let glass=null;
+ const makeGlass=()=>{try{const m=document.createElement('canvas');m.width=W;m.height=H;const mg=m.getContext('2d');mg.fillStyle='#000';
+  for(const d of drops){mg.beginPath();if(d.blob){const N=28;for(let i=0;i<=N;i++){const a=i/N*6.283,rr=d.r*(1+.16*Math.sin(3*a+d.blob[0])+.09*Math.sin(5*a+d.blob[1])+.05*Math.sin(9*a+d.blob[2]));const x=d.x+Math.cos(a)*rr,y=d.y+Math.sin(a)*rr;i?mg.lineTo(x,y):mg.moveTo(x,y)}}else if(d.el)mg.ellipse(d.x,d.y,d.r*d.el,d.r,d.ang,0,7);else mg.arc(d.x,d.y,d.r,0,7);mg.fill()}
+  const u='url('+m.toDataURL()+')';glass=document.createElement('div');glass.className='fun-glass';glass.style.webkitMaskImage=glass.style.maskImage=u;glass.setAttribute('aria-hidden','true');cv.before(glass)}catch{}};
+ let last=t0,glassDone=false;const fadeAt=rm?1100:2700;
+ (function f(t){
+  const el=t-t0,dt=Math.min(3,(t-last)/16.7);last=t;g.clearRect(0,0,W,H);
+  if(el<160){g.fillStyle='rgba(191,219,254,'+(.28*(1-el/160))+')';g.fillRect(0,0,W,H)}
+  for(const dp of drips){if(el<dp.start||dp.y>=dp.stop)continue;dp.v=Math.min(4,dp.v+dp.acc*dt);if(Math.random()<.02)dp.v*=.3;dp.y=Math.min(dp.stop,dp.y+dp.v*dt)}
+  for(const dp of drips){if(dp.y<=dp.y0+1)continue;const w=dp.w;water(()=>{g.beginPath();g.moveTo(dp.x-w*.3,dp.y0);g.lineTo(dp.x+w*.3,dp.y0);g.lineTo(dp.x+w*.5,dp.y);g.arc(dp.x,dp.y,w*.55,0,Math.PI);g.closePath()},dp.x,(dp.y0+dp.y)/2,Math.max(w,(dp.y-dp.y0)/3))}
+  for(const d of drops){const k=Math.max(0,Math.min(1,(el-d.dl)/170));if(!k)continue;const e=1+2.2*Math.pow(k-1,3)+1.2*Math.pow(k-1,2);
+   if(d.blob)water(()=>blobPath(d,Math.max(.05,e)),d.x,d.y,d.r);
+   else{const px=d.cx+(d.x-d.cx)*Math.min(1,e),py=d.cy+(d.y-d.cy)*Math.min(1,e);
+    if(d.el)water(()=>{g.beginPath();g.ellipse(px,py,d.r*d.el,d.r,d.ang,0,7)},px,py,d.r);else water(()=>{g.beginPath();g.arc(px,py,d.r,0,7)},px,py,d.r)}}
+  if(!glassDone&&el>420){glassDone=true;makeGlass()}
+  if(el>fadeAt)return fxEnd(glass?[cv,glass]:[cv]);
+  requestAnimationFrame(f)})(t0);
 }
 function truck(){
  const o=document.createElement('div');o.className='fun-truck';o.innerHTML='<span class="fun-truck-car">🚒</span>';document.body.append(o);
  play('siren');setTimeout(()=>{squirt();confetti(100)},1400);setTimeout(()=>o.remove(),3800);
 }
+const TRAILER=['SDH KRÁSNÁ UVÁDÍ…','Sezóna {rok}: {zavody} závodů · osobák {osobak} s · {bedny}× bedna','Hadice jsou smotané.','Mašina je natankovaná.','Smrčky se probouzejí…','3','2','1','SEZÓNA {dalsi}','JEDEME! 🚒'];
 function trailer(){
- const y=lastYear(),yr=yearRaces(y),val=yr.filter(counted).map(time),best=val.length?Math.min(...val):null,next=+y+1;
- const o=document.createElement('div');o.className='fun-trailer';o.setAttribute('role','dialog');o.setAttribute('aria-label','Trailer na sezónu');
- const slides=['SDH KRÁSNÁ UVÁDÍ…','Sezóna '+y+': '+yr.length+' závodů'+(best?' · osobák '+fmt(best)+' s':'')+' · '+yr.filter(medal).length+'× bedna','Hadice jsou smotané.','Mašina je natankovaná.','Smrčky se probouzejí…','3','2','1','SEZÓNA '+next,'JEDEME! 🚒'];
+ const y=lastYear(),yr=yearRaces(y),val=yr.filter(counted).map(time),best=val.length?Math.min(...val):null;
+ const fill=s=>String(s).replace(/\{rok\}/gi,y).replace(/\{zavody\}/gi,yr.length).replace(/\{osobak\}/gi,best?fmt(best):'–').replace(/\{bedny\}/gi,yr.filter(medal).length).replace(/\{dalsi\}/gi,+y+1);
+ const slides=T('show','trailer').map(fill),o=document.createElement('div');o.className='fun-trailer';o.setAttribute('role','dialog');o.setAttribute('aria-label','Trailer na sezónu');
  o.innerHTML='<button class="fun-tclose" aria-label="Zavřít trailer">✕</button><img src="obrazky/erb.png" alt="" class="fun-terb"><div class="fun-tline"></div>';document.body.append(o);
- let i=0;const step=()=>{if(!o.isConnected)return;const l=o.querySelector('.fun-tline');l.classList.remove('in');void l.offsetWidth;l.textContent=slides[i];l.classList.add('in');
-  if(/^[321]$/.test(slides[i]))play('ding');if(slides[i].startsWith('SEZÓNA'))play('engine');if(slides[i].startsWith('JEDEME')){play('siren');confetti();o.classList.add('final')}
-  i++;if(i<slides.length)setTimeout(step,/^[321]$/.test(slides[i-1])?900:1700);else setTimeout(()=>o.remove(),3500)};
+ let i=0;const cd=s=>/^\d{1,2}$/.test(String(s).trim());
+ const step=()=>{if(!o.isConnected)return;const l=o.querySelector('.fun-tline'),s=slides[i],lastOne=i===slides.length-1;l.classList.remove('in');void l.offsetWidth;l.textContent=s;l.classList.add('in');
+  if(cd(s))play('ding');else if(i===slides.length-2)play('engine');if(lastOne){play('siren');confetti();o.classList.add('final')}
+  i++;if(i<slides.length)setTimeout(step,cd(s)?900:1700);else setTimeout(()=>o.remove(),3500)};
  o.querySelector('.fun-tclose').onclick=()=>o.remove();step();
 }
 let keyBuf='',taps=[];
 document.addEventListener('keydown',e=>{if(!on('tajny')||e.target.closest('input,textarea,select'))return;keyBuf=(keyBuf+String(e.key||'').toLowerCase()).slice(-6);if(keyBuf==='krasna'){keyBuf='';truck()}});
 document.addEventListener('click',e=>{if(!on('tajny')||!e.target.closest('header b'))return;const t=Date.now();taps=taps.filter(x=>t-x<2500);taps.push(t);if(taps.length>=5){taps=[];truck()}});
 
+// ---------- ✏️ úpravy textů (správce může změnit všechno v Zábavě, uloženo v nastaveni/zabava) ----------
+const HRA_V=['Reakce jako strojník po třech kafích. Bereme tě do týmu! 🔥','Na startu bys neudělal ostudu. 💪','Dobrý fanoušek, ale strojník zatím ne. 😄','Než zareaguješ, je útok dávno hotový. 🐌'];
+const MEM_V=['Paměť jako kronikář sboru! 📚','Slušné, ale kronika by se zlobila. 😄','Asi jsi u toho nebyl, co? 🙈'];
+const MEME_T=[['Když strojník řekne','„To dáme pod 16“'],['Když zazní výstřel','a savice ještě nejsou spojené'],['Já po závodě','když zjistím, že párky došly'],['Trenér: „Dneska jen lehce“','Taky trenér: „Ještě deset útoků“'],
+ ['Nikdo:','Koš po závodě: „Já to měl v kádi dřív“'],['Rozhodčí: „NP“','My: „Ale vždyť to bylo krásný“'],['Plán: osobák','Realita: spojka'],['Sezóna začíná','Mašina: „Dneska ne“'],['5 dní tréninku','na 16 sekund slávy'],
+ ['Když prší','a my stejně běžíme'],['{jmeno} na základně','vs. {jmeno} na zábavě'],['Když {jmeno} říká','„Dneska nepiju“'],['Takhle vypadá člověk,','který právě smotal béčka'],['Já: „Jen mrknu na výsledky“','O 3 hodiny později: analyzuju setiny'],
+ ['Levý proud: trefil','Pravý proud: taky, ale sousedům'],['Všichni v 5 ráno: spí','Hasiči v 5 ráno: jedem na závod'],['Dres před útokem: čistý','Dres po útoku: zelený'],['Když spojka drží','Zázrak se stal'],['Těším se na závod','jak malej na Vánoce'],
+ ['Když nám fandí celá vesnice','Tlak? Jaký tlak?'],['Máma: „Zase mokrý?“','Já: „Ale měli jsme bednu!“'],['Když hecuješ celý autobus','a pak usneš první'],['Když {jmeno} poprvé trefí terč','a už to nikdy nepřestane připomínat'],['Kdo jede s námi?','Jedeeem! 🚒']];
+const DEF={
+ uvod:{nadpis:'Zábava',popis:'Hry, kvízy a hasičské hovadiny. 🚒'},
+ hra:{nadpis:'Jsi rychlejší než náš útok?',popis:'Reakční hra: po výstřelu co nejrychleji ťukni.',tlacitko:'Hrát',verdikty:HRA_V},
+ kviz:{nadpis:'Hasičský kvíz',popis:'10 otázek o požárním útoku a o našem týmu.',tlacitko:'Spustit kvíz',otazky:QUIZ_GEN,hodnosti:RANKS},
+ post:{nadpis:'Který post jsi ty?',popis:'5 otázek a zjistíš, kam bys patřil v útoku.',tlacitko:'Zjistit',otazky:PQ,popisy:Object.entries(PDESC)},
+ pamet:{nadpis:'Pamatuješ si?',popis:'Ukážeme čas, ty hádáš závod.',tlacitko:'Hrát',verdikty:MEM_V},
+ kolo:{nadpis:'Kolo štěstí',popis:'Kdo řídí, kdo veze pivo, kdo myje savice?',tlacitko:'Roztočit',ukoly:TASKS,jmena:[]},
+ memy:{nadpis:'Generátor memů',popis:'Hoď kostkou a máš náhodnou fotku s textem. Obojí si můžeš změnit.',tlacitko:'🎲 Vytvořit mem',texty:MEME_T},
+ zvuky:{nadpis:'Zvukovka',jedem:'Jedeeeem!'},
+ show:{nadpis:'Show',trailer:TRAILER},
+ karticky:{nadpis:'Hasičské kartičky',popis:'Klikni na kartičku a stáhni si ji do stories.'},
+ pivo:{nadpis:'Pivní dluh',piva:1},
+ statistiky:{nadpis:'Vtipné statistiky',parky:2,hadice:120,voda:500},
+ hanba:{nadpis:'Síň hanby',vymluvy:EXCUSES},
+ horoskop:{nadpis:'Hasičský horoskop',uvody:HORO.open,vety:Object.entries(HORO.msg).flatMap(([p,l])=>l.map(v=>[p,v])),predmety:HORO.lucky},
+ slovnik:{nadpis:'Hasičský slovníček',pojmy:SLOVNIK},
+ maskot:{hlasky:QUIPS},
+ vyzva:{text:'Myslím, že Krásná na {zavod} dá pod 16! 🚒 Tipni si taky, jestli to trefíš líp než já:'}
+};
+const H3=['nadpis','Nadpis','text'],HD=['popis','Popis','text'],HB=['tlacitko','Text tlačítka','text'];
+const ED={
+ uvod:['Úvod stránky Zábava',[H3,['popis','Popis pod nadpisem','text']]],
+ hra:['⏱️ Reakční hra',[H3,HD,HB,['verdikty','Hodnocení po hře','lines','4 řádky: od nejrychlejšího (pod 230 ms) po nejpomalejšího (nad 360 ms).']]],
+ kviz:['🧯 Hasičský kvíz',[H3,HD,HB,['otazky','Obecné otázky','quiz','Každá otázka na jeden řádek: otázka | správná odpověď | špatná | špatná | špatná. Otázky o vašich výsledcích skládá web sám ze statistik.'],['hodnosti','Hodnosti podle skóre','lines','5 řádků: od nejlepšího skóre po nejhorší.']]],
+ post:['🧑‍🚒 Který post jsi ty?',[H3,HD,HB,['otazky','Otázky','blocks','Otázka na první řádek, pod ní odpovědi ve tvaru: odpověď | post. Otázky odděl prázdným řádkem.'],['popisy','Popisy postů (výsledek)','pairs','post | popis, každý post na nový řádek.']]],
+ pamet:['🧠 Pamatuješ si?',[H3,HD,HB,['verdikty','Hodnocení','lines','3 řádky: 4–5 správně, 2–3 správně, 0–1 správně.']]],
+ kolo:['🎰 Kolo štěstí',[H3,HD,HB,['ukoly','Co se losuje','lines','Každá otázka na nový řádek.'],['jmena','Jména na kole','lines','Každé jméno na nový řádek. Když necháš prázdné, použije se aktuální sestava.']]],
+ memy:['📸 Generátor memů',[H3,HD,HB,['texty','Texty memů','pairs','text nahoře | text dole, každý mem na nový řádek. Za {jmeno} dosadí web náhodného člena aktuální sestavy.']]],
+ zvuky:['🔊 Zvukovka',[H3,['jedem','Co zakřičí tlačítko 📣','text']]],
+ show:['🎬 Show',[H3,['trailer','Titulky traileru','lines','Každý titulek na nový řádek. Web doplní {rok} sezónu, {zavody} počet závodů, {osobak} nejlepší čas, {bedny} počet beden a {dalsi} příští sezónu. Řádek jen s číslem je odpočet.']]],
+ karticky:['🃏 Hasičské kartičky',[H3,HD]],
+ pivo:['🍺 Pivní dluh',[H3,['piva','Kolik piv za jednu chybu','num']]],
+ statistiky:['📊 Vtipné statistiky',[H3,['parky','Párků na závodníka a závod','num'],['hadice','Metrů hadic na jeden útok','num'],['voda','Litrů vody na jeden útok','num']]],
+ hanba:['🐌 Síň hanby a výmluvy u NP',[H3,['vymluvy','Výmluvy','lines','Každá výmluva na nový řádek. Ukazují se taky v detailu závodu s NP.']]],
+ horoskop:['📅 Hasičský horoskop',[H3,['uvody','Úvodní věty (co dělají hvězdy)','lines'],['vety','Předpovědi pro posty','pairs','post | věta, každá na nový řádek. Post napiš stejně jako v týmu (Koš, Savice, Stroj, Béčka, Rozdělovač, Levý proud, Pravý proud).'],['predmety','Šťastné předměty','lines']]],
+ slovnik:['📖 Hasičský slovníček',[H3,['pojmy','Pojmy','pairs','pojem | vysvětlení, každý na nový řádek.']]],
+ maskot:['🌲 Maskot Smrček',[['hlasky','Hlášky po kliknutí na Smrčka','lines','Každá hláška na nový řádek.']]],
+ vyzva:['📣 Vyzvi kamaráda (Tipovačka)',[['text','Text výzvy','area','Za {zavod} dosadí web název závodu.']]]
+};
+const cfgDoc=()=>{const d={...data.nastaveni.find(x=>x.id==='zabava')};delete d.id;return d};
+function T(s,k){
+ const d=DEF[s][k],c=cfgDoc()[s],v=c&&c[k];if(v==null)return d;
+ if(typeof d==='number'){const n=Number(v);return Number.isFinite(n)&&n>=0?n:d}
+ if(Array.isArray(d))return Array.isArray(v)&&(v.length||k==='jmena')?v:d;
+ return String(v).trim()?String(v):d;
+}
+const editBtn=k=>admin()?' <button class="fun-edit" data-fun="edit" data-k="'+k+'" aria-label="Upravit texty: '+esc(ED[k][0])+'">✏️</button>':'';
+const toText=(t,v)=>t==='lines'?v.join('\n'):t==='pairs'?v.map(p=>p[0]+' | '+p[1]).join('\n'):t==='quiz'?v.map(q=>[q.q,q.a,...q.o.filter(o=>o!==q.a)].join(' | ')).join('\n'):t==='blocks'?v.map(([q,a])=>q+'\n'+a.map(([x,p])=>x+' | '+p).join('\n')).join('\n\n'):String(v);
+function parseField(t,raw,label){
+ const L=x=>String(x).replace(/\s+/g,' ').trim().slice(0,300),err=m=>{throw new Error(label+': '+m)};
+ const lines=String(raw).split('\n').map(L).filter(Boolean).slice(0,300);
+ const split=l=>{const p=l.split('|').map(x=>x.trim());if(p.length<2||!p[0]||!p[1])err('na řádku „'+l.slice(0,50)+'“ chybí znak | nebo text na jedné straně.');return p};
+ if(t==='text'||t==='area')return L(raw);
+ if(t==='num'){const n=Number(String(raw).trim().replace(',','.'));if(String(raw).trim()===''||!Number.isFinite(n)||n<0||n>100000)err('napiš číslo od 0 do 100 000.');return n}
+ if(t==='lines')return lines;
+ if(t==='pairs')return lines.map(l=>{const p=split(l);return [p[0],p.slice(1).join(' | ')]});
+ if(t==='quiz')return lines.map(l=>{const p=split(l).filter(Boolean);if(p.length<3)err('u otázky „'+p[0].slice(0,50)+'“ chybí aspoň jedna špatná odpověď.');return {q:p[0],a:p[1],o:[...new Set(p.slice(1))].slice(0,4)}});
+ if(t==='blocks')return String(raw).split(/\n\s*\n/).map(b=>b.split('\n').map(L).filter(Boolean)).filter(b=>b.length).slice(0,20).map(b=>{if(b.length<3)err('otázka „'+b[0].slice(0,50)+'“ potřebuje aspoň 2 odpovědi.');return [b[0],b.slice(1,7).map(l=>{const p=split(l);return [p[0],p[1]]})]});
+ return L(raw);
+}
+async function saveCfg(s,o){
+ const c=cfgDoc();
+ if(o){const diff={};for(const [k,v] of Object.entries(o))if(JSON.stringify(v)!==JSON.stringify(DEF[s][k]))diff[k]=v;if(Object.keys(diff).length)c[s]=diff;else delete c[s]}else delete c[s];
+ await db.doc('nastaveni/zabava').set(c);
+}
+function openEdit(s){
+ if(!admin()||!ED[s])return;const [name,fields]=ED[s];armed=false;
+ dlg('<h2>✏️ '+esc(name)+'</h2><form id="fedit">'+fields.map(([k,l,t,h])=>{const v=toText(t,T(s,k));
+   const wide=t!=='text'&&t!=='num'?' class="full"':'';
+   return '<label'+wide+'>'+esc(l)+(t==='text'?'<input name="'+k+'" maxlength="300" value="'+esc(v)+'">':t==='num'?'<input name="'+k+'" inputmode="decimal" value="'+esc(String(v).replace('.',','))+'">':'<textarea name="'+k+'" rows="'+(t==='area'?3:Math.min(14,Math.max(4,v.split('\n').length+1)))+'" style="width:100%">'+esc(v)+'</textarea>')+'</label>'+(h?'<p class="small mut fun-hint full">'+esc(h)+'</p>':'')}).join('')+
+  '<div class="row full"><button class="pri">Uložit</button>'+(cfgDoc()[s]?'<button type="button" data-fun="ereset" data-k="'+s+'">↩️ Vrátit původní</button>':'')+'<button type="button" data-close>Zavřít</button></div><p id="ferr" role="alert" class="small full"></p></form>'+(s==='memy'?memManager():''));
+ $('#fedit').onsubmit=async e=>{e.preventDefault();const f=e.target,btn=f.querySelector('.pri'),o={};
+  try{for(const [k,l,t] of fields)o[k]=parseField(t,f.elements[k].value,l)}catch(x){$('#ferr').textContent=x.message;return}
+  btn.disabled=true;$('#ferr').textContent='';try{await saveCfg(s,o);$('#dlg').close()}catch{btn.disabled=false;$('#ferr').textContent='Uložení se nepovedlo. Zkus to znovu.'}};
+ if(s==='memy'){const u=$('#mup');if(u)u.onchange=e=>memUpload(e.target.files)}
+}
+async function resetCfg(s,b){
+ if(armed!=='reset'+s){armed='reset'+s;b.textContent='↩️ Opravdu vrátit původní texty?';return}
+ armed=false;b.disabled=true;try{await saveCfg(s,null);openEdit(s)}catch{b.disabled=false;b.textContent='Nepovedlo se'}
+}
+
 // ---------- stránka Zábava ----------
-function card(icon,title,text,btn,fn,extra=''){return '<section class="card fun-card"><h2>'+icon+' '+title+'</h2><p class="small">'+text+'</p><div class="row"><button class="pri" data-fun="'+fn+'">'+btn+'</button></div>'+extra+'</section>'}
+function card(k,icon,fn,extra=''){return '<section class="card fun-card"><h2>'+icon+' '+esc(T(k,'nadpis'))+editBtn(k)+'</h2><p class="small">'+esc(T(k,'popis'))+'</p><div class="row"><button class="pri" data-fun="'+fn+'">'+esc(T(k,'tlacitko'))+'</button></div>'+extra+'</section>'}
 function page(){
  if(on('hra')&&board===null)loadBoard();
- let h='<h1>Zábava</h1><p class="mut">Hry, kvízy a hasičské hovadiny. 🚒 '+(on('tajny')?'<span class="small">Psst… zkus na webu napsat <b>krasna</b>, nebo 5× ťukni na nápis SDH Krásná nahoře.</span>':'')+'</p>'+
+ let h='<h1>'+esc(T('uvod','nadpis'))+editBtn('uvod')+'</h1><p class="mut">'+esc(T('uvod','popis'))+' '+(on('tajny')?'<span class="small">Psst… zkus na webu napsat <b>krasna</b>, nebo 5× ťukni na nápis SDH Krásná nahoře.</span>':'')+'</p>'+
  '<div class="row"><button data-fun="sound" aria-pressed="'+soundOn()+'">'+(soundOn()?'🔊 Zvuky zapnuté':'🔇 Zvuky vypnuté')+'</button></div><div class="fun-grid">';
- if(on('hra'))h+=card('⏱️','Jsi rychlejší než náš útok?','Reakční hra: po výstřelu co nejrychleji ťukni.','Hrát','game',board&&board.length?'<h3>Žebříček</h3><ol class="fun-board">'+board.map(x=>'<li><b>'+esc(x.jmeno)+'</b> '+x.ms+' ms</li>').join('')+'</ol>':'<p class="small mut">Žebříček je zatím prázdný. Buď první!</p>');
- if(on('kviz'))h+=card('🧯','Hasičský kvíz','10 otázek o požárním útoku a o našem týmu.','Spustit kvíz','quiz');
- if(on('post'))h+=card('🧑‍🚒','Který post jsi ty?','5 otázek a zjistíš, kam bys patřil v útoku.','Zjistit','post');
- if(on('pamet'))h+=card('🧠','Pamatuješ si?','Ukážeme čas, ty hádáš závod.','Hrát','memory');
- if(on('kolo'))h+=card('🎰','Kolo štěstí','Kdo řídí, kdo veze pivo, kdo myje savice?','Roztočit','wheel');
- if(on('memy'))h+=card('📸','Generátor memů','Fotka z galerie + text = mem do skupiny.','Vytvořit mem','meme');
- if(on('zvuky'))h+='<section class="card fun-card"><h2>🔊 Zvukovka</h2><div class="fun-snd"><button data-fun="snd" data-s="shot">🔫 Výstřel</button><button data-fun="snd" data-s="siren">🚨 Siréna</button><button data-fun="snd" data-s="engine">⚙️ Mašina</button><button data-fun="snd" data-s="water">💦 Voda</button><button data-fun="snd" data-s="jedem">📣 Jedeeem!</button></div></section>';
- if(on('stribni')||on('trailer'))h+='<section class="card fun-card"><h2>🎬 Show</h2><div class="row">'+(on('stribni')?'<button class="pri" data-fun="squirt">💦 Stříkni!</button>':'')+(on('trailer')?'<button data-fun="trailer">▶️ Trailer na sezónu</button>':'')+'</div></section>';
+ if(on('hra'))h+=card('hra','⏱️','game',board&&board.length?'<h3>Žebříček</h3><ol class="fun-board">'+board.map(x=>'<li><b>'+esc(x.jmeno)+'</b> '+x.ms+' ms</li>').join('')+'</ol>':'<p class="small mut">Žebříček je zatím prázdný. Buď první!</p>');
+ if(on('kviz'))h+=card('kviz','🧯','quiz');
+ if(on('post'))h+=card('post','🧑‍🚒','post');
+ if(on('pamet'))h+=card('pamet','🧠','memory');
+ if(on('kolo'))h+=card('kolo','🎰','wheel');
+ if(on('memy'))h+=card('memy','📸','meme');
+ if(on('zvuky'))h+='<section class="card fun-card"><h2>🔊 '+esc(T('zvuky','nadpis'))+editBtn('zvuky')+'</h2><div class="fun-snd"><button data-fun="snd" data-s="shot">🔫 Výstřel</button><button data-fun="snd" data-s="siren">🚨 Siréna</button><button data-fun="snd" data-s="engine">⚙️ Mašina</button><button data-fun="snd" data-s="water">💦 Voda</button><button data-fun="snd" data-s="jedem">📣 '+esc(T('zvuky','jedem'))+'</button></div></section>';
+ if(on('stribni')||on('trailer'))h+='<section class="card fun-card"><h2>🎬 '+esc(T('show','nadpis'))+editBtn('show')+'</h2>'+(on('stribni')?'<p class="small">Stříkni! udělá pokaždé něco jiného: buď paprsek vody na terč, nebo čákanec přímo na displej.</p>':'')+'<div class="row">'+(on('stribni')?'<button class="pri" data-fun="squirt">💦 Stříkni!</button>':'')+(on('trailer')?'<button data-fun="trailer">▶️ Trailer na sezónu</button>':'')+'</div></section>';
  h+='</div>';
- if(on('karticky')&&data.tym.length)h+=section('🃏 Hasičské kartičky','<p class="small mut">Klikni na kartičku a stáhni si ji do stories.</p><div class="fun-cards">'+data.tym.map(miniCard).join('')+'</div>');
+ const cr=crew();
+ if(on('karticky')&&cr.length)h+=section('🃏 '+esc(T('karticky','nadpis'))+editBtn('karticky'),'<p class="small mut">'+esc(T('karticky','popis'))+'</p><div class="fun-cards">'+cr.map(miniCard).join('')+'</div>');
  h+=funStats();
  if(on('oscary'))h+=oscars();
  if(on('horoskop'))h+=horoscope();
- if(on('slovnik'))h+=section('📖 Hasičský slovníček','<dl class="fun-dict">'+SLOVNIK.map(([t,d])=>'<dt>'+esc(t)+'</dt><dd>'+esc(d)+'</dd>').join('')+'</dl>');
+ if(on('slovnik'))h+=section('📖 '+esc(T('slovnik','nadpis'))+editBtn('slovnik'),'<dl class="fun-dict">'+T('slovnik','pojmy').map(([t,d])=>'<dt>'+esc(t)+'</dt><dd>'+esc(d)+'</dd>').join('')+'</dl>');
+ if(admin())h+=section('✏️ Texty mimo tuhle stránku','<p class="small mut">Tohle vidíš jen ty jako správce. Texty na stránce upravíš tužkou ✏️ u každého nadpisu.</p><div class="row"><button data-fun="edit" data-k="maskot">🌲 Hlášky Smrčka</button><button data-fun="edit" data-k="hanba">🎲 Výmluvy u NP</button><button data-fun="edit" data-k="vyzva">📣 Text výzvy v Tipovačce</button></div>');
  return h;
 }
 
 // ---------- ovládání ----------
 document.addEventListener('click',e=>{
  const b=e.target.closest('[data-fun]');if(!b)return;const f=b.dataset.fun,d=b.dataset;
- ({excuse:()=>{const p=b.parentElement.querySelector('.fun-exc');p.textContent='„'+EXCUSES[Math.floor(Math.random()*EXCUSES.length)]+'“'},
-  fan:()=>fan(d.id,b),mascot:()=>{const s=b.querySelector('.fun-bubble');s.textContent=QUIPS[Math.floor(Math.random()*QUIPS.length)];b.classList.remove('jump');void b.offsetWidth;b.classList.add('jump')},
+ ({excuse:()=>{const p=b.parentElement.querySelector('.fun-exc'),E=T('hanba','vymluvy');p.textContent='„'+E[Math.floor(Math.random()*E.length)]+'“'},
+  fan:()=>fan(d.id,b),mascot:()=>{const s=b.querySelector('.fun-bubble'),Q=T('maskot','hlasky');s.textContent=Q[Math.floor(Math.random()*Q.length)];b.classList.remove('jump');void b.offsetWidth;b.classList.add('jump')},
   card:()=>openCard(d.id),challenge:()=>challenge(d.id,b),game:openGame,pad:()=>pad(b),quiz:openQuiz,qa:()=>quizAnswer(+d.i),post:openPost,
   pa:()=>{pq.s[d.p]=(pq.s[d.p]||0)+1;pq.i++;postStep()},memory:openMemory,ma:()=>memAnswer(+d.i),wheel:openWheel,spin,meme:openMeme,mpic:()=>memePic(d.src),
+  mdice:()=>memeDice('both'),mtext:()=>memeDice('text'),mphoto:()=>memeDice('photo'),mdel:()=>memDelete(d.id,b),edit:()=>openEdit(d.k),ereset:()=>resetCfg(d.k,b),
   mdl:()=>memeOut('dl'),mshare:()=>memeOut('share'),vote:()=>vote(d.k,d.v,b),oscsave:()=>oscSave(d.open),snd:()=>{const o=soundOn();store.set('zvuk','1');SND[d.s]();if(!o)store.set('zvuk','0')},
-  squirt,trailer,sound:()=>{store.set('zvuk',soundOn()?'0':'1');render()}}[f]||(()=>{}))();
+  squirt:()=>squirt(),trailer,sound:()=>{store.set('zvuk',soundOn()?'0':'1');render()}}[f]||(()=>{}))();
 });
-window.Fun={page,dash,nextExtra,excuseBlock,onDetail,memberExtra,tipShare,on};
+window.Fun={page,dash,nextExtra,excuseBlock,onDetail,memberExtra,tipShare,on,squirt};
 })();
