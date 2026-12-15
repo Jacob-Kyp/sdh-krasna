@@ -62,3 +62,35 @@ h1 .fun-edit{font-size:.9rem}
 .fun-mth button{position:absolute;right:4px;bottom:4px;padding:2px 6px;font-size:.8rem;background:#000a;color:#fff;border-color:#fff4}
 .fun-mth button.pri{background:#b91c1c;border-color:#b91c1c;color:#fff}
 .fun-pscroll{max-height:260px;overflow:auto}
+/* další hovadiny */
+.fun-mascot{position:relative;overflow:hidden}
+.fun-mascot-svg{overflow:visible}
+.fun-snow{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.fun-snow i{position:absolute;top:-14px;font-style:normal;font-size:.8rem;color:#bfdbfe;text-shadow:0 0 2px #1e3a8a;animation:fun-fall 5s linear infinite}
+@keyframes fun-fall{to{transform:translateY(170px) rotate(160deg)}}
+.fun-bingo{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:10px 0}
+.fun-bingo button{min-height:72px;padding:6px 4px;font-size:.74rem;line-height:1.2;font-weight:600;white-space:normal;word-break:break-word}
+.fun-bingo button.on{background:var(--accent);color:var(--on);border-color:var(--accent);text-decoration:line-through;text-decoration-thickness:2px}
+.fun-bingo-msg{font-size:1.05rem}
+.fun-duel{display:flex;align-items:center;gap:8px;justify-content:center;margin:10px 0}
+.fun-dcard{flex:1;min-width:0;max-width:200px;border-radius:14px;padding:10px;background:linear-gradient(160deg,var(--c1),var(--c2));color:#fff;display:flex;flex-direction:column;gap:2px;min-height:180px}
+.fun-dcard b{font-size:1.05rem}.fun-dcard ul{list-style:none;padding:0;margin:6px 0 0;display:grid;gap:3px;font-size:.82rem}
+.fun-dcard li{display:flex;justify-content:space-between;background:#0004;border-radius:6px;padding:2px 6px}
+.fun-dq{font-size:3rem!important;text-align:center;margin:auto}
+.fun-vs{font-weight:800;color:var(--accent)}
+.fun-dpick{justify-content:center}
+.fun-tcv{display:block;width:100%;max-width:360px;margin:8px auto;border-radius:12px;touch-action:none;user-select:none;-webkit-user-select:none}
+.fun-sav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:10px 0;max-width:360px}
+.fun-sav button{aspect-ratio:1;font-size:1.5rem;font-weight:800;padding:0}
+.fun-sav button:disabled:not(.ok){opacity:.35}
+.fun-sav button.ok{background:#16a34a;color:#fff;border-color:#16a34a;opacity:1}
+.fun-sav button.bad{animation:fun-shake .35s;background:#b91c1c;color:#fff}
+@keyframes fun-shake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.fun-kom{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0}
+.fun-kom p{margin:0 0 6px}
+.fun-komwrap{margin:8px 0}
+.fun-vest{display:flex;justify-content:center}.fun-vest svg{width:110px;height:auto}
+.fun-vest.shake svg{animation:fun-shake .25s 4}
+.fun-vesta{font-size:1.2rem;font-weight:700;text-align:center;min-height:1.6em}
+.fun-prez{font-size:1.8rem;font-weight:800;text-align:center;color:var(--accent);margin:12px 0 4px;text-wrap:balance}
+@media (prefers-reduced-motion:reduce){.fun-snow{display:none}.fun-vest.shake svg,.fun-sav button.bad{animation:none}}

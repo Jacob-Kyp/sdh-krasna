@@ -12,7 +12,9 @@ const KEYS=[
  ['f_pivo','🍺 Pivní dluh'],['f_parky','🌭 Párkový index'],['f_hadice','📏 Hadicová statistika'],['f_voda','💧 Vodní účet'],['f_kohout','🐓 Kohout roku'],['f_hanba','🐌 Síň hanby'],
  ['f_vymluvy','🎲 Generátor výmluv u NP'],['f_koule','🔮 Křišťálová koule'],['f_spanek','💤 Spánkový index'],['f_fandim','🌡️ Hecometr (Fandím!)'],['f_konfety','🎉 Konfety a siréna'],
  ['f_karticky','🃏 Hasičské kartičky'],['f_oscary','🏆 Hasičské Oscary'],['f_vyzva','🥇 Vyzvi kamaráda'],['f_slovnik','📖 Hasičský slovníček'],['f_horoskop','📅 Hasičský horoskop'],
- ['f_stribni','💦 Stříkni!'],['f_zvuky','🔊 Zvukovka'],['f_maskot','🌲 Maskot Smrček'],['f_strojcasu','⌛ Stroj času'],['f_trailer','🎬 Trailer na sezónu'],['f_tajny','🕹️ Tajný kód']];
+ ['f_stribni','💦 Stříkni!'],['f_zvuky','🔊 Zvukovka'],['f_maskot','🌲 Maskot Smrček'],['f_strojcasu','⌛ Stroj času'],['f_trailer','🎬 Trailer na sezónu'],['f_tajny','🕹️ Tajný kód'],
+ ['f_bingo','🏁 Bingo závodního dne'],['f_sezona','🎅 Smrček podle sezóny'],['f_gratulace','🎂 Gratulace od Smrčka'],['f_bitva','⚔️ Kartičková bitva'],['f_terc','🎯 Sestřel terč'],['f_savice','🔗 Spoj savice'],
+ ['f_komentator','📻 Komentátor závodů'],['f_vestirna','🎱 Zeptej se Smrčka'],['f_prezdivka','🏷️ Hasičská přezdívka'],['f_znelka','🎵 Znělka týmu']];
 try{VIS[0][1].push(KEYS[0]);VIS.push(['Zábava',KEYS.slice(1)])}catch{}
 const on=k=>see('f_'+k);
 
@@ -108,9 +110,10 @@ const SLOVNIK=[['Požární útok','Disciplína, kdy 7 lidí co nejrychleji nat�
 // ---------- 🎲 výmluvy u NP ----------
 const excuseFor=r=>{const nps=ranAll().filter(x=>x.np),i=Math.max(0,nps.findIndex(x=>x.id===r.id)),list=shuffle(T('hanba','vymluvy'),rng('vymluvy'));return list[i%list.length]};
 function excuseBlock(r){
- if(!on('vymluvy')||!r.np)return '';
+ const kom=on('komentator')&&ran(r)&&!training(r)?'<div class="fun-komwrap"><button class="small" data-fun="komrace" data-id="'+esc(r.id)+'">📻 Komentář jako v rádiu</button><div data-komfor="'+esc(r.id)+'"></div></div>':'';
+ if(!on('vymluvy')||!r.np)return kom;
  const first=excuseFor(r);
- return '<div class="fun-excuse"><button class="small" data-fun="excuse">🎲 Proč se to nepovedlo?</button><p class="fun-exc" aria-live="polite">„'+esc(first)+'“</p></div>';
+ return kom+'<div class="fun-excuse"><button class="small" data-fun="excuse">🎲 Proč se to nepovedlo?</button><p class="fun-exc" aria-live="polite">„'+esc(first)+'“</p></div>';
 }
 
 // ---------- 🎉 konfety za bednu (1.–3. místo) a osobák ----------
@@ -121,7 +124,7 @@ function isPB(r){
 }
 function onDetail(r){
  if(!on('konfety')||!ran(r)||training(r))return;
- if(medal(r)||isPB(r)){confetti();play('siren')}
+ if(medal(r)||isPB(r)){confetti();fanfare()}
 }
 
 // ---------- 🔮 koule, 💤 spánek, 🌡️ hecometr u dalšího závodu ----------
@@ -158,18 +161,21 @@ async function fan(id,b){
 
 // ---------- 🌲 maskot Smrček a ⌛ stroj času ----------
 const QUIPS=['Já jsem Smrček. Rostu ze znaku obce a fandím od narození.','Víš, proč nosím helmu? Protože šišky padají.','Kdo nefandí, ten nestříká!','Až budu velký, budu strojník.','Psst… na webu je schovaný tajný kód.','Moje oblíbená disciplína? Jehličí na čas.','Hecuju, tedy jsem.','Dneska bych dal pod 16. A ty?','Kdo dá osobák, tomu zamávám větvičkou.','Taky občas zalévám. Hadicí B75.','Na bedně jsem nejradši, je odtud lepší výhled.','Nejsem smrk, jsem Smrček. To je rozdíl jako mezi béčkem a céčkem.','Stojím tu celý rok a pořád rostu. Tak co ten trénink?','Až zaprší, nebudu brečet. Budu růst.','Ťukni znovu a prozradím ti tajemství… Ne, dělám si srandu.','Moje jehličí je zelené, ale srdce žluté jako dresy.'];
-function mascotSVG(mood){
+function mascotSVG(mood,deco=''){
  const mouth=mood==='happy'?'M44 74 Q60 88 76 74':mood==='sad'?'M46 82 Q60 72 74 82':'M48 78 L72 78';
  return '<svg viewBox="0 0 120 140" class="fun-mascot-svg '+mood+'" role="img" aria-label="Maskot Smrček"><rect x="54" y="112" width="12" height="20" rx="3" fill="#7c4a1e"/>'+
  '<path d="M60 22 L100 80 L80 80 L106 116 L14 116 L40 80 L20 80 Z" fill="#1f7a3a" stroke="#0f4d22" stroke-width="3" stroke-linejoin="round"/>'+
  '<path d="M30 30 Q60 0 90 30 L94 36 L26 36 Z" fill="#facc15" stroke="#a37f00" stroke-width="3"/><rect x="22" y="34" width="76" height="7" rx="3" fill="#eab308" stroke="#a37f00" stroke-width="2"/><circle cx="60" cy="22" r="4" fill="#2563eb"/>'+
  '<circle cx="48" cy="60" r="7" fill="#fff"/><circle cx="72" cy="60" r="7" fill="#fff"/><circle cx="49" cy="61" r="3.4" fill="#111"/><circle cx="73" cy="61" r="3.4" fill="#111"/>'+
- (mood==='sad'?'<path d="M76 68 q3 6 0 9 q-3 -3 0 -9" fill="#60a5fa"/>':'')+'<path d="'+mouth+'" stroke="#111" stroke-width="3.5" fill="none" stroke-linecap="round"/></svg>';
+ (mood==='sad'?'<path d="M76 68 q3 6 0 9 q-3 -3 0 -9" fill="#60a5fa"/>':'')+'<path d="'+mouth+'" stroke="#111" stroke-width="3.5" fill="none" stroke-linecap="round"/>'+deco+'</svg>';
 }
 function mascot(){
  const last=ranAll().pop(),mood=!last?'normal':last.np?'sad':medal(last)?'happy':'normal';
  const say=!last?'Ahoj, já jsem Smrček!':mood==='happy'?'Bedna v '+last.name+'! Tancuju! 🕺':mood==='sad'?'NP v '+last.name+'… příště to dáme.':'Poslední závod '+last.name+': '+result(last)+'. Jde se dál!';
- return '<button class="card fun-mascot" data-fun="mascot" aria-label="Maskot Smrček, klikni pro hlášku">'+mascotSVG(mood)+'<span class="fun-bubble">'+esc(say)+'</span></button>';
+ const ss=on('sezona')?season():'',kids=on('gratulace')?birthdayKids():[];
+ const said=kids.length?T('maskot','narozeniny').replace(/\{jmeno\}/gi,kids.map(nick).join(' a ')):ss&&seasonSay(ss)?seasonSay(ss):say;
+ if(kids.length&&store.get('grat_'+today)!=='1'){store.set('grat_'+today,'1');setTimeout(()=>{confetti(120);play('znelka')},700)}
+ return '<button class="card fun-mascot'+(ss?' s-'+ss:'')+'" data-fun="mascot" aria-label="Maskot Smrček, klikni pro hlášku">'+((ss==='vanoce'||ss==='zima')?snowHtml():'')+mascotSVG(kids.length?'happy':mood,seasonDeco(ss,kids.length>0))+'<span class="fun-bubble">'+esc(said)+'</span></button>';
 }
 function timeMachine(){
  const md=today.slice(5),y=+today.slice(0,4),hits=[];
@@ -626,6 +632,195 @@ let keyBuf='',taps=[];
 document.addEventListener('keydown',e=>{if(!on('tajny')||e.target.closest('input,textarea,select'))return;keyBuf=(keyBuf+String(e.key||'').toLowerCase()).slice(-6);if(keyBuf==='krasna'){keyBuf='';truck()}});
 document.addEventListener('click',e=>{if(!on('tajny')||!e.target.closest('header b'))return;const t=Date.now();taps=taps.filter(x=>t-x<2500);taps.push(t);if(taps.length>=5){taps=[];truck()}});
 
+// ========== další hovadiny ==========
+// ---------- 🎵 znělka týmu ----------
+SND.znelka=function(){const c=ctx();if(!c)return;const N={E4:329.63,G4:392,C5:523.25,D5:587.33,E5:659.25,G5:783.99,A5:880,C6:1046.5};
+ const seq=[['G4',.13],['C5',.13],['E5',.13],['G5',.32],['E5',.13],['G5',.55],[null,.08],['A5',.13],['G5',.13],['E5',.13],['C6',.85]];let t=c.currentTime+.05;
+ for(const [n,d] of seq){if(n){const o=c.createOscillator(),o2=c.createOscillator(),g=c.createGain();o.type='square';o2.type='triangle';o.frequency.value=N[n];o2.frequency.value=N[n]/2;
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.1,t+.02);g.gain.setValueAtTime(.1,t+d*.7);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);o2.connect(g);g.connect(c.destination);o.start(t);o2.start(t);o.stop(t+d+.03);o2.stop(t+d+.03)}t+=d}};
+const fanfare=()=>play(on('znelka')?'znelka':'siren');
+
+// ---------- 🎅 Smrček podle sezóny a 🎂 gratulace ----------
+function season(){const md=today.slice(5);
+ if(md>='12-31'||md<='01-01')return 'silvestr';if(md>='12-01'&&md<='12-26')return 'vanoce';if(md>='12-27'||md<='02-28')return 'zima';
+ if(md>='06-01'&&md<='08-31')return 'leto';if(md>='10-25'&&md<='11-02')return 'dyne';return ''}
+const birthdayKids=()=>crew().filter(m=>m.birth&&String(m.birth).slice(5,10)===today.slice(5));
+function seasonDeco(s,party){
+ let o='';
+ if(party||s==='silvestr')o+='<path d="M44 36 L60 -2 L76 36 Z" fill="#a855f7" stroke="#581c87" stroke-width="2"/><circle cx="52" cy="26" r="2.5" fill="#facc15"/><circle cx="64" cy="16" r="2.5" fill="#22d3ee"/><circle cx="66" cy="30" r="2.5" fill="#f472b6"/><circle cx="60" cy="-2" r="5" fill="#facc15"/>';
+ else if(s==='vanoce')o+='<path d="M28 34 Q50 -4 74 6 Q90 12 100 22 L92 34 Z" fill="#dc2626" stroke="#7f1d1d" stroke-width="2"/><circle cx="101" cy="22" r="6" fill="#fff"/><rect x="24" y="29" width="72" height="10" rx="5" fill="#fff"/>';
+ else if(s==='zima')o+='<path d="M30 36 Q60 2 90 36 Z" fill="#2563eb"/><path d="M34 30 H86 M38 23 H82" stroke="#facc15" stroke-width="3"/><circle cx="60" cy="6" r="6" fill="#facc15"/><rect x="34" y="88" width="52" height="9" rx="4" fill="#dc2626"/><rect x="70" y="92" width="9" height="20" rx="3" fill="#dc2626"/>';
+ else if(s==='leto')o+='<rect x="37" y="53" width="21" height="13" rx="5" fill="#111"/><rect x="62" y="53" width="21" height="13" rx="5" fill="#111"/><path d="M58 58 H62" stroke="#111" stroke-width="3"/><path d="M41 56 l5 0" stroke="#fff" stroke-width="2" opacity=".6"/>';
+ else if(s==='dyne')o+='<circle cx="100" cy="124" r="11" fill="#f97316" stroke="#9a3412" stroke-width="2"/><rect x="98" y="110" width="4" height="6" fill="#166534"/><path d="M95 122 l3 -3 l3 3 M101 122 l3 -3 l3 3 M95 128 q5 4 10 0" stroke="#111" stroke-width="1.6" fill="none"/>';
+ return o;
+}
+const snowHtml=()=>'<span class="fun-snow" aria-hidden="true">'+Array.from({length:14},(_,i)=>'<i style="left:'+((i*37)%100)+'%;animation-delay:'+((i*0.53)%4).toFixed(2)+'s;animation-duration:'+(4+(i%5)).toFixed(1)+'s">❄</i>').join('')+'</span>';
+function seasonSay(s){return {vanoce:T('maskot','vanoce'),zima:T('maskot','zima'),silvestr:T('maskot','silvestr'),leto:T('maskot','leto'),dyne:T('maskot','dyne')}[s]||''}
+
+// ---------- 🏁 bingo závodního dne ----------
+const BINGO=['Někdo zapomene helmu','Prší','Fronta na párky přes 10 minut','Strojník kouká do mašiny','Rozhodčí opakuje start','Někdo hledá klíč na spojky','Soupeř má NP','Moderátor zkomolí název sboru',
+ 'Někdo si sedne do mokré trávy','Někdo řekne „dneska to dáme“','Pes na trati','Spálený krk od sluníčka','Útočí ovád','Někdo spí v autě','Startovka se posune o hodinu','Někdo natáčí celý útok na mobil',
+ 'Zmatek u výsledkové tabule','Z repráku hraje pořád ta samá písnička','Někdo se ptá „kdy jedeme?“','Mokré boty','Někdo měří trať krokem','Diskuse o povrchu tratě','Někdo vzpomíná na loňský osobák',
+ 'Káď přetéká','Někdo nutně potřebuje na záchod před startem','Někdo pochválí naše dresy','Někdo ztratí rukavici','Zazní „Krásná, na základnu!“','Někdo si dá druhou snídani','Fandí nám celá tribuna'];
+let bingo=null;
+function bingoRace(){return races().filter(r=>!ran(r)&&r.date>=today).sort(byDate)[0]||ranAll().slice(-1)[0]||null}
+function openBingo(fresh){
+ const r=bingoRace(),key='bingo_'+(r?r.id:today);let seed=store.get(key+'_seed');
+ if(!seed||fresh){seed=String(Math.random()).slice(2,10);store.set(key+'_seed',seed);store.set(key+'_x','[]');store.set(key+'_won','0')}
+ const pool=T('bingo','pole').length>=16?T('bingo','pole'):[...T('bingo','pole'),...BINGO];
+ let x=[];try{x=JSON.parse(store.get(key+'_x')||'[]')}catch{}
+ bingo={key,cells:shuffle(pool,rng(seed)).slice(0,16),x:new Set(x),won:+(store.get(key+'_won')||0)};
+ bingoDraw(r);
+}
+function bingoLines(){const L=[];for(let i=0;i<4;i++){L.push([0,1,2,3].map(j=>i*4+j));L.push([0,1,2,3].map(j=>j*4+i))}L.push([0,5,10,15],[3,6,9,12]);return L.filter(l=>l.every(i=>bingo.x.has(i))).length}
+function bingoDraw(r){
+ r=r||bingoRace();const n=bingoLines();
+ dlg('<h2>🏁 '+esc(T('bingo','nadpis'))+'</h2><p class="small mut">'+(r?esc(r.name)+' · '+day(r.date):'Závodní den')+'. Ťukni na políčko, když se to stane. Celá řada, sloupec nebo úhlopříčka = BINGO!</p>'+
+  '<div class="fun-bingo">'+bingo.cells.map((c,i)=>'<button data-fun="bcell" data-i="'+i+'" class="'+(bingo.x.has(i)?'on':'')+'" aria-pressed="'+bingo.x.has(i)+'">'+esc(c)+'</button>').join('')+'</div>'+
+  '<p class="fun-bingo-msg" role="status">'+(n?'🎉 <b>BINGO'+(n>1?' ×'+n:'')+'!</b> Ukaž to ostatním.':'Odškrtnuto '+bingo.x.size+' z 16.')+'</p><div class="row"><button data-fun="bnew">🔄 Nová kartička</button><button data-close>Zavřít</button></div>');
+}
+function bingoCell(i){
+ if(!bingo)return;bingo.x.has(i)?bingo.x.delete(i):bingo.x.add(i);store.set(bingo.key+'_x',JSON.stringify([...bingo.x]));
+ const n=bingoLines();if(n>bingo.won){bingo.won=n;store.set(bingo.key+'_won',String(n));confetti();fanfare()}else if(n<bingo.won){bingo.won=n;store.set(bingo.key+'_won',String(n))}
+ bingoDraw();
+}
+
+// ---------- ⚔️ kartičková bitva ----------
+let duel=null;const DSTAT=[['spd','Rychlost'],['rel','Spolehlivost'],['exp','Zkušenost'],['hero','Hrdinství'],['ovr','Celkem']];
+function openDuel(){const pool=crew();if(pool.length<2)return dlg('<h2>⚔️ Kartičková bitva</h2><p>Na bitvu jsou potřeba aspoň 2 členové aktuální sestavy.</p><div class="row"><button data-close>Zavřít</button></div>');duel={round:0,me:0,ai:0};duelRound()}
+function duelCard(m,hide){const s=cardStats(m),[c1,c2]=RAR[s.rar];
+ return '<div class="fun-dcard" style="--c1:'+c1+';--c2:'+c2+'">'+(hide?'<b class="fun-dq">?</b><span class="small">Smrčkova kartička</span>':'<b>'+esc(nick(m))+'</b><span class="small">'+esc(m.role||'')+'</span><ul>'+DSTAT.map(([k,l])=>'<li><span>'+l+'</span><b>'+s[k]+'</b></li>').join('')+'</ul>')+'</div>'}
+function duelRound(){
+ const pool=crew(),a=pick(pool,Math.random);let b=pick(pool,Math.random);for(let k=0;k<8&&b.id===a.id;k++)b=pick(pool,Math.random);
+ duel.a=a.id;duel.b=b.id;duel.round++;duel.done=false;
+ dlg('<h2>⚔️ '+esc(T('bitva','nadpis'))+' · kolo '+duel.round+' / 5</h2><p class="small mut">Ty '+duel.me+' : '+duel.ai+' Smrček. Vyber vlastnost, ve které je tvoje kartička silná.</p><div class="fun-duel">'+duelCard(a)+'<span class="fun-vs">VS</span>'+duelCard(b,true)+'</div><div class="row fun-dpick">'+DSTAT.map(([k,l])=>'<button data-fun="dpick" data-s="'+k+'">'+l+'</button>').join('')+'</div><p id="dmsg" role="status"></p><div class="row"><button data-close>Zavřít</button></div>');
+}
+function duelPick(k){
+ if(!duel||duel.done)return;duel.done=true;const a=member(duel.a),b=member(duel.b),x=cardStats(a)[k],y=cardStats(b)[k],l=DSTAT.find(s=>s[0]===k)[1];
+ if(x>y)duel.me++;else if(y>x)duel.ai++;
+ $('.fun-duel').innerHTML=duelCard(a)+'<span class="fun-vs">VS</span>'+duelCard(b);$('.fun-dpick').innerHTML='';
+ const last=duel.round>=5,res=x>y?'Bod pro tebe! 💪':y>x?'Bod pro Smrčka. 🌲':'Remíza, nikdo nebodoval.';
+ $('#dmsg').innerHTML='<b>'+esc(l)+': '+x+' vs '+y+'.</b> '+res+(last?'<br><b>Konec bitvy: '+duel.me+' : '+duel.ai+'. '+(duel.me>duel.ai?'Vyhrál jsi! 🏆':duel.me<duel.ai?'Smrček vyhrál. Odveta?':'Remíza!')+'</b>':'')+
+  '<div class="row" style="margin-top:8px">'+(last?'<button class="pri" data-fun="duel">Nová bitva</button>':'<button class="pri" data-fun="dnext">Další kolo</button>')+'</div>';
+ if(last&&duel.me>duel.ai){confetti();fanfare()}else play(x>y?'ding':'water',.4);
+}
+
+// ---------- 🎯 sestřel terč a 🔗 spoj savice (žebříčky v tabulce skore) ----------
+const boards={};
+async function loadSkore(hra){if(!sb){boards[hra]=[];return}try{const {data:rows,error}=await sb.from('skore').select('jmeno,ms').eq('hra',hra).order('ms',{ascending:true}).limit(200);if(error)throw error;
+ const best={};for(const x of rows){const k=x.jmeno.trim().toLowerCase();if(!best[k]||x.ms<best[k].ms)best[k]=x}boards[hra]=Object.values(best).sort((a,b)=>a.ms-b.ms).slice(0,10)}catch{boards[hra]=[]}
+ if(location.hash==='#zabava')render()}
+const secs=ms=>(ms/1000).toFixed(2).replace('.',',')+' s';
+const boardHtml=hra=>boards[hra]&&boards[hra].length?'<h3>Žebříček</h3><ol class="fun-board">'+boards[hra].map(x=>'<li><b>'+esc(x.jmeno)+'</b> '+secs(x.ms)+'</li>').join('')+'</ol>':'<p class="small mut">Žebříček je zatím prázdný. Buď první!</p>';
+function skoreForm(hra,ms,el){
+ const saved=store.get('hra_jmeno')||'';
+ el.innerHTML='<form class="row fun-sform"><input name="jmeno" maxlength="20" required placeholder="Tvoje jméno do žebříčku" value="'+esc(saved)+'" aria-label="Jméno do žebříčku"><button class="pri">Zapsat</button></form><p class="small fun-smsg" role="status"></p>';
+ el.querySelector('form').onsubmit=async e=>{e.preventDefault();const jmeno=sanitizeName(e.target.jmeno.value),m=el.querySelector('.fun-smsg');if(jmeno.length<2)return m.textContent='Napiš aspoň 2 písmena.';
+  store.set('hra_jmeno',jmeno);const btn=e.target.querySelector('button');btn.disabled=true;
+  const {error}=sb?await sb.from('skore').insert({hra,jmeno,ms:Math.max(500,Math.min(120000,Math.round(ms)))}):{error:1};
+  m.textContent=error?'Zápis se nepovedl.':'Zapsáno! Najdeš se v žebříčku na stránce Zábava.';if(!error)loadSkore(hra)};
+}
+let terc=null;
+function openTerc(){
+ dlg('<h2>🎯 '+esc(T('terc','nadpis'))+'</h2><p class="small">Drž prst (nebo myš) na hřišti, miř proudnicí a stříkej, dokud terč nespadne. Terč se hýbe!</p><canvas id="tcv" class="fun-tcv" width="360" height="440" aria-label="Hra Sestřel terč"></canvas><p id="tmsg" class="small" role="status">Začni stříkat, čas se spustí sám.</p><div id="tres"></div><div class="row"><button data-fun="terc">🔄 Znovu</button><button data-close>Zavřít</button></div>');
+ const cv=$('#tcv'),g=cv.getContext('2d'),W=360,H=440;terc={x:W/2,press:false,t0:0,fill:0,drops:[],tx:W/2,dir:1,speed:1.6,done:false,fall:0};
+ const pos=e=>{const r=cv.getBoundingClientRect();terc.x=Math.max(14,Math.min(W-14,(e.clientX-r.left)/r.width*W))};
+ cv.onpointerdown=e=>{cv.setPointerCapture?.(e.pointerId);terc.press=true;pos(e);if(!terc.t0&&!terc.done){terc.t0=performance.now();play('water',1.2)}};
+ cv.onpointermove=e=>{if(terc.press||e.pointerType==='mouse')pos(e)};
+ cv.onpointerup=cv.onpointercancel=()=>{terc.press=false};
+ let last=performance.now();
+ (function f(t){
+  if(!cv.isConnected||terc.stop)return;const dt=Math.min(3,(t-last)/16.7);last=t;const S=terc;
+  g.fillStyle='#2f5d2a';g.fillRect(0,0,W,H);g.fillStyle='#3d7a36';for(let i=0;i<H;i+=40)g.fillRect(0,i,W,20);
+  if(!S.done){S.tx+=S.dir*S.speed*dt;if(S.tx>W-40||S.tx<40)S.dir*=-1;if(S.t0)S.speed=1.6+Math.min(2.4,(t-S.t0)/6000)}
+  if(S.press&&!S.done)for(let i=0;i<3;i++)S.drops.push({x:S.x+(Math.random()-.5)*4,y:H-60,vx:(Math.random()-.5)*.6,vy:-9-Math.random()*1.5});
+  const TY=90,TR=28;
+  for(const d of S.drops){d.x+=d.vx*dt;d.y+=d.vy*dt;d.vy+=.06*dt;if(!S.done&&Math.hypot(d.x-S.tx,d.y-TY)<TR){d.dead=1;S.fill=Math.min(100,S.fill+1.1)}if(d.y<-10||d.y>H)d.dead=1}
+  S.drops=S.drops.filter(d=>!d.dead);
+  if(S.fill>=100&&!S.done){S.done=true;S.press=false;S.end=performance.now();const ms=S.end-S.t0;$('#tmsg').innerHTML='🎯 <b>Sestřeleno za '+secs(ms)+'!</b>';play('ding');confetti(80);skoreForm('terc',ms,$('#tres'))}
+  if(S.t0&&!S.done&&performance.now()-S.t0>60000){S.done=true;S.end=performance.now();$('#tmsg').textContent='Minuta uběhla a terč pořád stojí. Zkus to znovu!'}
+  if(S.done)S.fall=Math.min(1,S.fall+.05*dt);
+  g.save();g.translate(S.tx,TY+TR);g.scale(1,Math.max(.06,Math.cos(S.fall*Math.PI/2)));g.translate(0,-TR);
+  for(const [c,k] of [['#fff',1],['#dc2626',.78],['#fff',.56],['#dc2626',.34]]){g.beginPath();g.arc(0,0,TR*k,0,7);g.fillStyle=c;g.fill()}g.restore();
+  g.fillStyle='#57534e';g.fillRect(S.tx-3,TY+TR,6,30);
+  g.fillStyle='rgba(0,0,0,.35)';g.fillRect(20,16,W-40,10);g.fillStyle='#60a5fa';g.fillRect(20,16,(W-40)*S.fill/100,10);
+  for(const d of S.drops){g.beginPath();g.arc(d.x,d.y,3,0,7);g.fillStyle='rgba(147,197,253,.85)';g.fill()}
+  g.fillStyle='#9ca3af';g.fillRect(S.x-6,H-62,12,40);g.fillStyle='#d4a017';g.fillRect(S.x-8,H-26,16,10);
+  g.fillStyle='#fff';g.font='600 14px system-ui';g.textAlign='left';g.fillText(S.t0?secs((S.end||performance.now())-S.t0):'Drž a miř',12,H-10);
+  requestAnimationFrame(f)})(last);
+}
+let sav=null;
+function openSavice(){
+ sav={n:8,next:1,t0:0,pen:0,cells:[],done:false};
+ dlg('<h2>🔗 '+esc(T('savice','nadpis'))+'</h2><p class="small">Ťukej na spojky v pořadí 1 až 8 co nejrychleji. Špatná spojka = +1 s.</p><div class="fun-sav" id="savg"></div><p id="smsg2" class="small" role="status">Ťukni na Start.</p><div id="sres"></div><div class="row"><button class="pri" data-fun="sstart">▶️ Start</button><button data-close>Zavřít</button></div>');
+ $('#savg').innerHTML=Array.from({length:12},(_,i)=>'<button disabled aria-label="Prázdné místo"></button>').join('');
+}
+function saviceStart(){
+ const pos=shuffle([...Array(12).keys()],Math.random).slice(0,8);sav={n:8,next:1,t0:0,pen:0,done:false,pos};
+ let c=3;$('#smsg2').textContent='Připravit… 3';const tick=setInterval(()=>{c--;if(!$('#savg')){clearInterval(tick);return}if(c>0){$('#smsg2').textContent='Připravit… '+c;play('ding')}else{clearInterval(tick);saviceShow()}},700);
+}
+function saviceShow(){
+ const cells=Array(12).fill(0);sav.pos.forEach((p,i)=>cells[p]=i+1);sav.t0=performance.now();play('shot');
+ $('#savg').innerHTML=cells.map((n,i)=>n?'<button data-fun="scell" data-i="'+n+'" aria-label="Spojka '+n+'">'+n+'</button>':'<button disabled aria-hidden="true" tabindex="-1"></button>').join('');
+ $('#smsg2').textContent='Jedeš! Hledej spojku 1.';
+}
+function saviceTap(n,b){
+ if(!sav||sav.done||!sav.t0)return;
+ if(n===sav.next){b.classList.add('ok');b.disabled=true;b.textContent='🔗';sav.next++;play('ding');
+  if(sav.next>sav.n){sav.done=true;const ms=performance.now()-sav.t0+sav.pen;$('#smsg2').innerHTML='🔗 <b>Spojeno za '+secs(ms)+'</b>'+(sav.pen?' (z toho '+sav.pen/1000+' s trestů)':'')+'!';confetti(80);skoreForm('savice',ms,$('#sres'))}
+  else $('#smsg2').textContent='Teď spojka '+sav.next+'.'}
+ else{sav.pen+=1000;b.classList.remove('bad');void b.offsetWidth;b.classList.add('bad');play('water',.3);$('#smsg2').textContent='Vedle! +1 s. Hledej spojku '+sav.next+'.'}
+}
+
+// ---------- 📻 komentátor ----------
+function commentary(r){
+ const R=rng('kom'+r.id+Date.now()),P=a=>pick(a,R),cast=lineup(r).map(member).filter(m=>m&&!reserve(m)).map(nick),t=time(r),l=+r.left,p=+r.right;
+ const out=[P(T('komentator','uvody')).replace(/\{misto\}/g,r.name).replace(/\{datum\}/g,day(r.date))];
+ if(leagueLabel(r))out.push('Jedeme v rámci soutěže '+leagueLabel(r)+(r.start?', start je v '+r.start:'')+'.');
+ out.push(P(['Na start jde SDH Krásná, žluté dresy září do dálky.','Krásná nastupuje na základnu a strojník si mne ruce.','Na základně stojí Krásná a tribuna šílí.','Přichází Krásná. Klid, soustředění, a trochu nervozity u kádě.']));
+ if(cast.length)out.push('V sestavě vidíme: '+cast.join(', ')+'.');
+ out.push(P(['Výstřel! Savice letí k mašině…','Startér vystřelil a Krásná vyráží jako namydlený blesk!','Výstřel a jde se na věc! Koš je v kádi, mašina řve.']));
+ if(r.np){out.push(P(['Ale co to? Rozhodčí zvedá ruku… neplatný pokus.','Ach ne, voda nedorazila tam, kam měla. Je z toho NP.','Tohle bolí, dámy a pánové. NP.']));out.push('Podle zákulisních zdrojů: „'+excuseFor(r)+'“')}
+ else if(t!=null){out.push('Voda je v béčku, rozdělovač otevírá…');
+  if(l>0&&p>0)out.push((l<p?'Levý proud sestřeluje první za '+fmt(l)+', pravý dobíhá za '+fmt(p):p<l?'Pravý proud je rychlejší, '+fmt(p)+', levý ho dotahuje za '+fmt(l):'Oba proudy sestřelují naprosto současně, '+fmt(l))+'!');
+  out.push('A čas? '+fmt(t)+' sekundy! '+(t<16?'To je raketa! 🚀':t<17?'Velmi solidní útok.':t<20?'Body se počítají, nálada je dobrá.':'Hlavně že voda tekla.'));
+  if(isPB(r))out.push('A pozor, je to nový osobák! Tribuna se otřásá!');
+  if(r.rank)out.push(medal(r)?'Výsledek: '+r.rank+'. místo a BEDNA! 🏆':'Výsledek: '+r.rank+'. místo.')}
+ else out.push('Výsledek se teprve počítá, napětí by se dalo krájet.');
+ out.push(P(T('komentator','zavery')));
+ return out;
+}
+let komText='';
+function komHtml(r){const lines=commentary(r);komText=lines.join(' ');return '<div class="fun-kom">📻 '+lines.map(x=>'<p>'+esc(x)+'</p>').join('')+'<button class="small" data-fun="komread">🔊 Přečíst nahlas</button></div>'}
+function openKom(){
+ const list=ranAll().filter(r=>!training(r)).slice().reverse().slice(0,30);
+ if(!list.length)return dlg('<h2>📻 Komentátor</h2><p>Zatím není odběhnutý žádný závod.</p><div class="row"><button data-close>Zavřít</button></div>');
+ dlg('<h2>📻 '+esc(T('komentator','nadpis'))+'</h2><label>Závod<select id="komr">'+opt(list.map(r=>[r.id,day(r.date)+' · '+r.name]),list[0].id)+'</select></label><div class="row"><button class="pri" data-fun="komgo">▶️ Komentovat</button><button data-close>Zavřít</button></div><div id="komout"></div>');
+ komGo();
+}
+function komGo(id){const r=data.zavody.find(x=>x.id===(id||$('#komr')?.value));if(!r)return;const el=id?document.querySelector('[data-komfor="'+id+'"]'):$('#komout');if(el)el.innerHTML=komHtml(r)}
+function komRead(){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(komText);u.lang='cs-CZ';u.rate=1.05;speechSynthesis.speak(u)}catch{}}
+
+// ---------- 🎱 zeptej se Smrčka ----------
+const ODPOVEDI=['Jasně jak sklopený terč.','Spojka praví ne.','Rozhodčí to schválil.','Na sto procent, jako voda v kádi.','Zeptej se po závodě.','Mlhavé jako výstřik v protisvětle.','Mašina říká ano.','Neplatný pokus. Zkus to znovu.',
+ 'Bez debat. Jedeeem!','Možná, až dáme pod 16.','Hvězdy i horoskop souhlasí.','Ne, a ani to nezkoušej.','Jen pokud koupíš párky celému týmu.','Odpověď je mokrá, ale kladná.','Strojník kroutí hlavou.','Ano, ale opatrně se spojkami.',
+ 'Tohle ví jen trenér.','Rozhodně ano. Osobák na obzoru!','Šišky tomu nepřejí.','Smrček kývá větvičkou na souhlas.'];
+function openVest(){dlg('<h2>🎱 '+esc(T('vestirna','nadpis'))+'</h2><div class="fun-vest">'+mascotSVG('normal')+'</div><form id="vestf"><label>Tvoje otázka<input name="q" maxlength="120" placeholder="Dáme v sobotu bednu?" autocomplete="off"></label><div class="row"><button class="pri">🎱 Zeptat se</button><button type="button" data-close>Zavřít</button></div></form><p id="vesta" class="fun-vesta" role="status"></p>');
+ $('#vestf').onsubmit=e=>{e.preventDefault();const q=e.target.q.value.trim(),a=$('#vesta'),m=$('.fun-vest');if(!q){a.textContent='Nejdřív se na něco zeptej.';return}
+  a.textContent='Smrček přemýšlí…';m.classList.remove('shake');void m.offsetWidth;m.classList.add('shake');play('engine');
+  setTimeout(()=>{const L=T('vestirna','odpovedi');a.innerHTML='„'+esc(L[Math.floor(Math.random()*L.length)])+'“';play('ding')},1100)};
+}
+
+// ---------- 🏷️ hasičská přezdívka ----------
+const PREZ1=['Turbo','Kapitán','Generál','Doktor','Mistr','Profesor','Šéf','Baron','Agent','Major','Inspektor','Strýček','Kníže','Admirál','Velitel','Maestro','Rytíř','Princ','Komisař','Superhvězda'];
+const PREZ2=['Savice','Béčko','Rozdělovač','Proudnice','Káď','Spojka','Terč','Mašina','Plyn','Ventil','Sací koš','Výstřik','Hydrant','Hadice','Pěna','Kapka','Tlak','Setina','Osobák','Základna'];
+let prez=null;
+function openPrez(){dlg('<h2>🏷️ '+esc(T('prezdivka','nadpis'))+'</h2><form id="prezf"><label>Tvoje jméno<input name="n" maxlength="40" placeholder="např. Jakub" autocomplete="given-name"></label><div class="row"><button class="pri">Vymyslet přezdívku</button><button type="button" data-close>Zavřít</button></div></form><div id="prezout"></div>');
+ $('#prezf').onsubmit=e=>{e.preventDefault();const n=e.target.n.value.trim();if(!n)return;prez={n,k:0};prezShow()}}
+function prezShow(){if(!prez)return;const r=rng('prez'+prez.n.toLowerCase()+'#'+prez.k),A=T('prezdivka','prvni'),B=T('prezdivka','druha'),x=pick(A,r)+' '+pick(B,r);prez.x=x;
+ $('#prezout').innerHTML='<p class="fun-prez">'+esc(x)+'</p><p class="small mut">Tak ti budou říkat na závodech, '+esc(prez.n)+'.</p><div class="row"><button data-fun="prezalt">🔄 Jiná</button><button data-fun="prezcopy">📋 Kopírovat</button></div>';play('ding')}
+async function prezCopy(b){try{await navigator.clipboard.writeText(prez.x+' (SDH Krásná)');b.textContent='✓ Zkopírováno'}catch{b.textContent=prez.x}}
+
 // ---------- ✏️ úpravy textů (správce může změnit všechno v Zábavě, uloženo v nastaveni/zabava) ----------
 const HRA_V=['Reakce jako strojník po třech kafích. Bereme tě do týmu! 🔥','Na startu bys neudělal ostudu. 💪','Dobrý fanoušek, ale strojník zatím ne. 😄','Než zareaguješ, je útok dávno hotový. 🐌'];
 const MEM_V=['Paměť jako kronikář sboru! 📚','Slušné, ale kronika by se zlobila. 😄','Asi jsi u toho nebyl, co? 🙈'];
@@ -651,7 +846,16 @@ const DEF={
  hanba:{nadpis:'Síň hanby',vymluvy:EXCUSES},
  horoskop:{nadpis:'Hasičský horoskop',uvody:HORO.open,vety:Object.entries(HORO.msg).flatMap(([p,l])=>l.map(v=>[p,v])),predmety:HORO.lucky},
  slovnik:{nadpis:'Hasičský slovníček',pojmy:SLOVNIK},
- maskot:{hlasky:QUIPS},
+ maskot:{hlasky:QUIPS,narozeniny:'Všechno nejlepší, {jmeno}! 🎂 Dneska fandím jen tobě.',vanoce:'Veselé Vánoce a hodně osobáků! 🎄',zima:'Brr, zimní příprava! Kdo dneska běhá? ❄️',silvestr:'Šťastný nový rok! Ať padají terče i rekordy! 🎆',leto:'Sezóna v plném proudu! 😎',dyne:'Bubu! Strašidelně rychlý útok! 🎃'},
+ bingo:{nadpis:'Bingo závodního dne',popis:'Kartička s věcmi, které se na závodech stanou vždycky. Odškrtávej a vyhraj.',tlacitko:'Hrát bingo',pole:BINGO},
+ bitva:{nadpis:'Kartičková bitva',popis:'Tvoje kartička proti Smrčkovi. Vyber vlastnost, vyšší číslo bere bod.',tlacitko:'Do bitvy'},
+ terc:{nadpis:'Sestřel terč',popis:'Drž prst na displeji, miř a stříkej, dokud terč nespadne.',tlacitko:'Hrát'},
+ savice:{nadpis:'Spoj savice',popis:'Ťukej na spojky od 1 do 8 co nejrychleji. Chyba = +1 s.',tlacitko:'Hrát'},
+ komentator:{nadpis:'Komentátor',popis:'Vyber závod a nech si ho okomentovat jako v rádiu.',tlacitko:'Spustit komentář',
+  uvody:['Dobrý den, vítám vás u rozhlasového přenosu z místa {misto}!','Hlásíme se živě z místa {misto}, kde je atmosféra hustá jako pěna z proudnice.','A je to tady, sportovní přátelé! {misto}, {datum}.','Sportu zdar a hasičům zvlášť! Vysíláme z místa {misto}.'],
+  zavery:['Od kádě se loučí váš komentátor. Sportu zdar!','To je pro dnešek vše, předávám slovo párkům.','Konec přenosu, jdeme sušit hadice.','Přepínám zpět do studia. A do hospody.']},
+ vestirna:{nadpis:'Zeptej se Smrčka',popis:'Polož otázku a Smrček odpoví. Vždycky pravdivě. Skoro.',tlacitko:'Zeptat se',odpovedi:ODPOVEDI},
+ prezdivka:{nadpis:'Hasičská přezdívka',popis:'Napiš jméno a zjisti, jak ti budou říkat na závodech.',tlacitko:'Vymyslet',prvni:PREZ1,druha:PREZ2},
  vyzva:{text:'Myslím, že Krásná na {zavod} dá pod 16! 🚒 Tipni si taky, jestli to trefíš líp než já:'}
 };
 const H3=['nadpis','Nadpis','text'],HD=['popis','Popis','text'],HB=['tlacitko','Text tlačítka','text'];
@@ -671,7 +875,14 @@ const ED={
  hanba:['🐌 Síň hanby a výmluvy u NP',[H3,['vymluvy','Výmluvy','lines','Každá výmluva na nový řádek. Ukazují se taky v detailu závodu s NP.']]],
  horoskop:['📅 Hasičský horoskop',[H3,['uvody','Úvodní věty (co dělají hvězdy)','lines'],['vety','Předpovědi pro posty','pairs','post | věta, každá na nový řádek. Post napiš stejně jako v týmu (Koš, Savice, Stroj, Béčka, Rozdělovač, Levý proud, Pravý proud).'],['predmety','Šťastné předměty','lines']]],
  slovnik:['📖 Hasičský slovníček',[H3,['pojmy','Pojmy','pairs','pojem | vysvětlení, každý na nový řádek.']]],
- maskot:['🌲 Maskot Smrček',[['hlasky','Hlášky po kliknutí na Smrčka','lines','Každá hláška na nový řádek.']]],
+ maskot:['🌲 Maskot Smrček',[['hlasky','Hlášky po kliknutí na Smrčka','lines','Každá hláška na nový řádek.'],['narozeniny','Přání k narozeninám','text','Za {jmeno} dosadí web přezdívku oslavence.'],['vanoce','Bublina o Vánocích (1.–26. 12.)','text'],['silvestr','Bublina na Silvestra a Nový rok','text'],['zima','Bublina v zimě','text'],['leto','Bublina v létě','text'],['dyne','Bublina kolem Halloweenu','text']]],
+ bingo:['🏁 Bingo závodního dne',[H3,HD,HB,['pole','Políčka bingo kartičky','lines','Každé políčko na nový řádek. Kartička jich má 16, web je vybírá náhodně. Napiš aspoň 16.']]],
+ bitva:['⚔️ Kartičková bitva',[H3,HD,HB]],
+ terc:['🎯 Sestřel terč',[H3,HD,HB]],
+ savice:['🔗 Spoj savice',[H3,HD,HB]],
+ komentator:['📻 Komentátor',[H3,HD,HB,['uvody','Úvodní věty','lines','Za {misto} dosadí web místo závodu, za {datum} datum.'],['zavery','Závěrečné věty','lines']]],
+ vestirna:['🎱 Zeptej se Smrčka',[H3,HD,HB,['odpovedi','Odpovědi','lines','Každá odpověď na nový řádek.']]],
+ prezdivka:['🏷️ Hasičská přezdívka',[H3,HD,HB,['prvni','První část přezdívky','lines','Třeba Kapitán, Turbo, Baron…'],['druha','Druhá část přezdívky','lines','Třeba Savice, Béčko, Ventil…']]],
  vyzva:['📣 Vyzvi kamaráda (Tipovačka)',[['text','Text výzvy','area','Za {zavod} dosadí web název závodu.']]]
 };
 const cfgDoc=()=>{const d={...data.nastaveni.find(x=>x.id==='zabava')};delete d.id;return d};
@@ -728,7 +939,14 @@ function page(){
  if(on('pamet'))h+=card('pamet','🧠','memory');
  if(on('kolo'))h+=card('kolo','🎰','wheel');
  if(on('memy'))h+=card('memy','📸','meme');
- if(on('zvuky'))h+='<section class="card fun-card"><h2>🔊 '+esc(T('zvuky','nadpis'))+editBtn('zvuky')+'</h2><div class="fun-snd"><button data-fun="snd" data-s="shot">🔫 Výstřel</button><button data-fun="snd" data-s="siren">🚨 Siréna</button><button data-fun="snd" data-s="engine">⚙️ Mašina</button><button data-fun="snd" data-s="water">💦 Voda</button><button data-fun="snd" data-s="jedem">📣 '+esc(T('zvuky','jedem'))+'</button></div></section>';
+ if(on('bingo'))h+=card('bingo','🏁','bingo');
+ if(on('terc')){if(!('terc' in boards)){boards.terc=null;loadSkore('terc')}h+=card('terc','🎯','terc',boardHtml('terc'))}
+ if(on('savice')){if(!('savice' in boards)){boards.savice=null;loadSkore('savice')}h+=card('savice','🔗','savice',boardHtml('savice'))}
+ if(on('bitva')&&crew().length>=2)h+=card('bitva','⚔️','duel');
+ if(on('komentator'))h+=card('komentator','📻','kom');
+ if(on('vestirna'))h+=card('vestirna','🎱','vest');
+ if(on('prezdivka'))h+=card('prezdivka','🏷️','prez');
+ if(on('zvuky'))h+='<section class="card fun-card"><h2>🔊 '+esc(T('zvuky','nadpis'))+editBtn('zvuky')+'</h2><div class="fun-snd"><button data-fun="snd" data-s="shot">🔫 Výstřel</button><button data-fun="snd" data-s="siren">🚨 Siréna</button><button data-fun="snd" data-s="engine">⚙️ Mašina</button><button data-fun="snd" data-s="water">💦 Voda</button><button data-fun="snd" data-s="jedem">📣 '+esc(T('zvuky','jedem'))+'</button>'+(on('znelka')?'<button data-fun="snd" data-s="znelka">🎵 Znělka</button>':'')+'</div></section>';
  if(on('stribni')||on('trailer'))h+='<section class="card fun-card"><h2>🎬 '+esc(T('show','nadpis'))+editBtn('show')+'</h2>'+(on('stribni')?'<p class="small">Stříkni! udělá pokaždé něco jiného: buď paprsek vody na terč, nebo čákanec přímo na displej.</p>':'')+'<div class="row">'+(on('stribni')?'<button class="pri" data-fun="squirt">💦 Stříkni!</button>':'')+(on('trailer')?'<button data-fun="trailer">▶️ Trailer na sezónu</button>':'')+'</div></section>';
  h+='</div>';
  const cr=crew();
@@ -737,7 +955,7 @@ function page(){
  if(on('oscary'))h+=oscars();
  if(on('horoskop'))h+=horoscope();
  if(on('slovnik'))h+=section('📖 '+esc(T('slovnik','nadpis'))+editBtn('slovnik'),'<dl class="fun-dict">'+T('slovnik','pojmy').map(([t,d])=>'<dt>'+esc(t)+'</dt><dd>'+esc(d)+'</dd>').join('')+'</dl>');
- if(admin())h+=section('✏️ Texty mimo tuhle stránku','<p class="small mut">Tohle vidíš jen ty jako správce. Texty na stránce upravíš tužkou ✏️ u každého nadpisu.</p><div class="row"><button data-fun="edit" data-k="maskot">🌲 Hlášky Smrčka</button><button data-fun="edit" data-k="hanba">🎲 Výmluvy u NP</button><button data-fun="edit" data-k="vyzva">📣 Text výzvy v Tipovačce</button></div>');
+ if(admin())h+=section('✏️ Texty mimo tuhle stránku','<p class="small mut">Tohle vidíš jen ty jako správce. Texty na stránce upravíš tužkou ✏️ u každého nadpisu.</p><div class="row"><button data-fun="edit" data-k="maskot">🌲 Hlášky a přání Smrčka</button><button data-fun="edit" data-k="hanba">🎲 Výmluvy u NP</button><button data-fun="edit" data-k="vyzva">📣 Text výzvy v Tipovačce</button></div>');
  return h;
 }
 
@@ -745,12 +963,13 @@ function page(){
 document.addEventListener('click',e=>{
  const b=e.target.closest('[data-fun]');if(!b)return;const f=b.dataset.fun,d=b.dataset;
  ({excuse:()=>{const p=b.parentElement.querySelector('.fun-exc'),E=T('hanba','vymluvy');p.textContent='„'+E[Math.floor(Math.random()*E.length)]+'“'},
-  fan:()=>fan(d.id,b),mascot:()=>{const s=b.querySelector('.fun-bubble'),Q=T('maskot','hlasky');s.textContent=Q[Math.floor(Math.random()*Q.length)];b.classList.remove('jump');void b.offsetWidth;b.classList.add('jump')},
+  fan:()=>fan(d.id,b),mascot:()=>{if(on('sezona')&&season()==='silvestr'){confetti(150);play('shot')}const s=b.querySelector('.fun-bubble'),Q=T('maskot','hlasky');s.textContent=Q[Math.floor(Math.random()*Q.length)];b.classList.remove('jump');void b.offsetWidth;b.classList.add('jump')},
   card:()=>openCard(d.id),challenge:()=>challenge(d.id,b),game:openGame,pad:()=>pad(b),quiz:openQuiz,qa:()=>quizAnswer(+d.i),post:openPost,
   pa:()=>{pq.s[d.p]=(pq.s[d.p]||0)+1;pq.i++;postStep()},memory:openMemory,ma:()=>memAnswer(+d.i),wheel:openWheel,spin,meme:openMeme,mpic:()=>memePic(d.src),
   mdice:()=>memeDice('both'),mtext:()=>memeDice('text'),mphoto:()=>memeDice('photo'),mdel:()=>memDelete(d.id,b),edit:()=>openEdit(d.k),ereset:()=>resetCfg(d.k,b),
   mdl:()=>memeOut('dl'),mshare:()=>memeOut('share'),vote:()=>vote(d.k,d.v,b),oscsave:()=>oscSave(d.open),snd:()=>{const o=soundOn();store.set('zvuk','1');SND[d.s]();if(!o)store.set('zvuk','0')},
-  squirt:()=>squirt(),trailer,sound:()=>{store.set('zvuk',soundOn()?'0':'1');render()}}[f]||(()=>{}))();
+  squirt:()=>squirt(),trailer,bingo:()=>openBingo(false),bcell:()=>bingoCell(+d.i),bnew:()=>openBingo(true),duel:openDuel,dpick:()=>duelPick(d.s),dnext:duelRound,
+  terc:openTerc,savice:openSavice,sstart:saviceStart,scell:()=>saviceTap(+d.i,b),kom:openKom,komgo:()=>komGo(),komread:komRead,komrace:()=>komGo(d.id),vest:openVest,prez:openPrez,prezalt:()=>{if(prez){prez.k++;prezShow()}},prezcopy:()=>prezCopy(b),sound:()=>{store.set('zvuk',soundOn()?'0':'1');render()}}[f]||(()=>{}))();
 });
 window.Fun={page,dash,nextExtra,excuseBlock,onDetail,memberExtra,tipShare,on,squirt};
 })();
