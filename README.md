@@ -1,3 +1,20 @@
+# SDH Krásná – web
+
+## Co je kde
+| Složka / soubor | K čemu je |
+|---|---|
+| `index.html` | celý web (stránky, vzhled i logika) |
+| `config.js` | adresa a veřejný klíč databáze Supabase – **neměnit** |
+| `api/kalendar.js` | kalendář do mobilu (adresa `/api/kalendar`) |
+| `obrazky/` | znak obce (`erb.png`), náhled odkazu (`og.jpg`), fotka na stránce O nás (`onas.jpg`) |
+| `obrazky/ikony/` | ikony webu na plochu telefonu a do prohlížeče |
+| `obrazky/loga-partneru/` | originály log partnerů (web má loga uložená přímo v `index.html`) |
+| `obrazky/ostatni/` | další obrázky, které web nepoužívá |
+| `manifest.webmanifest` | nastavení „aplikace“ na ploše telefonu |
+| `robots.txt`, `sitemap.xml` | pro vyhledávače (Google, Seznam) |
+
+---
+
 [NAVOD.md](https://github.com/user-attachments/files/35834586/NAVOD.md)
 # SDH Krásná – nasazení na Vercel
 

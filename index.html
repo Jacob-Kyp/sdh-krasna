@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#121311">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon-192.png">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="obrazky/ikony/icon-192.png">
+<link rel="apple-touch-icon" href="obrazky/ikony/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-title" content="SDH Krásná">
 <title>SDH Krásná – požární útok, výsledky a statistiky</title>
 <meta name="google-site-verification" content="BlCzcxNF79KM1mtFWAydegVk03fjp_PiG8yMLOHISsc">
@@ -17,15 +17,15 @@
 <meta property="og:title" content="SDH Krásná">
 <meta property="og:description" content="Výsledky, kalendář a statistiky požárního útoku SDH Krásná. Tipni si náš čas na další závod!">
 <meta property="og:url" content="https://sdh-krasna.vercel.app/">
-<meta property="og:image" content="https://sdh-krasna.vercel.app/og.jpg">
+<meta property="og:image" content="https://sdh-krasna.vercel.app/obrazky/og.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Tým SDH Krásná se znakem obce">
 <meta property="og:site_name" content="SDH Krásná">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:image" content="https://sdh-krasna.vercel.app/og.jpg">
+<meta name="twitter:image" content="https://sdh-krasna.vercel.app/obrazky/og.jpg">
 <meta property="og:locale" content="cs_CZ">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"SportsTeam","name":"SDH Krásná","alternateName":"Sbor dobrovolných hasičů Krásná","sport":"Požární sport","url":"https://sdh-krasna.vercel.app/","logo":"https://sdh-krasna.vercel.app/icon-512.png","sameAs":["https://www.instagram.com/sdh_krasna"],"location":{"@type":"Place","address":{"@type":"PostalAddress","addressLocality":"Krásná","postalCode":"739 04","addressCountry":"CZ"}}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SportsTeam","name":"SDH Krásná","alternateName":"Sbor dobrovolných hasičů Krásná","sport":"Požární sport","url":"https://sdh-krasna.vercel.app/","logo":"https://sdh-krasna.vercel.app/obrazky/ikony/icon-512.png","sameAs":["https://www.instagram.com/sdh_krasna"],"location":{"@type":"Place","address":{"@type":"PostalAddress","addressLocality":"Krásná","postalCode":"739 04","addressCountry":"CZ"}}}</script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Barlow+Condensed:wght@700;800&display=swap">
 <style>
 html,body{margin:0}[hidden]{display:none!important}
@@ -177,7 +177,7 @@ textarea{font:inherit;color:var(--fg);background:var(--card2);border:1px solid v
 .qres{border:2px solid var(--accent)}.rf{display:grid;grid-template-columns:1fr 1fr;gap:12px}.rf input:not([type=checkbox]){font-size:1.5rem;padding:10px;width:100%}.rf .full,.rf .npl{grid-column:1/-1}.npl{display:flex;gap:8px;align-items:center;font-size:1.05rem}
 @keyframes flash{0%,40%{box-shadow:0 0 0 3px var(--accent)}100%{box-shadow:0 0 0 0 transparent}}.flash{animation:flash 2.4s ease-out}[id^=clen-],[id^=aktualita-]{scroll-margin-top:80px}
 .ahero{position:relative;overflow:hidden;text-align:center;min-height:clamp(320px,40vw,480px);display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:2px;padding:24px 16px 30px;border:0;color:#fff;
- background:linear-gradient(180deg,rgba(14,15,13,0) 35%,rgba(14,15,13,.55) 62%,rgba(14,15,13,.92)),url(onas.jpg) center 38%/cover #121311}
+ background:linear-gradient(180deg,rgba(14,15,13,0) 35%,rgba(14,15,13,.55) 62%,rgba(14,15,13,.92)),url(obrazky/onas.jpg) center 38%/cover #121311}
 @media(max-width:600px){.ahero{min-height:440px;background-size:100% 100%,auto 118%;background-position:0 0,42% 8%}}
 .ahero h1{color:#fff;text-shadow:0 2px 18px #000c;margin:0}.aerb{width:clamp(64px,7vw,92px);display:block;filter:drop-shadow(0 4px 14px #000a)}
 .acredit{position:absolute;right:10px;bottom:8px;font-size:.7rem;color:#fffc;text-shadow:0 1px 3px #000}
@@ -372,7 +372,7 @@ async function drawMap(list){
   const pop='<div class="mpop"><b>'+esc(rs[0].name)+'</b><table>'+rs.map(r=>'<tr><td>'+day(r.date)+(r.cat==='dorost'?' <i>dorost</i>':'')+'</td><td><b>'+result(r)+'</b></td><td>'+(+r.rank>0?esc(r.rank)+'. místo':ran(r)?'–':'plánováno')+'</td></tr>').join('')+'</table><div class="mut">'+esc(last.league||'')+(km?' · ≈ '+km+' km (tam + zpět)':'')+'</div><button class="linkish" data-open="'+esc(last.id)+'">Detail závodu →</button></div>';
   L.circleMarker(c,{radius:7+Math.min(rs.length,4)*2,color:'#121311',weight:2,fillColor:color,fillOpacity:.95}).addTo(m).bindPopup(pop,{maxWidth:300}).bindTooltip(esc(rs[0].name),{direction:'top'});
  });
- const home=L.divIcon({className:'homeicon',html:'<div class="hi"><img src="erb.png" alt=""></div>',iconSize:[46,46],iconAnchor:[23,23]});
+ const home=L.divIcon({className:'homeicon',html:'<div class="hi"><img src="obrazky/erb.png" alt=""></div>',iconSize:[46,46],iconAnchor:[23,23]});
  L.marker(HOME,{icon:home,zIndexOffset:1000,title:'Naše hasičárna'}).addTo(m).bindPopup('<div class="mpop"><b>🚒 Naše hasičárna</b><div>SDH Krásná, Krásná 331</div><div class="mut">Odsud se počítají všechny kilometry.</div></div>');
  if(bounds.length>1)m.fitBounds(bounds,{padding:[30,30]});
  m.on('popupopen',e=>{const b=e.popup.getElement()?.querySelector('[data-open]');if(b)b.onclick=()=>openDetail(b.dataset.open)});
@@ -1141,7 +1141,7 @@ function report(){
  const g=goal(),gt=g&&num(g.cas)&&String(g.rok)===y?num(g.cas):null,gBest=gt?(()=>{const t=ok.filter(r=>catOf(r)===(g.cat||'muzi')).map(time);return t.length?Math.min(...t):null})():null;
  const sec2=(t,b)=>'<section class="rsec"><h2>'+t+'</h2>'+b+'</section>';
  return '<div class="repbar noprint"><a href="#statistiky">← Zpět</a><label>Sezóna <select data-repyear>'+opt((ys.length?ys:[y]).map(x=>[x,x]),y)+'</select></label><button data-print>🖨️ Vytisknout / PDF</button><button data-repfull>⛶ Na celou obrazovku</button></div>'+
- '<article class="report" id="report"><div class="rhead"><img src="erb.png" alt="Znak obce Krásná"><div><p class="rkick">Výroční zpráva sportovního družstva</p><h1>SDH Krásná · sezóna '+esc(y)+'</h1><p class="small">Požární útok · zpracováno '+day(today)+'</p></div></div>'+
+ '<article class="report" id="report"><div class="rhead"><img src="obrazky/erb.png" alt="Znak obce Krásná"><div><p class="rkick">Výroční zpráva sportovního družstva</p><h1>SDH Krásná · sezóna '+esc(y)+'</h1><p class="small">Požární útok · zpracováno '+day(today)+'</p></div></div>'+
  sec2('Sezóna v číslech',cats.map(summary).join('')+'<div class="rtiles">'+[['Odtrénovaných tréninků',tr.length],['Najeto na závody','≈ '+Math.round(km)+' km'],['Závodníků v sestavách',crew.size]].map(([l,v])=>'<div><span>'+l+'</span><b>'+v+'</b></div>').join('')+'</div>')+
  (gt?sec2('Cíl sezóny','<p>Cíl: pod <b>'+fmt(gt)+' s</b> ('+cn(g.cat||'muzi')+'). '+(gBest!=null&&gBest<=gt?'✅ <b>Splněno</b>, nejlepší čas '+fmt(gBest)+' s.':gBest!=null?'Nejlepší čas '+fmt(gBest)+' s, do cíle chybělo '+fmt(gBest-gt)+' s.':'Bez platného času.')+'</p>'):'')+
  (top.length?sec2('Nejlepší útoky',tbl(['','Čas','Závod','Datum','Umístění'],top.map((r,i)=>[(i+1)+'.','<b>'+fmt(time(r))+'</b>',esc(r.name)+(catOf(r)==='dorost'?' (dorost)':''),day(r.date),r.rank?r.rank+'.':'–']))):'')+
@@ -1185,7 +1185,7 @@ function raceFieldsHtml(field,rec){
  return main.map(field).join('')+'<details class="full more"'+(has?' open':'')+'><summary>➕ Další údaje <span class="mut small">povrch, mezičasy, začátek, km, vítěz, video…</span></summary><div class="moregrid">'+extra.map(field).join('')+'</div></details>';
 }
 // ---------- Karta do Instagram stories ----------
-let erbImg=null;const erbReady=new Promise(ok=>{const i=new Image();i.onload=()=>{erbImg=i;ok()};i.onerror=()=>ok();i.src='erb.png'});
+let erbImg=null;const erbReady=new Promise(ok=>{const i=new Image();i.onload=()=>{erbImg=i;ok()};i.onerror=()=>ok();i.src='obrazky/erb.png'});
 async function storyCanvas(r){
  await erbReady;try{await document.fonts?.ready}catch{}
  const W=1080,H=1920,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');
@@ -1226,7 +1226,7 @@ function about(){
  const a=aboutData(),done=races().filter(ran),t=done.filter(counted).map(time),years=[...new Set(done.map(r=>+String(r.date).slice(0,4)))].filter(Boolean),first=parseInt(a.prvni),last=Math.max(new Date().getFullYear()-(done.some(r=>String(r.date).startsWith(String(new Date().getFullYear())))?0:1),...years),nSeasons=first>1900&&first<=last?last-first+1:years.length;
  const main=data.tym.filter(m=>!(m.squad?m.squad==='zalozni':m.role==='Náhradník'));
  const contact=[a.kontakt&&'<div><b>'+esc(a.kontakt)+'</b></div>',a.email&&'<div>✉️ <span style="user-select:all">'+esc(a.email)+'</span></div>',a.telefon&&'<div>📞 <span style="user-select:all">'+esc(a.telefon)+'</span></div>','<div>📷 <a href="https://www.instagram.com/sdh_krasna" target="_blank" rel="noopener">@sdh_krasna</a></div>'].filter(Boolean).join('');
- return '<section class="card ahero"><img src="erb.png" alt="Znak obce Krásná" class="aerb"><h1>'+esc(a.title)+'</h1></section>'+
+ return '<section class="card ahero"><img src="obrazky/erb.png" alt="Znak obce Krásná" class="aerb"><h1>'+esc(a.title)+'</h1></section>'+
  '<div class="tiles">'+tile('👥','Členů v týmu',main.length)+tile('🏁','Odběhnutých závodů',done.length)+tile('🏆','Osobák',fmt(t.length?Math.min(...t):null))+tile('📅','Odběhaných sezón',nSeasons)+'</div>'+
  '<section class="card"><h2>O nás</h2>'+aboutHtml(a.text)+'</section>'+
  '<section class="card" style="border:2px solid var(--accent)"><h2>🔥 Nábor</h2>'+aboutHtml(a.nabor)+'<div style="display:grid;gap:6px;margin-top:8px">'+contact+'</div></section>'+
