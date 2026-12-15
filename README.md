@@ -6,6 +6,7 @@
 | `index.html` | celý web (stránky, vzhled i logika) |
 | `config.js` | adresa a veřejný klíč databáze Supabase – **neměnit** |
 | `api/kalendar.js` | kalendář do mobilu (adresa `/api/kalendar`) |
+| `js/zabava.js`, `css/zabava.css` | záložka 🎉 Zábava a hovadiny (hry, kvízy, kartičky, maskot…); každá jde vypnout v „Co uvidí návštěvníci“ |
 | `obrazky/` | znak obce (`erb.png`), náhled odkazu (`og.jpg`), fotka na stránce O nás (`onas.jpg`) |
 | `obrazky/ikony/` | ikony webu na plochu telefonu a do prohlížeče |
 | `obrazky/loga-partneru/` | originály log partnerů (web má loga uložená přímo v `index.html`) |

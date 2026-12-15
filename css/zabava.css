@@ -1,0 +1,58 @@
+/* SDH Krásná – vzhled záložky Zábava a hovadin (patří k js/zabava.js) */
+.fun-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;margin:12px 0}
+.fun-grid>*{min-width:0}
+.fun-card{margin:0;display:flex;flex-direction:column}.fun-card h2{margin-bottom:4px}.fun-card .row{margin-top:auto}
+.fun-board{margin:6px 0 0;padding-left:22px;font-size:.92rem}.fun-board li{margin:2px 0}
+.fun-snd{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px}
+.fun-opts{display:grid;gap:8px;margin:10px 0}.fun-opts button{text-align:left;min-height:48px;padding:10px 14px}
+.fun-opts.small{grid-template-columns:repeat(auto-fill,minmax(110px,1fr))}.fun-opts.small button{min-height:40px;text-align:center}
+.fun-opts button.good{background:var(--green);border-color:var(--green);color:#06210f;font-weight:700}
+.fun-opts button.bad{background:#b91c1c;border-color:#b91c1c;color:#fff}
+.fun-line{margin:8px 0 0}
+.fun-excuse{margin:10px 0;padding:10px 12px;background:var(--card2);border-radius:10px}.fun-exc{font-style:italic;margin:8px 0 0}
+.fun-fan{display:flex;gap:14px;align-items:center;margin-top:10px;padding:12px;border:2px dashed var(--accent);border-radius:12px}
+.fun-therm{position:relative;width:22px;height:84px;border-radius:12px;background:var(--card2);border:2px solid var(--line);overflow:hidden;flex:none}
+.fun-therm i{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(0deg,#ef4444,#facc15);transition:height .6s}
+.fun-mascot{display:flex;align-items:center;gap:12px;width:100%;text-align:left;cursor:pointer;color:var(--fg);margin-top:12px}
+.fun-mascot-svg{width:84px;height:auto;flex:none}.fun-mascot-svg.happy{animation:fun-dance 1.2s ease-in-out infinite}
+.fun-mascot.jump .fun-mascot-svg{animation:fun-jump .5s ease}
+.fun-bubble{position:relative;background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:10px 12px;font-size:.95rem}
+@keyframes fun-dance{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(6deg) translateY(-4px)}}
+@keyframes fun-jump{0%,100%{transform:none}40%{transform:translateY(-18px) rotate(-8deg)}}
+.fun-tm p{margin:4px 0}
+.fun-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
+.fun-mini{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 8px;border-radius:14px;border:3px solid var(--c1);background:linear-gradient(160deg,var(--c2),#121311 70%);color:#fff;cursor:pointer;min-width:0}
+.fun-mini img,.fun-mini .fun-ph{width:84px;height:84px;border-radius:10px;object-fit:cover;display:grid;place-items:center;font-size:44px;background:#272a24}
+.fun-mini b{font-size:1.05rem;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fun-mini .small{color:#d6d8cc}
+.fun-ovr{position:absolute;top:6px;left:8px;font-weight:800;font-size:1.3rem;color:var(--c1)}
+.fun-rar{font-size:.68rem;font-weight:800;letter-spacing:.06em;color:var(--c1)}
+.fun-pad{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4px;width:100%;min-height:200px;border-radius:16px;font-size:1.4rem;background:var(--card2);color:var(--fg);border:2px solid var(--line);touch-action:manipulation;user-select:none}
+.fun-pad span{font-size:.95rem;color:var(--mut)}.fun-pad.wait{background:#7f1d1d;color:#fff}.fun-pad.go{background:#16a34a;color:#fff;font-size:2.4rem}.fun-pad.early{background:#92400e;color:#fff}
+.fun-pics{display:grid;grid-template-columns:repeat(auto-fill,minmax(70px,1fr));gap:6px;margin:8px 0}
+.fun-pics button{padding:0;border-radius:8px;overflow:hidden;aspect-ratio:1;max-width:100%}.fun-pics img{width:100%;height:100%;object-fit:cover;display:block}
+.fun-list{margin:4px 0;padding-left:20px}.fun-list li{margin:4px 0}
+.fun-osc{border-top:1px solid var(--line);padding-top:8px;margin-top:8px}.fun-osc h3{margin:0 0 4px}
+.fun-admin{margin-top:12px}
+.fun-horo{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}.fun-horo>div{background:var(--card2);border-radius:10px;padding:10px 12px}
+.fun-dict dt{font-weight:800;margin-top:10px;color:var(--accent)}.fun-dict dd{margin:2px 0 0}
+.fun-confetti{position:fixed;inset:0;pointer-events:none;z-index:2000}
+.fun-squirt{position:fixed;inset:0;pointer-events:none;z-index:1900;overflow:hidden}
+.fun-jet{position:absolute;left:-10%;bottom:12%;width:0;height:14px;border-radius:10px;background:linear-gradient(90deg,rgba(96,165,250,.2),#60a5fa 30%,#bfdbfe);transform-origin:left center;transform:rotate(-24deg);animation:fun-jet .7s ease-out forwards;box-shadow:0 0 18px #60a5fa}
+@keyframes fun-jet{to{width:115%}}
+.fun-target{position:absolute;right:8%;top:16%;font-size:72px;transition:transform .6s cubic-bezier(.3,1.6,.6,1)}
+.fun-squirt.hit .fun-target{transform:rotate(95deg) translateY(30px)}
+.fun-squirt i{position:absolute;right:calc(8% + 30px);top:calc(16% + 40px);width:10px;height:10px;border-radius:50%;background:#93c5fd;opacity:0}
+.fun-squirt.hit i{animation:fun-drop 1s ease-out forwards;animation-delay:calc(var(--d) * 20ms)}
+@keyframes fun-drop{0%{opacity:1;transform:none}100%{opacity:0;transform:translate(calc((var(--d) - 7) * 22px),calc(120px + var(--d) * 6px))}}
+.fun-truck{position:fixed;left:0;right:0;bottom:8%;height:90px;pointer-events:none;z-index:1950;overflow:hidden}
+.fun-truck-car{position:absolute;bottom:0;left:-120px;font-size:84px;transform:scaleX(-1);animation:fun-drive 3.6s linear forwards}
+@keyframes fun-drive{to{left:110%}}
+.fun-trailer{position:fixed;inset:0;z-index:2100;background:radial-gradient(circle at 50% 60%,#1e293b,#000 70%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;color:#fff;text-align:center;padding:24px max(16px,env(safe-area-inset-left,0px))}
+.fun-terb{width:min(30vw,140px);height:auto;opacity:.25;transform:translateY(40px);transition:all 2.5s ease}.fun-trailer.final .fun-terb{opacity:1;transform:none}
+.fun-tline{font-family:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;font-weight:800;font-size:clamp(1.8rem,8vw,4.5rem);letter-spacing:.03em;max-width:900px;text-wrap:balance;opacity:0}
+.fun-tline.in{animation:fun-tin 1.6s ease forwards}
+@keyframes fun-tin{0%{opacity:0;transform:scale(.85);filter:blur(6px)}20%,80%{opacity:1;transform:none;filter:none}100%{opacity:.0}}
+.fun-trailer.final .fun-tline.in{animation:fun-tfinal 1s ease forwards;color:#facc15}
+@keyframes fun-tfinal{from{opacity:0;transform:scale(2)}to{opacity:1;transform:none}}
+.fun-tclose{position:absolute;top:max(12px,env(safe-area-inset-top,0px));right:max(12px,env(safe-area-inset-right,0px));background:#0008;color:#fff;border:1px solid #fff5;border-radius:99px;width:44px;height:44px;font-size:1.2rem}
+@media (prefers-reduced-motion:reduce){.fun-mascot-svg.happy,.fun-tline.in,.fun-truck-car,.fun-jet{animation-duration:.01s!important}}

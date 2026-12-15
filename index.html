@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#121311">
 <link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="css/zabava.css">
 <link rel="icon" href="obrazky/ikony/icon-192.png">
 <link rel="apple-touch-icon" href="obrazky/ikony/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-title" content="SDH Krásná">
@@ -216,7 +217,7 @@ details.more{border-top:1px solid var(--line);padding-top:4px}details.more>summa
 <div id="shade" hidden></div>
 <nav id="menu" aria-label="Menu">
 <div class="brand">SDH Krásná</div>
-<a href="#dashboard">📊 Dashboard</a><a href="#aktuality">📰 Aktuality</a><a href="#tipovacka">🎯 Tipovačka</a><a href="#kalendar">📅 Kalendář</a><a href="#statistiky">📈 Detailní statistiky</a><a href="#tym">👥 Náš Tým</a><a href="#mapa">🗺️ Mapa závodů</a><a href="#galerie">🖼️ Galerie</a><a href="#onas">🚒 O nás</a><a href="#partneri">🤝 Partneři</a>
+<a href="#dashboard">📊 Dashboard</a><a href="#aktuality">📰 Aktuality</a><a href="#tipovacka">🎯 Tipovačka</a><a href="#zabava">🎉 Zábava</a><a href="#kalendar">📅 Kalendář</a><a href="#statistiky">📈 Detailní statistiky</a><a href="#tym">👥 Náš Tým</a><a href="#mapa">🗺️ Mapa závodů</a><a href="#galerie">🖼️ Galerie</a><a href="#onas">🚒 O nás</a><a href="#partneri">🤝 Partneři</a>
 <a class="insta" href="https://www.instagram.com/sdh_krasna" target="_blank" rel="noopener">📷 Náš Instagram</a>
 </nav>
 <div class="wrap">
@@ -272,7 +273,7 @@ const gap=r=>winT(r)!=null&&time(r)!=null?Math.round((time(r)-winT(r))*1000)/100
 const skipAbs=m=>m.skipAbsence==='ano'||(!m.skipAbsence&&m.role==='Náhradník');
 const going=r=>Array.isArray(r.going)?r.going:[];
 const page=()=>{const p=pageRaw();return p==='dashboard'||see('tab_'+p)?p:'dashboard'};
-const pageRaw=()=>{const h=location.hash.slice(1);if(h.startsWith('clen-'))return 'tym';if(h.startsWith('aktualita-'))return 'aktuality';return ['kalendar','statistiky','tym','galerie','onas','mapa','aktuality','tipovacka','partneri','zprava'].includes(h)?h:'dashboard'};
+const pageRaw=()=>{const h=location.hash.slice(1);if(h.startsWith('clen-'))return 'tym';if(h.startsWith('aktualita-'))return 'aktuality';return ['kalendar','statistiky','tym','galerie','onas','mapa','aktuality','tipovacka','partneri','zprava','zabava'].includes(h)?h:'dashboard'};
 const tile=(i,l,v,extra='')=>'<div class="tile"><i>'+i+'</i><span>'+l+'</span><b>'+v+'</b>'+extra+'</div>';
 const opt=(vals,sel)=>vals.map(([v,t])=>'<option value="'+esc(v)+'"'+(v===sel?' selected':'')+'>'+esc(t)+'</option>').join('');
 const tbl=(head,rows)=>rows.length?'<div class="scroll"><table><tr>'+head.map(h=>'<th>'+h+'</th>').join('')+'</tr>'+rows.map(r=>'<tr>'+r.map(c=>'<td>'+c+'</td>').join('')+'</tr>').join('')+'</table></div>':'<p class="mut">Zatím nezapsáno.</p>';
@@ -381,7 +382,7 @@ function countdown(){
  const n=data.zavody.filter(r=>!training(r)&&!ran(r)&&r.date>=today).sort(byDate)[0];
  if(!n)return '';loadWx(n);
  const d=Math.round((new Date(n.date)-new Date(today))/864e5),g=going(n);
- return '<button class="race" '+col(n)+' data-open="'+esc(n.id)+'" style="margin-top:12px"><div><span class="mut small">DALŠÍ ZÁVOD</span><br><b>'+esc(n.name)+'</b><br><span class="mut small">'+day(n.date)+' · '+esc(leagueLabel(n))+(g.length?' · jede '+g.length+' lidí':'')+'</span></div><div class="res"><b>'+(d===0?'Dnes!':d===1?'Zítra':'za '+d+' dní')+'</b></div>'+(wxLine(n)?'<div style="grid-column:1/-1">'+wxLine(n)+'</div>':'')+'</button>'+whereToSee(n);
+ return '<button class="race" '+col(n)+' data-open="'+esc(n.id)+'" style="margin-top:12px"><div><span class="mut small">DALŠÍ ZÁVOD</span><br><b>'+esc(n.name)+'</b><br><span class="mut small">'+day(n.date)+' · '+esc(leagueLabel(n))+(g.length?' · jede '+g.length+' lidí':'')+'</span></div><div class="res"><b>'+(d===0?'Dnes!':d===1?'Zítra':'za '+d+' dní')+'</b></div>'+(wxLine(n)?'<div style="grid-column:1/-1">'+wxLine(n)+'</div>':'')+'</button>'+(typeof Fun!=='undefined'?Fun.nextExtra(n):'')+whereToSee(n);
 }
 const ptsF=v=>String(Math.round(v*100)/100).replace('.',',');
 const pts=r=>{const x=parseFloat(String(r.points??'').replace(',','.'));return x>0?x:0};
@@ -401,7 +402,7 @@ function dashboard(){
  return '<h1>Týmový Dashboard</h1><p class="mut">Výsledky & Analýza SDH Krásná</p>'+filters(true)+
  resultCard()+backupCard()+migrateCard()+
  (see('countdown')?countdown():'')+
- (see('lastres')?lastResultCard():'')+
+ (see('lastres')?lastResultCard():'')+(typeof Fun!=='undefined'?Fun.dash():'')+
  (see('newbadges')?newBadgesCard():'')+
  (see('birthdays')?birthdays():'')+
  (see('goal')?goalCard():'')+
@@ -838,7 +839,7 @@ function team(){
   '<p class="small mut">'+[m.status,m.drink&&'🍺 '+m.drink,m.power&&'⚡ '+m.power].filter(Boolean).map(esc).join(' · ')+'</p>'+(m.bio?'<p>'+esc(m.bio)+'</p>':'')+insta+
   tbl(['','2026','2027','Kariéra'],[['Starty',x=>x.starts],['Bedny',x=>x.medals],['Winrate',x=>x.starts?Math.round(x.wins/x.starts*100)+' %':'–'],['Docházka',x=>x.att==null?'–':x.att+' %'],['Chyby',x=>x.err],['Km',x=>x.km]].map(([n,f])=>[n,...cols.map(f)]))+
   (!badgesOn(m)?'<p class="small mut">Odznaky má vypnuté.</p>':badges.length?'<div class="badges">'+badges.map(b=>'<span>'+b+'</span>').join('')+'</div>':'<p class="small mut">Zatím bez odznaků.</p>')+badgeProgress(m)+
-  '<div class="row"><button class="small" data-share="clen-'+esc(m.id)+'" data-title="'+esc(m.name)+'">🔗 Sdílet</button>'+(canWrite?'<button data-member="'+esc(m.id)+'">✏️ Upravit</button>':'')+'</div></article>';
+  '<div class="row">'+(typeof Fun!=='undefined'?Fun.memberExtra(m):'')+'<button class="small" data-share="clen-'+esc(m.id)+'" data-title="'+esc(m.name)+'">🔗 Sdílet</button>'+(canWrite?'<button data-member="'+esc(m.id)+'">✏️ Upravit</button>':'')+'</div></article>';
  };
  const isReserve=m=>m.squad?m.squad==='zalozni':m.role==='Náhradník';
  const postIdx=m=>{const i=POSTS.indexOf(m.role);return i<0?99:i},byPost=(a,b)=>postIdx(a)-postIdx(b)||String(a.name).localeCompare(String(b.name),'cs');
@@ -920,7 +921,7 @@ function tipovacka(){
  (r?'<section class="card" style="border:2px solid var(--accent)"><h2>🎯 Tipni si čas</h2>'+
   (open.length>1?'<label>Závod<select data-tipr>'+opt(open.map(x=>[x.id,day(x.date)+' · '+x.name+(x.cat==='dorost'?' (dorost)':'')]),r.id)+'</select></label>':'<p><b>'+esc(r.name)+'</b><br><span class="mut small">'+day(r.date)+' · '+esc(leagueLabel(r)||'Pohárová soutěž')+(r.cat==='dorost'?' · dorost':'')+'</span></p>')+
   '<form id="tipf" class="tipf"><label>Tvoje jméno nebo přezdívka<input name="jmeno" maxlength="30" required autocomplete="nickname" value="'+esc(name)+'"></label><label>Čas v sekundách<input name="cas" inputmode="decimal" required placeholder="např. 17,45"></label><button class="pri">Odeslat tip</button></form>'+
-  '<p id="tipmsg" role="status" class="small">'+esc(tipMsg)+'</p><p class="mut small">Tipovat jde do dne závodu. Na jeden závod má každé jméno jen jeden tip. Do tipovačky se počítá čas, který se zapíše jako náš výsledek.</p>'+
+  '<p id="tipmsg" role="status" class="small">'+esc(tipMsg)+'</p>'+(typeof Fun!=='undefined'?Fun.tipShare(r):'')+'<p class="mut small">Tipovat jde do dne závodu. Na jeden závod má každé jméno jen jeden tip. Do tipovačky se počítá čas, který se zapíše jako náš výsledek.</p>'+
   '<h3>Tipy na tenhle závod ('+tipsFor(r.id).length+')</h3>'+(tipsFor(r.id).length?'<div class="badges">'+tipsFor(r.id).map(t=>'<span>'+esc(t.jmeno)+' · <b>'+fmt(t.cas)+'</b>'+del(t)+'</span>').join('')+'</div>':'<p class="mut">Zatím nikdo netipoval. Buď první!</p>')+'</section>'
  :'<section class="card"><h2>🎯 Teď se netipuje</h2><p>Zatím není naplánovaný žádný další závod. Jakmile ho zapíšeme do kalendáře, můžeš tipovat.</p></section>')+
  section('🏆 Nejlepší tipéři '+esc(y),board.length?tbl(['#','Jméno','Body','Výhry','Tipů'],board.slice(0,20).map((b,i)=>[(i<3?['🥇','🥈','🥉'][i]:i+1+'.'),esc(b.name),'<b>'+b.pts+'</b>',b.wins,b.n])):'<p class="mut">Až proběhne první závod s tipy, objeví se tu pořadí.</p>')+
@@ -979,7 +980,7 @@ async function shareLink(key,title,b){
  try{await navigator.clipboard.writeText(url);const t=b.textContent;b.textContent='✓ Odkaz zkopírován';setTimeout(()=>{b.textContent=t},2000)}
  catch{prompt('Zkopírujte odkaz:',url)}
 }
-document.addEventListener('click',e=>{const b=e.target.closest('[data-share]');if(!b)return;e.stopPropagation();shareLink(b.dataset.share,b.dataset.title||'',b)});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-share]');if(!b||!b.dataset.share)return;e.stopPropagation();shareLink(b.dataset.share,b.dataset.title||'',b)});
 // ---------- Rychlé zapsání výsledku ----------
 const resultRaces=()=>data.zavody.filter(r=>!training(r)&&r.date<=today&&r.date>=new Date(Date.parse(today)-2*864e5).toISOString().slice(0,10)&&(r.date===today||!ran(r))).sort(byDate);
 function resultCard(){
@@ -1179,7 +1180,7 @@ document.addEventListener('click',async e=>{
 });
 document.addEventListener('change',e=>{if(e.target.matches('[data-repyear]')){repYear=e.target.value;render()}});
 function raceFieldsHtml(field,rec){
- const EXTRA=['text','variant','daytime','surfaceRun','surface','kos','voda','rozd','vystrik','start','kmTam','kmZpet','fee','fuelUse','coords','winner','winTime','video','note'];
+ const EXTRA=['firstArrive','text','variant','daytime','surfaceRun','surface','kos','voda','rozd','vystrik','start','kmTam','kmZpet','fee','fuelUse','coords','winner','winTime','video','note'];
  const main=RACE.filter(f=>!EXTRA.includes(f[0])),extra=RACE.filter(f=>EXTRA.includes(f[0]));
  const has=extra.some(([n])=>{const v=rec[n];return Array.isArray(v)?v.length:v!=null&&String(v)!==''});
  return main.map(field).join('')+'<details class="full more"'+(has?' open':'')+'><summary>➕ Další údaje <span class="mut small">povrch, mezičasy, začátek, km, vítěz, video…</span></summary><div class="moregrid">'+extra.map(field).join('')+'</div></details>';
@@ -1242,7 +1243,7 @@ document.addEventListener('click',e=>{if(e.target.closest('[data-about]'))openAb
 function render(){
  const pg=page(),focus=document.activeElement?.id,pos=document.activeElement?.selectionStart;
  document.querySelectorAll('#menu a[href^="#"]').forEach(a=>a.hash==='#'+pg?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
- $('#view').innerHTML=({dashboard,kalendar:calendar,statistiky:stats,tym:team,galerie:gallery,onas:about,mapa,aktuality:news,tipovacka,partneri,zprava:report})[pg]();
+ $('#view').innerHTML=({dashboard,kalendar:calendar,statistiky:stats,tym:team,galerie:gallery,onas:about,mapa,aktuality:news,tipovacka,partneri,zprava:report,zabava:()=>(typeof Fun!=='undefined'?Fun.page():'<p>Zábava se nenačetla, obnov stránku.</p>')})[pg]();
  $('#live').innerHTML=see('live')?liveBar():'';applyMenu();
  $('#lock').textContent=canWrite?'🔓 Odhlásit':session?'⚠️ Bez práv · Odhlásit':'🔒 Přihlásit';
  if(focus==='q'){$('#q').focus();try{$('#q').setSelectionRange(pos,pos)}catch{}}
@@ -1253,13 +1254,14 @@ function openDetail(id){
  const day2=data.zavody.filter(x=>x.date===r.date).sort(byDate);
  const link=/^https:\/\//.test(r.video||'')?'<p><a href="'+esc(r.video)+'" target="_blank" rel="noopener">▶ Video útoku</a></p>':'';
  const kv=a=>tbl(['',''],a.filter(x=>x[1]!==''&&x[1]!=null).map(([k,v])=>[k,esc(v)]));
- $('#dlg').innerHTML='<h2 data-detail="'+esc(r.id)+'">'+esc(r.name)+'</h2><p><span class="badge" '+col(r)+'>'+esc(leagueLabel(r))+'</span> '+day(r.date)+(r.cat==='dorost'?' · dorost':'')+'</p><h3>Výsledek</h3><p style="font-size:2rem"><b>'+result(r)+'</b></p>'+
+ $('#dlg').innerHTML='<h2 data-detail="'+esc(r.id)+'">'+esc(r.name)+'</h2><p><span class="badge" '+col(r)+'>'+esc(leagueLabel(r))+'</span> '+day(r.date)+(r.cat==='dorost'?' · dorost':'')+'</p><h3>Výsledek</h3><p style="font-size:2rem"><b>'+result(r)+'</b></p>'+(typeof Fun!=='undefined'?Fun.excuseBlock(r):'')+
  kv([['Umístění',r.rank?r.rank+'.':''],['Vítěz',r.winner||winT(r)!=null?(r.winner||'?')+(winT(r)!=null?' ('+fmt(winT(r))+')':''):''],['Ztráta na vítěze',gap(r)!=null?(gap(r)<=0?'vítězství':'+'+fmt(gap(r))+' s'):winT(r)!=null?(r.np?'NP':'chybí náš čas'):''],['Levý proud',r.left?sec(r.left):''],['Pravý proud',r.right?sec(r.right):''],['Body',r.points],['Varianta',r.variant],['Povrch tratě',r.surface],['Povrch náběhu',r.surfaceRun],['Chyba / zdržení',errPosts(r).join(', ')],['Kdo chyboval',errWhos(r).map(id=>data.tym.find(m=>m.id===id)?.name).filter(Boolean).join(', ')],['Koš v kádi',r.kos],['Voda z mašiny',r.voda],['Voda na rozdělovači',r.rozd],['Výstřik',r.vystrik],['Poznámka',r.note],['Km tam',r.kmTam],['Km zpět',r.kmZpet],['Startovné (vidí jen správci)',canWrite&&feeOf(r)!=null?feeOf(r)+' Kč':''],['Spotřeba (vidí jen správci)',canWrite&&num(r.fuelUse)?String(num(r.fuelUse)).replace('.',',')+' l/100 km':'']])+
  (!ran(r)&&data.tym.length?'<h3>Kdo jede ('+going(r).length+' / '+data.tym.length+')</h3><p>'+(going(r).map(i=>data.tym.find(m=>m.id===i)?.name).filter(Boolean).map(esc).join(', ')||'<span class="mut">Zatím nikdo nepotvrdil</span>')+'</p>':'')+(r.focus?'<h3>Trénink</h3><p>'+esc(r.focus)+'</p>':'')+'<h3>Sestava na startu</h3><p>'+(names.map(esc).join(', ')||'<span class="mut">Nezapsána</span>')+'</p>'+(day2.length>1?'<p class="small mut">Ten den: '+day2.map(x=>esc(x.name)).join(' → ')+'</p>':'')+link+
  (!ran(r)?wxLine(r):'')+'<div class="row">'+(canWrite&&!training(r)&&r.date<=today?'<button class="pri" data-result="'+esc(r.id)+'">📝 Zapsat výsledek</button>':'')+(ran(r)?'<button class="pri" data-story="'+esc(r.id)+'">📸 Do stories</button>':'')+'<button data-share="zavod-'+esc(r.id)+'" data-title="'+esc(r.name)+'">🔗 Sdílet</button>'+(canWrite?'<button data-edit="'+esc(r.id)+'">Upravit</button><button data-del="zavody/'+esc(r.id)+'">Smazat</button>'+(canWrite&&r.series&&data.zavody.filter(x=>x.series===r.series&&x.date>=r.date).length>1?'<button data-delseries="'+esc(r.series)+'|'+esc(r.date)+'">Smazat tento a další v sérii ('+data.zavody.filter(x=>x.series===r.series&&x.date>=r.date).length+')</button>':'')+'':'')+'<button data-close>Zavřít</button></div><p id="err" role="alert"></p>';
  if(!$('#dlg').open)$('#dlg').showModal();
+ if(typeof Fun!=='undefined')Fun.onDetail(r);
 }
-const RACE=[['name','Název soutěže','text'],['date','Datum','date'],['cat','Kategorie',['muzi','dorost']],['league','Liga / typ',Object.keys(LEAGUES)],['leagueOther','Jaká liga / soutěž?'],['left','Levý proud (s)','number'],['right','Pravý proud (s)','number'],['np','Neplatný pokus',['ne','ano']],['text','Čas v jiném formátu'],['rank','Umístění','number'],['points','Body','number'],['variant','Varianta',['','3B','2B']],['daytime','Denní / noční',['','denní','noční']],['surfaceRun','Povrch náběhu',['','Beton','Asfalt','Tartan','Kostky','Tráva','Umělá tráva']],['surface','Povrch tratě',['','Beton','Asfalt','Tartan','Kostky','Tráva','Umělá tráva']],['error','Chyba / zdržení (může být víc)',{multi:['Koš','Náběr','Stroj','Béčka','Rozdělovač','Levý proud','Pravý proud']}],['errWho','Kdo chyboval (může být víc)','members'],['kos','Koš v kádi (s)','number'],['voda','Voda z mašiny (s)','number'],['rozd','Voda na rozdělovači (s)','number'],['vystrik','Výstřik (s)','number'],['start','Začátek (nepovinné)'],['kmTam','Km tam','number'],['kmZpet','Km zpět','number'],['fee','Startovné (Kč)','number'],['fuelUse','Průměrná spotřeba (l/100 km)','number'],['coords','Souřadnice místa (nepovinné, např. 49.6053, 18.4377 z mapy). Stačí zadat jednou, příště se pro stejné místo doplní samy.'],['winner','Vítěz závodu (sbor)'],['winTime','Čas vítěze (s), např. 15,48'],['video','Odkaz na video (https)','url'],['note','Poznámka'],['focus','Co se trénovalo a co nešlo'],['utoky','Další útoky (levý/pravý, oddělené středníkem, např. 17,5/18,2; 18/17,9)']];
+const RACE=[['name','Název soutěže','text'],['date','Datum','date'],['cat','Kategorie',['muzi','dorost']],['league','Liga / typ',Object.keys(LEAGUES)],['leagueOther','Jaká liga / soutěž?'],['left','Levý proud (s)','number'],['right','Pravý proud (s)','number'],['np','Neplatný pokus',['ne','ano']],['text','Čas v jiném formátu'],['rank','Umístění','number'],['points','Body','number'],['variant','Varianta',['','3B','2B']],['daytime','Denní / noční',['','denní','noční']],['surfaceRun','Povrch náběhu',['','Beton','Asfalt','Tartan','Kostky','Tráva','Umělá tráva']],['surface','Povrch tratě',['','Beton','Asfalt','Tartan','Kostky','Tráva','Umělá tráva']],['error','Chyba / zdržení (může být víc)',{multi:['Koš','Náběr','Stroj','Béčka','Rozdělovač','Levý proud','Pravý proud']}],['errWho','Kdo chyboval (může být víc)','members'],['kos','Koš v kádi (s)','number'],['voda','Voda z mašiny (s)','number'],['rozd','Voda na rozdělovači (s)','number'],['vystrik','Výstřik (s)','number'],['start','Začátek (nepovinné)'],['kmTam','Km tam','number'],['kmZpet','Km zpět','number'],['fee','Startovné (Kč)','number'],['fuelUse','Průměrná spotřeba (l/100 km)','number'],['coords','Souřadnice místa (nepovinné, např. 49.6053, 18.4377 z mapy). Stačí zadat jednou, příště se pro stejné místo doplní samy.'],['firstArrive','🐓 Kdo přijel na závod první','member'],['winner','Vítěz závodu (sbor)'],['winTime','Čas vítěze (s), např. 15,48'],['video','Odkaz na video (https)','url'],['note','Poznámka'],['focus','Co se trénovalo a co nešlo'],['utoky','Další útoky (levý/pravý, oddělené středníkem, např. 17,5/18,2; 18/17,9)']];
 const MEMBER=[['name','Jméno','text'],['photo','Fotka (nepovinné)','photo'],['squad','Sestava',['','hlavni','zalozni']],['skipAbsence','Absence ve statistikách',['','ne','ano']],['nick','Přezdívka'],['role','Post',['',...POSTS,'Náhradník']],['birth','Datum narození','date'],['since','V týmu od roku (pro odznak Nováček)','number'],['badgesOff','Odznaky',['','vypnuto']],['status','Vztahový status',['','Svobodný','Zadaný','Zasnoubený','Ženatý','Na lovu']],['drink','Oblíbený drink'],['power','Superschopnost'],['instagram','Instagram (https odkaz)','url'],['bio','Něco o něm']];
 const BADGE=[['icon','Ikona (emoji)'],['name','Název odznaku','text'],['desc','Popis'],['metric','Automatické přidávání podle','metric'],['threshold','Od kolika','number'],['scope','Počítat za',['kariera','sezona']]];
 const QUICK=['name','date','cat','league','leagueOther','left','right','np','rank','error','errWho'];
@@ -1438,6 +1440,7 @@ document.addEventListener('click',e=>{if(e.target.closest('[data-login]'))openLo
  sb.auth.onAuthStateChange((ev,s)=>{session=s;setTimeout(checkAdmin,0)});
 })();
 </script>
+<script src="js/zabava.js"></script>
 
 </body>
 </html>
