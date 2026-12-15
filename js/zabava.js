@@ -71,17 +71,18 @@ function confetti(n=160){
 // ---------- výmluvy, horoskop, slovníček (texty) ----------
 const EXCUSES=['Fouklo z Lysé hory přesně ve chvíli, kdy jsme stříkali.','Terče byly nakřivo, to je jasné.','Béčka byla mokrá už od výroby.','Startér vystřelil moc nahlas a strojník se lekl.','Mašina měla po obědě.','Voda v kádi byla moc mokrá.',
  'Koš chytil depresi.','Rozdělovač se rozhodl, že dnes nic nerozdělí.','Někdo nám v noci posunul základnu o centimetr.','Proudaři mířili na terče soupeřů, z hecu.','Měli jsme dres naruby, to se nepočítá.','Savice se zamotaly do sebe, bylo to romantické.',
- 'Rozhodčí kýchl a vyrušil nás.','Na trati byla sluníčková zóna a oslnilo nás to.','Testovali jsme novou taktiku: nejdřív divákům, pak terčům.','Strojník zapomněl, kde má mašina plyn. Je nová. Ne, není.','Byla to zkouška pro fanoušky, jestli s námi vydrží i NP.','Tráva byla moc zelená.'];
+ 'Rozhodčí kýchl a vyrušil nás.','Na trati byla sluníčková zóna a oslnilo nás to.','Testovali jsme novou taktiku: nejdřív divákům, pak terčům.','Strojník zapomněl, kde má mašina plyn. Je nová. Ne, není.','Byla to zkouška pro fanoušky, jestli s námi vydrží i NP.','Tráva byla moc zelená.',
+ 'Káď byla o kousek dál než minule. Určitě.','Mašina si všimla kamery a začala se stydět.','Proudnice byla nastavená na kropení zahrádky.','Startér měl lepší den než my.','Spojka se rozhodla pro samostatnou kariéru.','Terče byly unavené z předchozích týmů.','Někdo na tribuně držel párek a koš se zasnil.','Měli jsme nové boty, ještě nevěděly, kam běžet.','Foukal protivítr, a to i když bylo bezvětří.','Voda dnes neměla náladu téct.','Strojník ještě neměl ranní kafe.','Chtěli jsme dát šanci ostatním.','Rozbalili jsme hadice tak rychle, že předběhly vodu.','Hvězdy na to tento týden neměly, viz horoskop.'];
 const HORO={
- open:['Hvězdy se tento týden srovnaly do tvaru rozdělovače.','Mars vstupuje do znamení Savice.','Jupiter dnes stojí na základně.','Merkur couvá, tak si raději dvakrát zkontroluj spojky.','Venuše přeje sání.','Měsíc je v úplňku a terče tě volají.','Saturn tvrdí, že trénink se vyplatí.','Pluto je sice daleko, ale hecuje tě.'],
- msg:{'Koš':['Ponoř se do práce stejně hluboko jako koš do kádě.','Dnes nespěchej, i ten nejlepší koš potřebuje chvilku klidu.','Někdo ti dnes bude chtít zamotat lano, nedej se.'],
-  'Savice':['Spojuj, co se spojit dá, a utahuj s citem.','Tento týden tě čeká těsné spojení, nejspíš se savicí.','Dej pozor, ať ti nic neuteče, hlavně ne vzduch.'],
-  'Stroj':['Tento týden se vyhni mokré trávě a plynu na půl.','Tvoje mašina ti dnes porozumí lépe než lidé.','Zatoč plynem s rozvahou, štěstí přeje vytrvalým.'],
-  'Béčka':['Rozbal to s vervou, svět čeká na tvoje hadice.','Dnes poběžíš rychleji než zprávy na Facebooku.','Neohlížej se, béčko tě dobře vede.'],
-  'Rozdělovač':['Dnes rozděluj spravedlivě: vodu i párky.','Budeš středem pozornosti, doslova.','Rozhodnutí přijde samo, stačí otevřít ventil.'],
-  'Levý proud':['Míř vysoko, ale terč máš pořád dole.','Levá strana života ti tento týden přeje.','Kdo zaváhá, nestříká. Ty nezaváháš.'],
-  'Pravý proud':['Pravda je na tvé straně, a terč taky.','Tento týden trefíš všechno, i správnou odpověď v kvízu.','Neboj se soupeřit s levým proudem, jsi o kus napřed.']},
- lucky:['spojka B75','mokrá ponožka','párek s hořčicí','gumička do vlasů','helma s nálepkou','klíč na spojky','lahev ionťáku','pivní tácek','startovní výstřel','terč číslo 2']};
+ open:['Hvězdy se tento týden srovnaly do tvaru rozdělovače.','Mars vstupuje do znamení Savice.','Jupiter dnes stojí na základně.','Merkur couvá, tak si raději dvakrát zkontroluj spojky.','Venuše přeje sání.','Měsíc je v úplňku a terče tě volají.','Saturn tvrdí, že trénink se vyplatí.','Pluto je sice daleko, ale hecuje tě.','Slunce vchází do znamení Terče.','Venuše a Mars se potkaly u kádě.','Souhvězdí Velkého rozdělovače dnes svítí jasně.','Nad Beskydy letí kometa Béčko.','Měsíc ubývá, ale tvoje forma roste.','Hvězdy jsou mokré, ale hlásí dobré zprávy.'],
+ msg:{'Koš':['Ponoř se do práce stejně hluboko jako koš do kádě.','Dnes nespěchej, i ten nejlepší koš potřebuje chvilku klidu.','Někdo ti dnes bude chtít zamotat lano, nedej se.','Někdo tě dnes pochválí za čistý ponor. Užij si to.','Hlubiny tě volají, ale jen do hloubky kádě.'],
+  'Savice':['Spojuj, co se spojit dá, a utahuj s citem.','Tento týden tě čeká těsné spojení, nejspíš se savicí.','Dej pozor, ať ti nic neuteče, hlavně ne vzduch.','Utahuj spojky, jako by šlo o život. Jde o setiny.','Tento týden něco pevně spojíš. Možná i přátelství.'],
+  'Stroj':['Tento týden se vyhni mokré trávě a plynu na půl.','Tvoje mašina ti dnes porozumí lépe než lidé.','Zatoč plynem s rozvahou, štěstí přeje vytrvalým.','Mašina ti dnes zavrní jako kočka.','Štěstí přeje těm, kdo mají plnou nádrž.'],
+  'Béčka':['Rozbal to s vervou, svět čeká na tvoje hadice.','Dnes poběžíš rychleji než zprávy na Facebooku.','Neohlížej se, béčko tě dobře vede.','Rozbaluj, jako by tě honil celý okres.','Hadice ti dnes poletí rovně jako šíp.'],
+  'Rozdělovač':['Dnes rozděluj spravedlivě: vodu i párky.','Budeš středem pozornosti, doslova.','Rozhodnutí přijde samo, stačí otevřít ventil.','Otevři své srdce, ale ventil až ve správnou chvíli.','Dnes budeš uprostřed dění, i mezi kamarády.'],
+  'Levý proud':['Míř vysoko, ale terč máš pořád dole.','Levá strana života ti tento týden přeje.','Kdo zaváhá, nestříká. Ty nezaváháš.','Hvězdy radí: miř na střed a dýchej.','Čeká tě přímý zásah, možná i v lásce.'],
+  'Pravý proud':['Pravda je na tvé straně, a terč taky.','Tento týden trefíš všechno, i správnou odpověď v kvízu.','Neboj se soupeřit s levým proudem, jsi o kus napřed.','Tvoje proudnice ví, co dělá. Věř jí.','Pravá ruka je silná, ale i levá chce občas pochválit.']},
+ lucky:['spojka B75','mokrá ponožka','párek s hořčicí','gumička do vlasů','helma s nálepkou','klíč na spojky','lahev ionťáku','pivní tácek','startovní výstřel','terč číslo 2','rukavice bez díry','proudnice po dědovi','kšiltovka naruby','tyčinka z benzínky','dres číslo 7','sušenka zapomenutá v kapse']};
 const SLOVNIK=[['Požární útok','Disciplína, kdy 7 lidí co nejrychleji natáhne vedení z kádě až k terčům a trefí je vodou. Měří se na setiny.'],
  ['Káď','Nádrž s vodou, ze které se při útoku sací. Fanoušci k ní nechodí, je to území koše.'],
  ['Savice','Tvrdé sací hadice mezi kádí a mašinou. Spojují se na čas a s citem.'],
@@ -96,7 +97,13 @@ const SLOVNIK=[['Požární útok','Disciplína, kdy 7 lidí co nejrychleji nat�
  ['Terče','Cíl útoku: sklopné terče se trefou sklopí, nástřikové se naplní vodou.'],
  ['NP','Neplatný pokus. Smutná dvě písmena, která tu nemáme rádi.'],
  ['Osobák','Nejlepší čas týmu. Svatý grál každé sezóny.'],
- ['Výstřik','Okamžik, kdy z proudnic vyletí voda. Fanoušci v tu chvíli řvou nejvíc.']];
+ ['Výstřik','Okamžik, kdy z proudnic vyletí voda. Fanoušci v tu chvíli řvou nejvíc.'],
+ ['Spojka','Kovový kroužek, který drží hadice pohromadě. Když povolí, povolí i nervy.'],
+ ['Startér','Člověk s pistolí, na jehož výstřel čeká celý tým. Nejdelší dvě sekundy v životě.'],
+ ['Bedna','Stupně vítězů. Místo, kde se fotí, slaví a kde nikdo nemá připravenou řeč.'],
+ ['Hecovat','Fandit tak, aby to bylo slyšet až v kabině rozhodčích.'],
+ ['Sušení hadic','Nedělní rituál po závodech. Plot u hasičárny pak vypadá jako výstava.'],
+ ['Rozcvička','Deset minut poskakování, po kterém je každý přesvědčený, že dneska to padne.']];
 
 // ---------- 🎲 výmluvy u NP ----------
 const excuseFor=r=>{const nps=ranAll().filter(x=>x.np),i=Math.max(0,nps.findIndex(x=>x.id===r.id)),list=shuffle(T('hanba','vymluvy'),rng('vymluvy'));return list[i%list.length]};
@@ -150,7 +157,7 @@ async function fan(id,b){
 }
 
 // ---------- 🌲 maskot Smrček a ⌛ stroj času ----------
-const QUIPS=['Já jsem Smrček. Rostu ze znaku obce a fandím od narození.','Víš, proč nosím helmu? Protože šišky padají.','Kdo nefandí, ten nestříká!','Až budu velký, budu strojník.','Psst… na webu je schovaný tajný kód.','Moje oblíbená disciplína? Jehličí na čas.','Hecuju, tedy jsem.','Dneska bych dal pod 16. A ty?'];
+const QUIPS=['Já jsem Smrček. Rostu ze znaku obce a fandím od narození.','Víš, proč nosím helmu? Protože šišky padají.','Kdo nefandí, ten nestříká!','Až budu velký, budu strojník.','Psst… na webu je schovaný tajný kód.','Moje oblíbená disciplína? Jehličí na čas.','Hecuju, tedy jsem.','Dneska bych dal pod 16. A ty?','Kdo dá osobák, tomu zamávám větvičkou.','Taky občas zalévám. Hadicí B75.','Na bedně jsem nejradši, je odtud lepší výhled.','Nejsem smrk, jsem Smrček. To je rozdíl jako mezi béčkem a céčkem.','Stojím tu celý rok a pořád rostu. Tak co ten trénink?','Až zaprší, nebudu brečet. Budu růst.','Ťukni znovu a prozradím ti tajemství… Ne, dělám si srandu.','Moje jehličí je zelené, ale srdce žluté jako dresy.'];
 function mascotSVG(mood){
  const mouth=mood==='happy'?'M44 74 Q60 88 76 74':mood==='sad'?'M46 82 Q60 72 74 82':'M48 78 L72 78';
  return '<svg viewBox="0 0 120 140" class="fun-mascot-svg '+mood+'" role="img" aria-label="Maskot Smrček"><rect x="54" y="112" width="12" height="20" rx="3" fill="#7c4a1e"/>'+
@@ -296,7 +303,13 @@ const QUIZ_GEN=[
  {q:'Co znamená zkratka NP?',a:'Neplatný pokus',o:['Nový proudař','Nejlepší práce','Nafta pryč']},
  {q:'Odkud mašina při útoku bere vodu?',a:'Z kádě',o:['Z hydrantu','Z cisterny auta','Z potoka u trati']},
  {q:'Kdo obsluhuje mašinu?',a:'Strojník',o:['Košař','Rozdělovač','Levý proud']},
- {q:'Který čas proudů se počítá jako výsledek útoku?',a:'Ten pomalejší',o:['Ten rychlejší','Průměr obou','Součet obou']}].map(q=>({...q,o:[q.a,...q.o.filter(o=>o!==q.a)].slice(0,4)}));
+ {q:'Který čas proudů se počítá jako výsledek útoku?',a:'Ten pomalejší',o:['Ten rychlejší','Průměr obou','Součet obou']},
+ {q:'Jak se říká hadici, která vede od mašiny k rozdělovači?',a:'Béčko',o:['Céčko','Savice','Áčko']},
+ {q:'Kolik terčů se při útoku sestřeluje?',a:'2',o:['1','3','4']},
+ {q:'Čím proudaři míří na terče?',a:'Proudnicí',o:['Rozdělovačem','Savicí','Sacím košem']},
+ {q:'Jak se říká ploše, na které je na startu připravené nářadí?',a:'Základna',o:['Paleta','Startovna','Plošina']},
+ {q:'Co se noří do kádě s vodou?',a:'Sací koš',o:['Proudnice','Rozdělovač','Béčko']},
+ {q:'Co znamená, když se řekne „dali jsme osobák“?',a:'Tým zaběhl svůj nejlepší čas',o:['Tým měl neplatný pokus','Tým vyhrál ligu','Tým má nového člena']}].map(q=>({...q,o:[q.a,...q.o.filter(o=>o!==q.a)].slice(0,4)}));
 const RANKS=['🏆 Velitel sboru','🎖️ Velitel družstva','🧯 Strojník','🧑‍🚒 Hasič v záloze','🐣 Hasič amatér'];
 let quiz=null;
 function openQuiz(){quiz={qs:quizQuestions(),i:0,ok:0};quizStep()}
@@ -320,7 +333,9 @@ const PQ=[
  ['Na grilovačce jsi ten, kdo…',[['Hlídá gril a přikládá','Stroj'],['Rozdává jídlo, aby měl každý stejně','Rozdělovač'],['Přinese, co chybí, a spojí lidi dohromady','Savice'],['Je středem pozornosti','Pravý proud']]],
  ['Tvoje superschopnost?',[['Mířit přesně','Levý proud'],['Klid v každé situaci','Koš'],['Síla a rychlé ruce','Savice'],['Sprint','Béčka']]],
  ['Ve škole/v práci jsi…',[['Ten, co všechno organizuje','Rozdělovač'],['Technik, co všechno opraví','Stroj'],['Ten, co se nikdy nevzdá','Pravý proud'],['Tichý pracant','Koš']]],
- ['Oblíbené heslo?',[['Pomalu, ale jistě','Koš'],['Kdo zaváhá, nestříká','Levý proud'],['Všechno má svůj řád','Rozdělovač'],['Plný plyn!','Béčka']]]];
+ ['Oblíbené heslo?',[['Pomalu, ale jistě','Koš'],['Kdo zaváhá, nestříká','Levý proud'],['Všechno má svůj řád','Rozdělovač'],['Plný plyn!','Béčka']]],
+ ['Na závodech tě nejčastěji najdeš…',[['U mašiny, ladíš otáčky','Stroj'],['Na rozcvičce, pořád v pohybu','Béčka'],['U kádě, kde je klid','Koš'],['Tam, kde se zrovna něco děje','Pravý proud']]],
+ ['Když se něco pokazí…',[['Zachovám chladnou hlavu','Koš'],['Rozdám úkoly a vyřešíme to','Rozdělovač'],['Zaberu a dotáhnu to','Savice'],['Zamířím přímo k řešení','Levý proud']]]];
 const PDESC={'Koš':'Klidná síla. Bez tebe by nebyla voda, a všichni to vědí. Nervy máš z ledu, i když ti teče do rukávu.','Savice':'Spojuješ lidi i hadice. Silný, rychlý a spolehlivý. Když něco netěsní, ty to utáhneš.',
  'Stroj':'Technický mozek týmu. Mašinu znáš líp než vlastní boty a v klidu jí dáváš plyn ve správnou chvíli.','Béčka':'Sprinter s nekonečnou energií. Hadice se ti v rukou rozbalí, ani nevíš jak.',
  'Rozdělovač':'Organizátor a diplomat. Rozdělíš vodu, párky i úkoly a všichni jsou spokojení.','Levý proud':'Ostrostřelec s nervy ze železa. Kam se podíváš, tam se terč sklopí.','Pravý proud':'Hvězda finiše. Miluješ pozornost, a terče milují tebe.'};
@@ -352,7 +367,7 @@ function memAnswer(i){
 }
 
 // ---------- 🎰 kolo štěstí ----------
-const TASKS=['Kdo řídí na příští závod?','Kdo veze pivo?','Kdo myje savice?','Kdo platí párky?','Kdo uklízí základnu?','Kdo nese káď?'];
+const TASKS=['Kdo řídí na příští závod?','Kdo veze pivo?','Kdo myje savice?','Kdo platí párky?','Kdo uklízí základnu?','Kdo nese káď?','Kdo suší hadice?','Kdo má řeč na bedně?','Kdo jde pro startovní číslo?','Kdo tankuje mašinu?','Kdo fotí na Instagram?','Kdo pere dresy?','Kdo vybírá hudbu v autě?','Kdo stojí frontu na párky?'];
 let wheel=null;
 function openWheel(){
  const def=T('kolo','jmena').length?T('kolo','jmena'):crew().map(nick),TK=T('kolo','ukoly');
@@ -478,7 +493,7 @@ function funStats(){
 
 // ---------- 🏆 Oscary ----------
 let votes=null;
-const oscCfg=()=>({open:false,rok:today.slice(0,4),kategorie:'Nejhezčí pád\nHláška roku\nNejlepší účes pod helmou\nNejvětší hecíř\nSmolař roku',...data.nastaveni.find(x=>x.id==='oscary')});
+const oscCfg=()=>({open:false,rok:today.slice(0,4),kategorie:'Nejhezčí pád\nHláška roku\nNejlepší účes pod helmou\nNejvětší hecíř\nSmolař roku\nSpáč roku (v autě)\nNejlepší výmluva\nKrál párků\nFanoušek roku',...data.nastaveni.find(x=>x.id==='oscary')});
 async function loadVotes(rok){if(!sb)return;try{const {data:rows,error}=await sb.from('hlasy').select('kategorie,volba').eq('rok',rok);if(error)throw error;votes=rows}catch{votes=[]}if(location.hash==='#zabava')render()}
 function oscars(){
  const c=oscCfg(),cats=String(c.kategorie||'').split('\n').map(s=>s.trim()).filter(Boolean).slice(0,10),open=String(c.open)==='true',rok=String(c.rok);
@@ -618,12 +633,13 @@ const MEME_T=[['Když strojník řekne','„To dáme pod 16“'],['Když zazní 
  ['Nikdo:','Koš po závodě: „Já to měl v kádi dřív“'],['Rozhodčí: „NP“','My: „Ale vždyť to bylo krásný“'],['Plán: osobák','Realita: spojka'],['Sezóna začíná','Mašina: „Dneska ne“'],['5 dní tréninku','na 16 sekund slávy'],
  ['Když prší','a my stejně běžíme'],['{jmeno} na základně','vs. {jmeno} na zábavě'],['Když {jmeno} říká','„Dneska nepiju“'],['Takhle vypadá člověk,','který právě smotal béčka'],['Já: „Jen mrknu na výsledky“','O 3 hodiny později: analyzuju setiny'],
  ['Levý proud: trefil','Pravý proud: taky, ale sousedům'],['Všichni v 5 ráno: spí','Hasiči v 5 ráno: jedem na závod'],['Dres před útokem: čistý','Dres po útoku: zelený'],['Když spojka drží','Zázrak se stal'],['Těším se na závod','jak malej na Vánoce'],
- ['Když nám fandí celá vesnice','Tlak? Jaký tlak?'],['Máma: „Zase mokrý?“','Já: „Ale měli jsme bednu!“'],['Když hecuješ celý autobus','a pak usneš první'],['Když {jmeno} poprvé trefí terč','a už to nikdy nepřestane připomínat'],['Kdo jede s námi?','Jedeeem! 🚒']];
+ ['Když nám fandí celá vesnice','Tlak? Jaký tlak?'],['Máma: „Zase mokrý?“','Já: „Ale měli jsme bednu!“'],['Když hecuješ celý autobus','a pak usneš první'],['Když {jmeno} poprvé trefí terč','a už to nikdy nepřestane připomínat'],['Kdo jede s námi?','Jedeeem! 🚒'],
+ ['Když mašina naskočí','na první zatažení'],['Rozhodčí: „Připravte se“','Moje srdce: 180 tepů'],['Já v pondělí: „Tento týden zdravě“','Já v sobotu na závodech: třetí párek'],['Když koš vytáhne savice z kádě','a půlka kádě jde s ním'],['Nikdo:','Strojník v 6 ráno: „Ještě jednou zkusím plyn“'],['Když béčko letí','a ty letíš za ním'],['Plán na neděli: odpočinek','Realita: sušení hadic na plotě'],['Když zazní „Na základnu!“','a ty ještě dojídáš párek'],['Oba proudaři po útoku:','„Já trefil první“'],['Když soupeř zaběhne 15,8','My: „Tak to dáme taky… příští rok“'],['Když rozdělovač otevře','přesně ve chvíli, kdy má'],['Fanoušci na tribuně','vs. fanoušci u výčepu'],['Když zjistíš, že dres','je pořád mokrý z minulého závodu'],['Hasičská zábava:','začíná ve 20:00, končí v pondělí'],['Když {jmeno} řekne','„Kluci, já to dneska cítím“'],['{jmeno} na tréninku','vs. {jmeno} na závodě'],['Když se mašina zadrhne','a celá tribuna ztichne'],['Těch 16 sekund, kdy jsme','nejlepší tým na světě'],['Trenér: „Ještě jeden“','Už pošesté'],['Moje pozice v útoku','Moje pozice po útoku: ležím'],['Když najdeš spojku,','kterou jsme hledali celou sezónu'],['Startér zvedá pistoli','Celý tým přestává dýchat'],['Když nás vyhlásí na bedně','a nikdo nemá připravenou řeč'],['Kalendář: volný víkend','Beskydská liga: ne'],['Mám rád dva druhy sobot:','závodní a ještě závodnější'],['Když {jmeno} přijede na závod první','a už rozdává rady'],['Když hecujeme tak nahlas,','že rozhodčí zapomene, co chtěl říct'],['Když ti někdo řekne „jen klid“','16 sekund před startem'],['Když voda konečně doteče','a terč už dávno spadl… u soupeřů'],['Krásná na startu','Soupeři: „Ty jo, to jsou oni“']];
 const DEF={
  uvod:{nadpis:'Zábava',popis:'Hry, kvízy a hasičské hovadiny. 🚒'},
  hra:{nadpis:'Jsi rychlejší než náš útok?',popis:'Reakční hra: po výstřelu co nejrychleji ťukni.',tlacitko:'Hrát',verdikty:HRA_V},
  kviz:{nadpis:'Hasičský kvíz',popis:'10 otázek o požárním útoku a o našem týmu.',tlacitko:'Spustit kvíz',otazky:QUIZ_GEN,hodnosti:RANKS},
- post:{nadpis:'Který post jsi ty?',popis:'5 otázek a zjistíš, kam bys patřil v útoku.',tlacitko:'Zjistit',otazky:PQ,popisy:Object.entries(PDESC)},
+ post:{nadpis:'Který post jsi ty?',popis:'Pár otázek a zjistíš, kam bys patřil v útoku.',tlacitko:'Zjistit',otazky:PQ,popisy:Object.entries(PDESC)},
  pamet:{nadpis:'Pamatuješ si?',popis:'Ukážeme čas, ty hádáš závod.',tlacitko:'Hrát',verdikty:MEM_V},
  kolo:{nadpis:'Kolo štěstí',popis:'Kdo řídí, kdo veze pivo, kdo myje savice?',tlacitko:'Roztočit',ukoly:TASKS,jmena:[]},
  memy:{nadpis:'Generátor memů',popis:'Hoď kostkou a máš náhodnou fotku s textem. Obojí si můžeš změnit.',tlacitko:'🎲 Vytvořit mem',texty:MEME_T},
