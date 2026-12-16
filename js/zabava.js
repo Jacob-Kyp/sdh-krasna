@@ -175,7 +175,7 @@ function mascotSVG(mood,deco=''){
 }
 function mascot(){
  const last=ranAll().pop(),mood=!last?'normal':last.np?'sad':medal(last)?'happy':'normal';
- const say=!last?'Ahoj, já jsem Smrček!':mood==='happy'?'Bedna v '+last.name+'! Tancuju! 🕺':mood==='sad'?'NP v '+last.name+'… příště to dáme.':'Poslední závod '+last.name+': '+result(last)+'. Jde se dál!';
+ const say=!last?'Ahoj, já jsem Smrček!':mood==='happy'?'Bedna '+(typeof kdeZav==='function'?kdeZav(last):'na '+last.name)+'! Tancuju! 🕺':mood==='sad'?'NP '+(typeof kdeZav==='function'?kdeZav(last):'na '+last.name)+'… příště to dáme.':'Poslední závod '+last.name+': '+result(last)+'. Jde se dál!';
  const ss=on('sezona')?season():'',kids=on('gratulace')?birthdayKids():[];
  const said=kids.length?T('maskot','narozeniny').replace(/\{jmeno\}/gi,kids.map(nick).join(' a ')):ss&&seasonSay(ss)?seasonSay(ss):say;
  if(kids.length&&store.get('grat_'+today)!=='1'){store.set('grat_'+today,'1');setTimeout(()=>{confetti(120);play('znelka')},700)}
@@ -248,7 +248,7 @@ function tipShare(r){
  return '<button class="small" data-fun="challenge" data-id="'+esc(r.id)+'">📣 Vyzvi kamaráda</button>';
 }
 async function challenge(id,b){
- const r=data.zavody.find(x=>x.id===id),url=location.origin+location.pathname+'#tipovacka',text=T('vyzva','text').replace(/\{zavod\}/gi,r?r.name:'dalším závodě');
+ const r=data.zavody.find(x=>x.id===id),url=location.origin+location.pathname+'#tipovacka',kd=r?(typeof kdeZav==='function'?kdeZav(r):'na '+r.name):'na dalším závodě',text=T('vyzva','text').replace(/(^|[^\p{L}])(na|ve|v)\s+\{zavod\}/giu,(m,p)=>p+kd).replace(/\{kde\}/gi,kd).replace(/\{zavod\}/gi,r?r.name:'další závod');
  if(navigator.share){try{await navigator.share({title:'Tipovačka SDH Krásná',text,url});return}catch(e){if(e.name==='AbortError')return}}
  try{await navigator.clipboard.writeText(text+' '+url);b.textContent='✓ Zkopírováno, pošli to dál'}catch{prompt('Zkopíruj a pošli:',text+' '+url)}
 }
@@ -779,7 +779,7 @@ function saviceTap(n,b){
 // ---------- 📻 komentátor ----------
 function commentary(r){
  const R=rng('kom'+r.id+Date.now()),P=a=>pick(a,R),cast=lineup(r).map(member).filter(m=>m&&!reserve(m)).map(nick),t=time(r),l=+r.left,p=+r.right;
- const out=[P(T('komentator','uvody')).replace(/\{misto\}/g,r.name).replace(/\{datum\}/g,day(r.date))];
+ const out=[P(T('komentator','uvody')).replace(/\{misto\}/g,r.name).replace(/\{kde\}/g,typeof kdeZav==='function'?kdeZav(r):'na '+r.name).replace(/\{datum\}/g,day(r.date))];
  if(leagueLabel(r))out.push('Jedeme v rámci soutěže '+leagueLabel(r)+(r.start?', start je v '+r.start:'')+'.');
  out.push(P(['Na start jde SDH Krásná, žluté dresy září do dálky.','Krásná nastupuje na základnu a strojník si mne ruce.','Na základně stojí Krásná a tribuna šílí.','Přichází Krásná. Klid, soustředění, a trochu nervozity u kádě.']));
  if(cast.length)out.push('V sestavě vidíme: '+cast.join(', ')+'.');
@@ -1029,7 +1029,7 @@ const DEF={
  pf:{nadpis:'Novoročenka PF',popis:'Týmová novoročenka s fotkou a přáním. Stáhni ji a pošli dál.',tlacitko:'Vytvořit PF',
   prani:['Ať v roce {rok} padají terče i osobáky!','Hodně vody v kádi a žádné NP!','Ať spojky drží a mašina naskočí na první zatažení.','Do roku {rok} pevné spoje a rychlé nohy!','Ať je v roce {rok} víc beden než výmluv.','Šťastný nový rok a sezónu bez NP!','Ať vám voda teče a štěstí přeje.','Víc vody, míň šišek. Šťastný rok {rok}!']},
  zed:{nadpis:'Zeď hlášek',popis:'Slavné věty ze závodů, tréninků a výletů. Dej srdíčko té nejlepší, nebo přidej vlastní.',tlacitko:'➕ Přidat hlášku'},
- vyzva:{text:'Myslím, že Krásná na {zavod} dá pod 16! 🚒 Tipni si taky, jestli to trefíš líp než já:'}
+ vyzva:{text:'Myslím, že Krásná {kde} dá pod 16! 🚒 Tipni si taky, jestli to trefíš líp než já:'}
 };
 const H3=['nadpis','Nadpis','text'],HD=['popis','Popis','text'],HB=['tlacitko','Text tlačítka','text'];
 const ED={
@@ -1053,13 +1053,13 @@ const ED={
  bitva:['⚔️ Kartičková bitva',[H3,HD,HB]],
  terc:['🎯 Sestřel terč',[H3,HD,HB]],
  savice:['🔗 Spoj savice',[H3,HD,HB]],
- komentator:['📻 Komentátor',[H3,HD,HB,['uvody','Úvodní věty','lines','Za {misto} dosadí web místo závodu, za {datum} datum.'],['zavery','Závěrečné věty','lines']]],
+ komentator:['📻 Komentátor',[H3,HD,HB,['uvody','Úvodní věty','lines','Za {misto} dosadí web místo závodu, za {kde} místo i s předložkou (např. „v Morávce“), za {datum} datum.'],['zavery','Závěrečné věty','lines']]],
  vestirna:['🎱 Zeptej se Smrčka',[H3,HD,HB,['odpovedi','Odpovědi','lines','Každá odpověď na nový řádek.']]],
  prezdivka:['🏷️ Hasičská přezdívka',[H3,HD,HB,['prvni','První část přezdívky','lines','Třeba Kapitán, Turbo, Baron…'],['druha','Druhá část přezdívky','lines','Třeba Savice, Béčko, Ventil…']]],
  popisek:['✍️ Popisek na Instagram',[['hashtagy','Hashtagy na konec','text','V okně popisku jdou vypnout zaškrtávátkem.'],['bedna','Věty po bedně (1.–3. místo)','lines','Každá věta na nový řádek.'],['osobak','Věty po osobáku','lines'],['np','Věty po NP','lines'],['smula','Věty po smolném pokusu','lines','Platný útok s chybou, nebo o víc než 2 s pomalejší než obvyklý čas sezóny.'],['obecne','Ostatní věty a poděkování','lines'],['smrcek','Speciální hlášky Smrčka','lines','Přidají se, když v okně popisku zaškrtneš Hláška Smrčka.']]],
  pf:['🎆 Generátor PF',[H3,HD,HB,['prani','Přání','lines','Každé přání na nový řádek. Za {rok} dosadí web nový rok.']]],
  zed:['🧱 Zeď hlášek',[H3,HD,HB]],
- vyzva:['📣 Vyzvi kamaráda (Tipovačka)',[['text','Text výzvy','area','Za {zavod} dosadí web název závodu.']]]
+ vyzva:['📣 Vyzvi kamaráda (Tipovačka)',[['text','Text výzvy','area','Za {kde} dosadí web místo i s předložkou (např. „v Morávce“), za {zavod} jen název závodu.']]]
 };
 const cfgDoc=()=>{const d={...data.nastaveni.find(x=>x.id==='zabava')};delete d.id;return d};
 function T(s,k){
