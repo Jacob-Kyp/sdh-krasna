@@ -94,3 +94,18 @@ h1 .fun-edit{font-size:.9rem}
 .fun-vesta{font-size:1.2rem;font-weight:700;text-align:center;min-height:1.6em}
 .fun-prez{font-size:1.8rem;font-weight:800;text-align:center;color:var(--accent);margin:12px 0 4px;text-wrap:balance}
 @media (prefers-reduced-motion:reduce){.fun-snow{display:none}.fun-vest.shake svg,.fun-sav button.bad{animation:none}}
+/* ✍️ popisek na IG */
+.fun-capbtn{margin-top:8px}
+.fun-capopts{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end}
+.fun-capopts input[type=number]{width:6.5em}
+.fun-chk{display:flex;align-items:center;gap:8px;flex-direction:row}
+.fun-chk input{width:auto;margin:0}
+#capt{font-family:inherit;line-height:1.45;min-height:12em}
+/* 🧱 zeď hlášek */
+.fun-wall{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));gap:12px;margin-top:12px}
+.fun-q{margin:0;padding:14px 14px 12px;border-radius:12px;background:var(--card2);border:1px solid var(--line);display:flex;flex-direction:column;gap:6px;min-width:0}
+.fun-q blockquote{margin:0;font-size:1.05rem;font-weight:600;line-height:1.35;overflow-wrap:anywhere;text-wrap:pretty}
+.fun-q figcaption{font-size:.85rem;color:var(--mut)}
+.fun-qact{display:flex;gap:6px;flex-wrap:wrap;margin-top:auto;padding-top:4px}
+.fun-heart[aria-pressed=true]{border-color:var(--accent)}
+.fun-qday blockquote{margin:6px 0 4px;font-size:1.15rem;font-weight:600;line-height:1.35;overflow-wrap:anywhere}

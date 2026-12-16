@@ -14,7 +14,8 @@ const KEYS=[
  ['f_karticky','🃏 Hasičské kartičky'],['f_oscary','🏆 Hasičské Oscary'],['f_vyzva','🥇 Vyzvi kamaráda'],['f_slovnik','📖 Hasičský slovníček'],['f_horoskop','📅 Hasičský horoskop'],
  ['f_stribni','💦 Stříkni!'],['f_zvuky','🔊 Zvukovka'],['f_maskot','🌲 Maskot Smrček'],['f_strojcasu','⌛ Stroj času'],['f_trailer','🎬 Trailer na sezónu'],['f_tajny','🕹️ Tajný kód'],
  ['f_bingo','🏁 Bingo závodního dne'],['f_sezona','🎅 Smrček podle sezóny'],['f_gratulace','🎂 Gratulace od Smrčka'],['f_bitva','⚔️ Kartičková bitva'],['f_terc','🎯 Sestřel terč'],['f_savice','🔗 Spoj savice'],
- ['f_komentator','📻 Komentátor závodů'],['f_vestirna','🎱 Zeptej se Smrčka'],['f_prezdivka','🏷️ Hasičská přezdívka'],['f_znelka','🎵 Znělka týmu']];
+ ['f_komentator','📻 Komentátor závodů'],['f_vestirna','🎱 Zeptej se Smrčka'],['f_prezdivka','🏷️ Hasičská přezdívka'],['f_znelka','🎵 Znělka týmu'],
+ ['f_popisek','✍️ Popisek na Instagram'],['f_pf','🎆 Generátor PF'],['f_zed','🧱 Zeď hlášek']];
 try{VIS[0][1].push(KEYS[0]);VIS.push(['Zábava',KEYS.slice(1)])}catch{}
 const on=k=>see('f_'+k);
 
@@ -74,7 +75,8 @@ function confetti(n=160){
 const EXCUSES=['Fouklo z Lysé hory přesně ve chvíli, kdy jsme stříkali.','Terče byly nakřivo, to je jasné.','Béčka byla mokrá už od výroby.','Startér vystřelil moc nahlas a strojník se lekl.','Mašina měla po obědě.','Voda v kádi byla moc mokrá.',
  'Koš chytil depresi.','Rozdělovač se rozhodl, že dnes nic nerozdělí.','Někdo nám v noci posunul základnu o centimetr.','Proudaři mířili na terče soupeřů, z hecu.','Měli jsme dres naruby, to se nepočítá.','Savice se zamotaly do sebe, bylo to romantické.',
  'Rozhodčí kýchl a vyrušil nás.','Na trati byla sluníčková zóna a oslnilo nás to.','Testovali jsme novou taktiku: nejdřív divákům, pak terčům.','Strojník zapomněl, kde má mašina plyn. Je nová. Ne, není.','Byla to zkouška pro fanoušky, jestli s námi vydrží i NP.','Tráva byla moc zelená.',
- 'Káď byla o kousek dál než minule. Určitě.','Mašina si všimla kamery a začala se stydět.','Proudnice byla nastavená na kropení zahrádky.','Startér měl lepší den než my.','Spojka se rozhodla pro samostatnou kariéru.','Terče byly unavené z předchozích týmů.','Někdo na tribuně držel párek a koš se zasnil.','Měli jsme nové boty, ještě nevěděly, kam běžet.','Foukal protivítr, a to i když bylo bezvětří.','Voda dnes neměla náladu téct.','Strojník ještě neměl ranní kafe.','Chtěli jsme dát šanci ostatním.','Rozbalili jsme hadice tak rychle, že předběhly vodu.','Hvězdy na to tento týden neměly, viz horoskop.'];
+ 'Káď byla o kousek dál než minule. Určitě.','Mašina si všimla kamery a začala se stydět.','Proudnice byla nastavená na kropení zahrádky.','Startér měl lepší den než my.','Spojka se rozhodla pro samostatnou kariéru.','Terče byly unavené z předchozích týmů.','Někdo na tribuně držel párek a koš se zasnil.','Měli jsme nové boty, ještě nevěděly, kam běžet.','Foukal protivítr, a to i když bylo bezvětří.','Voda dnes neměla náladu téct.','Strojník ještě neměl ranní kafe.','Chtěli jsme dát šanci ostatním.','Rozbalili jsme hadice tak rychle, že předběhly vodu.','Hvězdy na to tento týden neměly, viz horoskop.',
+ 'Mašina si spletla závod s odpočinkovou jízdou.','Čerpadlo mělo aktualizaci systému.','Hadice odmítla spolupracovat bez písemného souhlasu.','Savice měla špatný signál GPS.','Koš se zasekl v minulém závodě.','Mašina běžela, ale pouze psychicky.','Voda se rozhodla téct jiným směrem.','Spojky se dneska prostě neměly rády.','Čerpadlo přešlo do úsporného režimu.','Technika fungovala. Jen ne podle našich představ.','Levý proudař běžel podle vlastního časového pásma.','Pravý proudař si spletl terč s občerstvením.','Strojník čekal na potvrzení od vedení.','Béčkař si myslel, že závod je štafeta.','Rozdělovač si vzal neplánované volno.','Náš tým byl tak rychlý, že časomíra nestihla reagovat.','Někdo zapomněl zapnout závodní režim.','Trenér nám zakázal vyhrát, abychom zůstali pokorní.','Všichni jsme byli připraveni, jen závod ne.','Proudaři se domluvili, že dneska budou každý jinde.','Na startu se objevil neviditelný kořen.','Měsíc byl ve špatné fázi pro požární útok.','Naše voda měla dneska home office.','Rozhodčí nám ukradl štěstí pohledem.','Hadice si vzpomněla na bývalého rozdělovače.','Přijeli jsme závodit, ale zapomněli jsme proč.','Terče odmítly přijmout naši nabídku.','Někdo nám do vody přimíchal pondělí.','Výkon byl tak umělecký, že ho časomíra neuměla ohodnotit.','Byli jsme tak dobří, že nás pravidla nedokázala zařadit.'];
 const HORO={
  open:['Hvězdy se tento týden srovnaly do tvaru rozdělovače.','Mars vstupuje do znamení Savice.','Jupiter dnes stojí na základně.','Merkur couvá, tak si raději dvakrát zkontroluj spojky.','Venuše přeje sání.','Měsíc je v úplňku a terče tě volají.','Saturn tvrdí, že trénink se vyplatí.','Pluto je sice daleko, ale hecuje tě.','Slunce vchází do znamení Terče.','Venuše a Mars se potkaly u kádě.','Souhvězdí Velkého rozdělovače dnes svítí jasně.','Nad Beskydy letí kometa Béčko.','Měsíc ubývá, ale tvoje forma roste.','Hvězdy jsou mokré, ale hlásí dobré zprávy.'],
  msg:{'Koš':['Ponoř se do práce stejně hluboko jako koš do kádě.','Dnes nespěchej, i ten nejlepší koš potřebuje chvilku klidu.','Někdo ti dnes bude chtít zamotat lano, nedej se.','Někdo tě dnes pochválí za čistý ponor. Užij si to.','Hlubiny tě volají, ale jen do hloubky kádě.'],
@@ -110,10 +112,11 @@ const SLOVNIK=[['Požární útok','Disciplína, kdy 7 lidí co nejrychleji nat�
 // ---------- 🎲 výmluvy u NP ----------
 const excuseFor=r=>{const nps=ranAll().filter(x=>x.np),i=Math.max(0,nps.findIndex(x=>x.id===r.id)),list=shuffle(T('hanba','vymluvy'),rng('vymluvy'));return list[i%list.length]};
 function excuseBlock(r){
+ const capb=on('popisek')&&ran(r)&&!training(r)?'<div class="row fun-capbtn"><button class="small" data-fun="igcap" data-id="'+esc(r.id)+'">✍️ Popisek na Instagram</button></div>':'';
  const kom=on('komentator')&&ran(r)&&!training(r)?'<div class="fun-komwrap"><button class="small" data-fun="komrace" data-id="'+esc(r.id)+'">📻 Komentář jako v rádiu</button><div data-komfor="'+esc(r.id)+'"></div></div>':'';
- if(!on('vymluvy')||!r.np)return kom;
+ if(!on('vymluvy')||!r.np)return capb+kom;
  const first=excuseFor(r);
- return kom+'<div class="fun-excuse"><button class="small" data-fun="excuse">🎲 Proč se to nepovedlo?</button><p class="fun-exc" aria-live="polite">„'+esc(first)+'“</p></div>';
+ return capb+kom+'<div class="fun-excuse"><button class="small" data-fun="excuse">🎲 Proč se to nepovedlo?</button><p class="fun-exc" aria-live="polite">„'+esc(first)+'“</p></div>';
 }
 
 // ---------- 🎉 konfety za bednu (1.–3. místo) a osobák ----------
@@ -160,7 +163,8 @@ async function fan(id,b){
 }
 
 // ---------- 🌲 maskot Smrček a ⌛ stroj času ----------
-const QUIPS=['Já jsem Smrček. Rostu ze znaku obce a fandím od narození.','Víš, proč nosím helmu? Protože šišky padají.','Kdo nefandí, ten nestříká!','Až budu velký, budu strojník.','Psst… na webu je schovaný tajný kód.','Moje oblíbená disciplína? Jehličí na čas.','Hecuju, tedy jsem.','Dneska bych dal pod 16. A ty?','Kdo dá osobák, tomu zamávám větvičkou.','Taky občas zalévám. Hadicí B75.','Na bedně jsem nejradši, je odtud lepší výhled.','Nejsem smrk, jsem Smrček. To je rozdíl jako mezi béčkem a céčkem.','Stojím tu celý rok a pořád rostu. Tak co ten trénink?','Až zaprší, nebudu brečet. Budu růst.','Ťukni znovu a prozradím ti tajemství… Ne, dělám si srandu.','Moje jehličí je zelené, ale srdce žluté jako dresy.'];
+const QUIPS=['Já jsem Smrček. Rostu ze znaku obce a fandím od narození.','Víš, proč nosím helmu? Protože šišky padají.','Kdo nefandí, ten nestříká!','Až budu velký, budu strojník.','Psst… na webu je schovaný tajný kód.','Moje oblíbená disciplína? Jehličí na čas.','Hecuju, tedy jsem.','Dneska bych dal pod 16. A ty?','Kdo dá osobák, tomu zamávám větvičkou.','Taky občas zalévám. Hadicí B75.','Na bedně jsem nejradši, je odtud lepší výhled.','Nejsem smrk, jsem Smrček. To je rozdíl jako mezi béčkem a céčkem.','Stojím tu celý rok a pořád rostu. Tak co ten trénink?','Až zaprší, nebudu brečet. Budu růst.','Ťukni znovu a prozradím ti tajemství… Ne, dělám si srandu.','Moje jehličí je zelené, ale srdce žluté jako dresy.',
+ 'Já nic, já jen hlídám, jestli máte dotažené spoje.','Víš, co je lepší než 15 sekund? Čtrnáct!','Když teče voda, jsem ve svém živlu.','Moje kořeny jsou v Krásné, ale ambice mám ligové.','Každá vteřina se počítá. I ta, kterou právě promarníš.','Větve mám pevné, ale nervy před startem občas ne.','Tady se neroste do výšky, tady se roste do výkonu!','Když se nedaří, nezoufej. I smrk někdy shodí šišku.','Mám přehled. Vidím totiž nad všechny hadice.','Víš, co mě nejvíc baví? Když na terčích blikne sestříkáno!','Já bych vám poradil, ale nechci vám do toho růst.','Dneska jsem měl běžet já. Ale nemám tretry.','Kdyby se body rozdávaly za fandění, jsme mistři!','Mám jehličí, ne nervy ze železa.','Na rozdělovač nekřič. On tě stejně neposlechne.','Závodní forma? Tu mám celoročně. Závodní výsledky už méně.','Když vidím NP, začínají mi opadávat jehličky.','Já jsem jediný člen týmu, který nikdy nemusí na trénink.','Neříkej mi maskot. Jsem čestný člen SDH!','V Krásné rostou nejen smrky, ale i závodníci.'];
 function mascotSVG(mood,deco=''){
  const mouth=mood==='happy'?'M44 74 Q60 88 76 74':mood==='sad'?'M46 82 Q60 72 74 82':'M48 78 L72 78';
  return '<svg viewBox="0 0 120 140" class="fun-mascot-svg '+mood+'" role="img" aria-label="Maskot Smrček"><rect x="54" y="112" width="12" height="20" rx="3" fill="#7c4a1e"/>'+
@@ -187,7 +191,7 @@ function timeMachine(){
  return '<section class="card fun-tm"><h2>⌛ Stroj času</h2>'+hits.slice(0,4).map(([b,t])=>'<p><b>Přesně před '+(b===1?'rokem':b+' lety')+':</b> '+esc(t)+'</p>').join('')+'</section>';
 }
 function dash(){
- return (on('maskot')?mascot():'')+(on('strojcasu')?timeMachine():'');
+ return (on('maskot')?mascot():'')+(on('zed')?zedDay():'')+(on('strojcasu')?timeMachine():'');
 }
 
 // ---------- 🃏 kartičky ----------
@@ -821,6 +825,151 @@ function prezShow(){if(!prez)return;const r=rng('prez'+prez.n.toLowerCase()+'#'+
  $('#prezout').innerHTML='<p class="fun-prez">'+esc(x)+'</p><p class="small mut">Tak ti budou říkat na závodech, '+esc(prez.n)+'.</p><div class="row"><button data-fun="prezalt">🔄 Jiná</button><button data-fun="prezcopy">📋 Kopírovat</button></div>';play('ding')}
 async function prezCopy(b){try{await navigator.clipboard.writeText(prez.x+' (SDH Krásná)');b.textContent='✓ Zkopírováno'}catch{b.textContent=prez.x}}
 
+// ---------- ✍️ popisek na Instagram (ve stylu příspěvků @sdh_krasna) ----------
+const NUMK=['0️⃣','1️⃣','2️⃣','3️⃣','4️⃣','5️⃣','6️⃣','7️⃣','8️⃣','9️⃣'];
+const numEmoji=n=>n===10?'🔟':String(n).split('').map(c=>NUMK[+c]||c).join('');
+const igT=v=>String(v==null?'':v).trim().replace(/[.,]/g,':');
+const evKey=r=>r.date+'|'+String(r.name||'').trim().toLowerCase();
+const LGS={'MSL':'MSL','BLHPS':'BL','VSP':'VSP','Netradiční liga':'Netradička','Pohárová soutěž':'Pohárovka'};
+const RKE={1:'🥇',2:'🥈',3:'🥉',4:'🥔'};
+const CATL={muzi:'Muži',dorost:'Dorost',zeny:'Ženy'};
+const ddmm=d=>{const [y,m,dd]=String(d).split('-');return (+dd)+'.'+(+m)+'.'+y};
+const numOf=v=>parseFloat(String(v==null?'':v).replace(',','.'));
+// pořadí soutěže v sezóně: víc kategorií na stejné soutěži je jedna soutěž, tréninky se nepočítají
+function seasonNo(r){const y=r.date.slice(0,4),ks=[];for(const x of races()){if(!x.date.startsWith(y))continue;const k=evKey(x);if(!ks.includes(k))ks.push(k)}return Math.max(1,ks.indexOf(evKey(r))+1)}
+let cap=null;
+function capText(){
+ const {r,recs}=cap,one=recs.length===1,x=recs[0],L=y=>igT(y.left),P=y=>igT(y.right);
+ const head=numEmoji(cap.n)+' '+(recs.some(y=>y.daytime==='noční')?'Noční ':'')+(LGS[r.league]?LGS[r.league]+' ':'')+String(r.name).trim()+' - '+ddmm(r.date)+(one&&RKE[+x.rank]?' '+RKE[+x.rank]:'');
+ let body;
+ if(one){
+  body=x.np&&!L(x)&&!P(x)?'NP':'L: '+(L(x)||'NP')+'\nP: '+(P(x)||'NP')+(x.np&&L(x)&&P(x)?'\nNP':'');
+  if(+x.rank)body+='\n'+(+x.rank)+'. místo';
+ }else body=recs.map(y=>{const a=numOf(y.left),b=numOf(y.right),ok=!y.np&&Number.isFinite(a)&&Number.isFinite(b);
+  return (CATL[catOf(y)]||catOf(y))+' - '+(ok?igT(a>=b?y.left:y.right)+' ('+igT(a>=b?y.right:y.left)+')':'NP')+(+y.rank?' - '+(+y.rank)+'. místo'+(RKE[+y.rank]?' '+RKE[+y.rank]:''):'')}).join('\n');
+ const k=recs.some(medal)?'bedna':recs.some(isPB)?'osobak':recs.every(y=>y.np)?'np':'obecne',pool=T('popisek',k),line=pool.length?pool[cap.k%pool.length]:'',tags=T('popisek','hashtagy');
+ return head+'\n\n'+body+(line?'\n\n'+line:'')+(cap.h&&tags?'\n\n'+tags:'');
+}
+function openCap(id){
+ const r=data.zavody.find(x=>x.id===id);if(!r)return;armed=false;
+ const recs=races().filter(x=>evKey(x)===evKey(r)&&ran(x));
+ cap={id,r,recs:recs.length?recs:[r],n:seasonNo(r),k:Math.floor(Math.random()*60),h:true};
+ dlg('<h2>✍️ Popisek na Instagram</h2><p class="small mut">Web text složil z výsledku ve stylu vašich příspěvků. Před kopírováním ho můžeš upravit.</p>'+
+  '<div class="fun-capopts"><label>Pořadí v sezóně<input id="capn" type="number" min="1" max="199" inputmode="numeric" value="'+cap.n+'"></label><label class="fun-chk"><input type="checkbox" id="caph" checked> Hashtagy</label></div>'+
+  '<label>Text popisku<textarea id="capt" rows="11"></textarea></label><p id="capmsg" class="small" role="status"></p>'+
+  '<div class="row"><button class="pri" data-fun="igcopy">📋 Kopírovat</button><button data-fun="igdice">🎲 Jiná věta</button><button data-fun="igback">← Zpět na závod</button><button data-close>Zavřít</button></div>'+
+  (admin()?'<p class="small"><button class="small" data-fun="edit" data-k="popisek">⚙️ Věty a hashtagy</button></p>':''));
+ $('#capt').value=capText();
+ $('#capn').oninput=e=>{const v=parseInt(e.target.value,10);if(v>=1&&v<=199){cap.n=v;$('#capt').value=capText()}};
+ $('#caph').onchange=e=>{cap.h=e.target.checked;$('#capt').value=capText()};
+}
+function capDice(){if(!cap||!$('#capt'))return;cap.k++;$('#capt').value=capText()}
+async function capCopy(b){const t=$('#capt');if(!t)return;try{await navigator.clipboard.writeText(t.value);b.textContent='✓ Zkopírováno';$('#capmsg').textContent='Teď to vlož do popisku příspěvku na Instagramu.'}catch{t.focus();t.select();$('#capmsg').textContent='Text je označený, zkopíruj ho ručně.'}}
+
+// ---------- 🎆 novoročenka PF ----------
+const pfYear=()=>{const y=+today.slice(0,4),m=+today.slice(5,7);return m>=10?y+1:y};
+let pfImg=null,pfSrc='',pfWish=-1;
+function pfStats(){const y=String(pfYear()-1),rs=yearRaces(y),ev=new Set(rs.map(evKey)).size,bed=rs.filter(medal).length,best=rs.filter(counted).map(time);
+ return ev?'Sezóna '+y+': '+ev+' '+(ev===1?'soutěž':ev<5?'soutěže':'soutěží')+(bed?' · '+bed+'× bedna':'')+(best.length?' · nejrychleji '+fmt(Math.min(...best))+' s':''):''}
+function openPF(){
+ const pool=memePool(),Y=pfYear();
+ dlg('<h2>🎆 PF '+Y+'</h2><div class="row"><button class="pri" data-fun="pfdice">🎲 Hodit kostkou</button><button class="small" data-fun="pftext">🎲 Jiné přání</button><button class="small" data-fun="pfphoto">🎲 Jiná fotka</button></div>'+
+  '<canvas id="pfcv" width="1080" height="1350" style="width:100%;max-width:360px;display:block;margin:12px auto;border-radius:8px;background:#1c1f1a" role="img" aria-label="Náhled novoročenky"></canvas><p id="pfmsg" class="small mut" role="status"></p>'+
+  '<label>Přání<input id="pfw" maxlength="120"></label><label class="fun-chk"><input type="checkbox" id="pfs" checked> Čísla ze sezóny '+(Y-1)+'</label>'+
+  '<details><summary class="small">🖼️ Vybrat fotku sám ('+pool.length+')</summary><div class="fun-pics fun-pscroll">'+pool.map((p,i)=>'<button data-fun="pfpic" data-src="'+esc(p.src)+'" aria-label="Fotka '+(i+1)+'"><img src="'+esc(p.th)+'" alt="" loading="lazy"></button>').join('')+'</div><label>Vlastní fotka z mobilu<input type="file" accept="image/*" id="pffile"></label></details>'+
+  '<div class="row">'+(downloads?'<button class="pri" data-fun="pfdl">⬇️ Stáhnout</button>':'')+'<button data-fun="pfshare">📤 Sdílet</button><button data-close>Zavřít</button></div>'+
+  (admin()?'<p class="small"><button class="small" data-fun="edit" data-k="pf">⚙️ Texty přání</button></p>':''));
+ pfImg=null;pfSrc='';
+ $('#pfw').oninput=drawPF;$('#pfs').onchange=drawPF;
+ $('#pffile').onchange=e=>{const f=e.target.files[0];if(!f)return;const i=new Image();i.onload=()=>{pfImg=i;pfSrc='';drawPF()};i.src=URL.createObjectURL(f)};
+ pfDice('both');
+}
+function pfDice(what){
+ if(!$('#pfcv'))return;
+ if(what!=='text'){const pool=memePool();if(pool.length){let p=pick(pool,Math.random);for(let k=0;k<6&&pool.length>1&&p.src===pfSrc;k++)p=pick(pool,Math.random);pfPic(p.src)}else $('#pfmsg').textContent='Zatím tu nejsou žádné fotky. Nahraj vlastní z mobilu.'}
+ if(what!=='photo'){const L=T('pf','prani');let i=Math.floor(Math.random()*L.length);if(L.length>1&&i===pfWish)i=(i+1)%L.length;pfWish=i;$('#pfw').value=String(L[i]||'').replace(/\{rok\}/gi,pfYear())}
+ drawPF();
+}
+function pfPic(src){pfSrc=src;$('#pfmsg').textContent='Načítám fotku…';const i=new Image();if(!String(src).startsWith('data:'))i.crossOrigin='anonymous';i.onload=()=>{if(pfSrc!==src)return;pfImg=i;$('#pfmsg').textContent='';drawPF()};i.onerror=()=>{$('#pfmsg').textContent='Tuhle fotku se nepodařilo načíst, hoď kostkou znovu.'};i.src=src}
+function drawPF(){
+ const cv=$('#pfcv');if(!cv)return;const g=cv.getContext('2d'),W=1080,H=1350,Y=String(pfYear());
+ g.fillStyle='#1c1f1a';g.fillRect(0,0,W,H);
+ if(pfImg){const k=Math.max(W/pfImg.width,H/pfImg.height);g.drawImage(pfImg,(W-pfImg.width*k)/2,(H-pfImg.height*k)/2,pfImg.width*k,pfImg.height*k)}
+ let gr=g.createLinearGradient(0,0,0,380);gr.addColorStop(0,'rgba(0,0,0,.65)');gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(0,0,W,380);
+ gr=g.createLinearGradient(0,H-660,0,H);gr.addColorStop(0,'rgba(0,0,0,0)');gr.addColorStop(.4,'rgba(0,0,0,.72)');gr.addColorStop(1,'rgba(0,0,0,.92)');g.fillStyle=gr;g.fillRect(0,H-660,W,660);
+ // ohňostroj nahoře
+ const r=rng('pf'+Y);g.save();g.lineCap='round';
+ for(let s=0;s<4;s++){const cx=110+r()*860,cy=70+r()*200,R=45+r()*55;g.strokeStyle=['#ffd21f','#ffffff','#ff8a3d','#ffd21f'][s];g.lineWidth=6;
+  for(let a=0;a<14;a++){const t=a/14*Math.PI*2+r()*.2;g.beginPath();g.moveTo(cx+Math.cos(t)*R*.3,cy+Math.sin(t)*R*.3);g.lineTo(cx+Math.cos(t)*R,cy+Math.sin(t)*R);g.stroke()}}
+ g.restore();
+ g.textAlign='center';g.textBaseline='alphabetic';g.lineJoin='round';
+ g.font='900 230px Impact,"Arial Black",system-ui,sans-serif';g.lineWidth=14;g.strokeStyle='rgba(0,0,0,.55)';g.fillStyle='#ffd21f';
+ g.strokeText('PF '+Y,W/2,985);g.fillText('PF '+Y,W/2,985);
+ const wish=String($('#pfw')?.value||'').replace(/\s+/g,' ').trim(),max=W-120;g.font='700 54px system-ui,sans-serif';g.fillStyle='#fff';
+ const ls=[];let cur='';for(const w of wish.split(' ').filter(Boolean)){const x=cur?cur+' '+w:w;if(!cur||g.measureText(x).width<=max)cur=x;else{ls.push(cur);cur=w}}if(cur)ls.push(cur);
+ ls.slice(0,3).forEach((l,i)=>g.fillText(l,W/2,1068+i*62));
+ g.font='800 42px system-ui,sans-serif';g.fillStyle='#ffd21f';g.fillText('SDH KRÁSNÁ',W/2,1268);
+ if($('#pfs')?.checked){const st=pfStats();if(st){g.font='600 30px system-ui,sans-serif';g.fillStyle='rgba(255,255,255,.85)';g.fillText(st,W/2,1316)}}
+}
+async function pfOut(kind){
+ const cv=$('#pfcv');if(!cv)return;try{const sh=await shareImage(cv,'pf-'+pfYear()+'-sdh-krasna.png',$('#pfmsg'));if(kind==='share'&&sh.canShare)return sh.share();return sh.download()}catch{$('#pfmsg').textContent='Tuhle fotku nejde uložit (je z jiného webu). Nahraj vlastní.'}
+}
+
+// ---------- 🧱 zeď hlášek (tabulky hlasky a hlasky_srdce, schvaluje správce) ----------
+let zed=null,zedHearts={},zedAdm=false,zedLoading=false;
+async function loadZed(){
+ if(zed!==null||!sb)return;zed=[];zedLoading=true;
+ try{const [a,b]=await Promise.all([sb.from('hlasky').select('id,text,kdo,kdy,schvaleno,created_at').order('created_at',{ascending:false}).limit(500),sb.from('hlasky_srdce').select('hlaska').limit(10000)]);
+  if(a.error)throw a.error;zed=a.data||[];zedHearts={};for(const h of (b&&b.data)||[])zedHearts[h.hlaska]=(zedHearts[h.hlaska]||0)+1}catch{zed=[]}
+ zedLoading=false;render();
+}
+function ensureZed(){const a=admin();if(zed===null||a!==zedAdm){zedAdm=a;zed=null;loadZed()}}
+const zedWho=q=>[q.kdo,q.kdy].filter(Boolean).join(', ');
+function zedItem(q){
+ const mine=!!store.get('srdce_'+q.id),n=zedHearts[q.id]||0;
+ return '<figure class="fun-q"><blockquote>„'+esc(q.text)+'“</blockquote>'+(zedWho(q)?'<figcaption>— '+esc(zedWho(q))+'</figcaption>':'')+'<div class="fun-qact">'+
+  (q.schvaleno?'<button class="small fun-heart" data-fun="zheart" data-id="'+esc(q.id)+'" aria-pressed="'+mine+'" aria-label="Srdíčko, zatím '+n+'">'+(mine?'❤️':'🤍')+' '+n+'</button>':'<button class="small pri" data-fun="zok" data-id="'+esc(q.id)+'">✅ Schválit</button>')+
+  (admin()?'<button class="small" data-fun="zdel" data-id="'+esc(q.id)+'">🗑️ Smazat</button>':'')+'</div></figure>';
+}
+function zedSection(){
+ ensureZed();
+ const all=zed||[],ok=all.filter(q=>q.schvaleno).sort((a,b)=>(zedHearts[b.id]||0)-(zedHearts[a.id]||0)||String(b.created_at).localeCompare(String(a.created_at))),wait=all.filter(q=>!q.schvaleno);
+ return section('🧱 '+esc(T('zed','nadpis'))+editBtn('zed'),'<p class="small mut">'+esc(T('zed','popis'))+'</p><div class="row"><button class="pri" data-fun="zadd">'+esc(T('zed','tlacitko'))+'</button></div>'+
+  (admin()&&wait.length?'<h3>Čeká na schválení ('+wait.length+')</h3><div class="fun-wall">'+wait.map(zedItem).join('')+'</div><h3>Na zdi</h3>':'')+
+  (zedLoading?'<p class="small mut">Načítám hlášky…</p>':ok.length?'<div class="fun-wall">'+ok.map(zedItem).join('')+'</div>':'<p class="small mut">Zatím tu nic není. Přidej první hlášku!</p>'));
+}
+function zedDay(){
+ ensureZed();const ok=(zed||[]).filter(q=>q.schvaleno).sort((a,b)=>String(a.id).localeCompare(String(b.id)));if(!ok.length)return '';
+ const q=ok[Math.floor(rng('zed'+today)()*ok.length)];
+ return '<section class="card fun-qday"><h2>🧱 Hláška dne</h2><blockquote>„'+esc(q.text)+'“</blockquote>'+(zedWho(q)?'<p class="small mut">— '+esc(zedWho(q))+'</p>':'')+(see('tab_zabava')?'<a href="#zabava">Celá zeď hlášek →</a>':'')+'</section>';
+}
+function openZedAdd(){
+ const names=crew().map(m=>m.name).filter(Boolean),adm=admin();armed=false;
+ dlg('<h2>🧱 '+esc(T('zed','tlacitko'))+'</h2><form id="zf"><label>Hláška<textarea name="t" rows="3" maxlength="300" required></textarea></label>'+
+  '<label>Kdo to řekl<input name="k" maxlength="40" list="zkdo" placeholder="nepovinné"><datalist id="zkdo">'+names.map(n=>'<option value="'+esc(n)+'">').join('')+'</datalist></label>'+
+  '<label>Kdy a kde<input name="w" maxlength="60" placeholder="např. Košatka 2026"></label>'+
+  '<p class="small mut">'+(adm?'Jako správce ji přidáš rovnou na zeď.':'Hláška se na zdi objeví, až ji schválí správce.')+'</p>'+
+  '<div class="row"><button class="pri">'+(adm?'Přidat na zeď':'Poslat ke schválení')+'</button><button type="button" data-close>Zavřít</button></div><p id="zmsg" role="status" class="small"></p></form>');
+ $('#zf').onsubmit=async e=>{e.preventDefault();const f=e.target,b=f.querySelector('.pri'),cl=v=>String(v||'').replace(/\s+/g,' ').trim(),t=cl(f.t.value);
+  if(t.length<3){$('#zmsg').textContent='Hláška je moc krátká.';return}
+  if(!sb){$('#zmsg').textContent='Ukládání teď nejde, zkus to později.';return}
+  b.disabled=true;$('#zmsg').textContent='Ukládám…';
+  try{const {error}=await sb.from('hlasky').insert({text:t.slice(0,300),kdo:cl(f.k.value).slice(0,40),kdy:cl(f.w.value).slice(0,60),schvaleno:adm});if(error)throw error;
+   f.reset();b.disabled=false;$('#zmsg').textContent=adm?'Hotovo, hláška je na zdi.':'Díky! Hláška čeká na schválení.';zed=null;render()}
+  catch{b.disabled=false;$('#zmsg').textContent='Uložení se nepovedlo. Zkus to znovu.'}};
+}
+async function zedHeart(id,b){
+ if(store.get('srdce_'+id)||!sb)return;store.set('srdce_'+id,'1');zedHearts[id]=(zedHearts[id]||0)+1;
+ b.textContent='❤️ '+zedHearts[id];b.setAttribute('aria-pressed','true');play('ding');
+ try{const {error}=await sb.from('hlasky_srdce').insert({hlaska:id});if(error)throw error}
+ catch{zedHearts[id]=Math.max(0,zedHearts[id]-1);store.set('srdce_'+id,'');b.textContent='🤍 '+zedHearts[id];b.setAttribute('aria-pressed','false')}
+}
+async function zedApprove(id,b){if(!admin())return;b.disabled=true;try{const {error}=await sb.from('hlasky').update({schvaleno:true}).eq('id',id);if(error)throw error;zed=null;render()}catch{b.disabled=false;b.textContent='Nepovedlo se'}}
+async function zedDelete(id,b){
+ if(!admin())return;if(armed!=='zdel'+id){armed='zdel'+id;b.textContent='🗑️ Opravdu smazat?';return}
+ armed=false;b.disabled=true;try{const {error}=await sb.from('hlasky').delete().eq('id',id);if(error)throw error;zed=null;render()}catch{b.disabled=false;b.textContent='Nepovedlo se'}
+}
+
 // ---------- ✏️ úpravy textů (správce může změnit všechno v Zábavě, uloženo v nastaveni/zabava) ----------
 const HRA_V=['Reakce jako strojník po třech kafích. Bereme tě do týmu! 🔥','Na startu bys neudělal ostudu. 💪','Dobrý fanoušek, ale strojník zatím ne. 😄','Než zareaguješ, je útok dávno hotový. 🐌'];
 const MEM_V=['Paměť jako kronikář sboru! 📚','Slušné, ale kronika by se zlobila. 😄','Asi jsi u toho nebyl, co? 🙈'];
@@ -856,6 +1005,14 @@ const DEF={
   zavery:['Od kádě se loučí váš komentátor. Sportu zdar!','To je pro dnešek vše, předávám slovo párkům.','Konec přenosu, jdeme sušit hadice.','Přepínám zpět do studia. A do hospody.']},
  vestirna:{nadpis:'Zeptej se Smrčka',popis:'Polož otázku a Smrček odpoví. Vždycky pravdivě. Skoro.',tlacitko:'Zeptat se',odpovedi:ODPOVEDI},
  prezdivka:{nadpis:'Hasičská přezdívka',popis:'Napiš jméno a zjisti, jak ti budou říkat na závodech.',tlacitko:'Vymyslet',prvni:PREZ1,druha:PREZ2},
+ popisek:{hashtagy:'#sdhkrasna #pozarnisport #pozarniutok #hasici',
+  bedna:['Bedna je bedna! 💪','Na bedně je nejlepší výhled. 🏆','Kdo nefandil, ať lituje. 🥳','Takhle se to dělá! 🔥','Medaile do sbírky, párek do žaludku. 🌭'],
+  osobak:['Osobák! Tohle se slaví. 🔥','Nový osobák, staré nohy. 💪','Rychleji to ještě nešlo. Zatím. 🚀','Časomíra se divila. ⏱️'],
+  np:['Když se nedaří, tak se nedaří… 🫠','Příště to bude lepší. 💪','I smrk někdy shodí šišku. 🌲','Aspoň ty záběry jsou pěkné. 📸','Hlavu vzhůru, jede se dál. 🚒'],
+  obecne:['Jedeme dál! 🚒','Díky všem, co fandili! 💛','Příště zase o kus rychleji. ⏱️','Útok hotový, jde se na párek. 🌭','Sportu zdar a hasičům zvlášť! 💦']},
+ pf:{nadpis:'Novoročenka PF',popis:'Týmová novoročenka s fotkou a přáním. Stáhni ji a pošli dál.',tlacitko:'Vytvořit PF',
+  prani:['Ať v roce {rok} padají terče i osobáky!','Hodně vody v kádi a žádné NP!','Ať spojky drží a mašina naskočí na první zatažení.','Do roku {rok} pevné spoje a rychlé nohy!','Ať je v roce {rok} víc beden než výmluv.','Šťastný nový rok a sezónu bez NP!','Ať vám voda teče a štěstí přeje.','Víc vody, míň šišek. Šťastný rok {rok}!']},
+ zed:{nadpis:'Zeď hlášek',popis:'Slavné věty ze závodů, tréninků a výletů. Dej srdíčko té nejlepší, nebo přidej vlastní.',tlacitko:'➕ Přidat hlášku'},
  vyzva:{text:'Myslím, že Krásná na {zavod} dá pod 16! 🚒 Tipni si taky, jestli to trefíš líp než já:'}
 };
 const H3=['nadpis','Nadpis','text'],HD=['popis','Popis','text'],HB=['tlacitko','Text tlačítka','text'];
@@ -883,6 +1040,9 @@ const ED={
  komentator:['📻 Komentátor',[H3,HD,HB,['uvody','Úvodní věty','lines','Za {misto} dosadí web místo závodu, za {datum} datum.'],['zavery','Závěrečné věty','lines']]],
  vestirna:['🎱 Zeptej se Smrčka',[H3,HD,HB,['odpovedi','Odpovědi','lines','Každá odpověď na nový řádek.']]],
  prezdivka:['🏷️ Hasičská přezdívka',[H3,HD,HB,['prvni','První část přezdívky','lines','Třeba Kapitán, Turbo, Baron…'],['druha','Druhá část přezdívky','lines','Třeba Savice, Béčko, Ventil…']]],
+ popisek:['✍️ Popisek na Instagram',[['hashtagy','Hashtagy na konec','text','V okně popisku jdou vypnout zaškrtávátkem.'],['bedna','Věty po bedně (1.–3. místo)','lines','Každá věta na nový řádek.'],['osobak','Věty po osobáku','lines'],['np','Věty po NP','lines'],['obecne','Ostatní věty','lines']]],
+ pf:['🎆 Generátor PF',[H3,HD,HB,['prani','Přání','lines','Každé přání na nový řádek. Za {rok} dosadí web nový rok.']]],
+ zed:['🧱 Zeď hlášek',[H3,HD,HB]],
  vyzva:['📣 Vyzvi kamaráda (Tipovačka)',[['text','Text výzvy','area','Za {zavod} dosadí web název závodu.']]]
 };
 const cfgDoc=()=>{const d={...data.nastaveni.find(x=>x.id==='zabava')};delete d.id;return d};
@@ -946,6 +1106,7 @@ function page(){
  if(on('komentator'))h+=card('komentator','📻','kom');
  if(on('vestirna'))h+=card('vestirna','🎱','vest');
  if(on('prezdivka'))h+=card('prezdivka','🏷️','prez');
+ if(on('pf'))h+=card('pf','🎆','pf');
  if(on('zvuky'))h+='<section class="card fun-card"><h2>🔊 '+esc(T('zvuky','nadpis'))+editBtn('zvuky')+'</h2><div class="fun-snd"><button data-fun="snd" data-s="shot">🔫 Výstřel</button><button data-fun="snd" data-s="siren">🚨 Siréna</button><button data-fun="snd" data-s="engine">⚙️ Mašina</button><button data-fun="snd" data-s="water">💦 Voda</button><button data-fun="snd" data-s="jedem">📣 '+esc(T('zvuky','jedem'))+'</button>'+(on('znelka')?'<button data-fun="snd" data-s="znelka">🎵 Znělka</button>':'')+'</div></section>';
  if(on('stribni')||on('trailer'))h+='<section class="card fun-card"><h2>🎬 '+esc(T('show','nadpis'))+editBtn('show')+'</h2>'+(on('stribni')?'<p class="small">Stříkni! udělá pokaždé něco jiného: buď paprsek vody na terč, nebo čákanec přímo na displej.</p>':'')+'<div class="row">'+(on('stribni')?'<button class="pri" data-fun="squirt">💦 Stříkni!</button>':'')+(on('trailer')?'<button data-fun="trailer">▶️ Trailer na sezónu</button>':'')+'</div></section>';
  h+='</div>';
@@ -955,7 +1116,8 @@ function page(){
  if(on('oscary'))h+=oscars();
  if(on('horoskop'))h+=horoscope();
  if(on('slovnik'))h+=section('📖 '+esc(T('slovnik','nadpis'))+editBtn('slovnik'),'<dl class="fun-dict">'+T('slovnik','pojmy').map(([t,d])=>'<dt>'+esc(t)+'</dt><dd>'+esc(d)+'</dd>').join('')+'</dl>');
- if(admin())h+=section('✏️ Texty mimo tuhle stránku','<p class="small mut">Tohle vidíš jen ty jako správce. Texty na stránce upravíš tužkou ✏️ u každého nadpisu.</p><div class="row"><button data-fun="edit" data-k="maskot">🌲 Hlášky a přání Smrčka</button><button data-fun="edit" data-k="hanba">🎲 Výmluvy u NP</button><button data-fun="edit" data-k="vyzva">📣 Text výzvy v Tipovačce</button></div>');
+ if(on('zed'))h+=zedSection();
+ if(admin())h+=section('✏️ Texty mimo tuhle stránku','<p class="small mut">Tohle vidíš jen ty jako správce. Texty na stránce upravíš tužkou ✏️ u každého nadpisu.</p><div class="row"><button data-fun="edit" data-k="maskot">🌲 Hlášky a přání Smrčka</button><button data-fun="edit" data-k="hanba">🎲 Výmluvy u NP</button><button data-fun="edit" data-k="vyzva">📣 Text výzvy v Tipovačce</button><button data-fun="edit" data-k="popisek">✍️ Věty do popisků na IG</button></div>');
  return h;
 }
 
@@ -969,7 +1131,7 @@ document.addEventListener('click',e=>{
   mdice:()=>memeDice('both'),mtext:()=>memeDice('text'),mphoto:()=>memeDice('photo'),mdel:()=>memDelete(d.id,b),edit:()=>openEdit(d.k),ereset:()=>resetCfg(d.k,b),
   mdl:()=>memeOut('dl'),mshare:()=>memeOut('share'),vote:()=>vote(d.k,d.v,b),oscsave:()=>oscSave(d.open),snd:()=>{const o=soundOn();store.set('zvuk','1');SND[d.s]();if(!o)store.set('zvuk','0')},
   squirt:()=>squirt(),trailer,bingo:()=>openBingo(false),bcell:()=>bingoCell(+d.i),bnew:()=>openBingo(true),duel:openDuel,dpick:()=>duelPick(d.s),dnext:duelRound,
-  terc:openTerc,savice:openSavice,sstart:saviceStart,scell:()=>saviceTap(+d.i,b),kom:openKom,komgo:()=>komGo(),komread:komRead,komrace:()=>komGo(d.id),vest:openVest,prez:openPrez,prezalt:()=>{if(prez){prez.k++;prezShow()}},prezcopy:()=>prezCopy(b),sound:()=>{store.set('zvuk',soundOn()?'0':'1');render()}}[f]||(()=>{}))();
+  terc:openTerc,savice:openSavice,sstart:saviceStart,scell:()=>saviceTap(+d.i,b),kom:openKom,komgo:()=>komGo(),komread:komRead,komrace:()=>komGo(d.id),vest:openVest,prez:openPrez,prezalt:()=>{if(prez){prez.k++;prezShow()}},prezcopy:()=>prezCopy(b),igcap:()=>openCap(d.id),igdice:capDice,igcopy:()=>capCopy(b),igback:()=>{if(cap)openDetail(cap.id)},pf:openPF,pfdice:()=>pfDice('both'),pfphoto:()=>pfDice('photo'),pftext:()=>pfDice('text'),pfpic:()=>pfPic(d.src),pfdl:()=>pfOut('dl'),pfshare:()=>pfOut('share'),zadd:openZedAdd,zheart:()=>zedHeart(d.id,b),zok:()=>zedApprove(d.id,b),zdel:()=>zedDelete(d.id,b),sound:()=>{store.set('zvuk',soundOn()?'0':'1');render()}}[f]||(()=>{}))();
 });
 window.Fun={page,dash,nextExtra,excuseBlock,onDetail,memberExtra,tipShare,on,squirt};
 })();
