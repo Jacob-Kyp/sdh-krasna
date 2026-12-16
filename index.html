@@ -217,7 +217,7 @@ details.more{border-top:1px solid var(--line);padding-top:4px}details.more>summa
 <div id="shade" hidden></div>
 <nav id="menu" aria-label="Menu">
 <div class="brand">SDH Krásná</div>
-<a href="#dashboard">📊 Dashboard</a><a href="#aktuality">📰 Aktuality</a><a href="#tipovacka">🎯 Tipovačka</a><a href="#zabava">🎉 Zábava</a><a href="#kalendar">📅 Kalendář</a><a href="#statistiky">📈 Detailní statistiky</a><a href="#tym">👥 Náš Tým</a><a href="#mapa">🗺️ Mapa závodů</a><a href="#galerie">🖼️ Galerie</a><a href="#onas">🚒 O nás</a><a href="#partneri">🤝 Partneři</a>
+<a href="#dashboard">📊 Dashboard</a><a href="#aktuality">📰 Aktuality</a><a href="#tipovacka">🎯 Tipovačka</a><a href="#zabava">🎉 Zábava</a><a href="#kalendar">📅 Kalendář</a><a href="#statistiky">📈 Detailní statistiky</a><a href="#trener">🤖 AI Trenér</a><a href="#tym">👥 Náš Tým</a><a href="#mapa">🗺️ Mapa závodů</a><a href="#galerie">🖼️ Galerie</a><a href="#onas">🚒 O nás</a><a href="#partneri">🤝 Partneři</a>
 <a class="insta" href="https://www.instagram.com/sdh_krasna" target="_blank" rel="noopener">📷 Náš Instagram</a>
 </nav>
 <div class="wrap">
@@ -273,7 +273,7 @@ const gap=r=>winT(r)!=null&&time(r)!=null?Math.round((time(r)-winT(r))*1000)/100
 const skipAbs=m=>m.skipAbsence==='ano'||(!m.skipAbsence&&m.role==='Náhradník');
 const going=r=>Array.isArray(r.going)?r.going:[];
 const page=()=>{const p=pageRaw();return p==='dashboard'||see('tab_'+p)?p:'dashboard'};
-const pageRaw=()=>{const h=location.hash.slice(1);if(h.startsWith('clen-'))return 'tym';if(h.startsWith('aktualita-'))return 'aktuality';return ['kalendar','statistiky','tym','galerie','onas','mapa','aktuality','tipovacka','partneri','zprava','zabava'].includes(h)?h:'dashboard'};
+const pageRaw=()=>{const h=location.hash.slice(1);if(h.startsWith('clen-'))return 'tym';if(h.startsWith('aktualita-'))return 'aktuality';return ['kalendar','statistiky','tym','galerie','onas','mapa','aktuality','tipovacka','partneri','zprava','zabava','trener'].includes(h)?h:'dashboard'};
 const tile=(i,l,v,extra='')=>'<div class="tile"><i>'+i+'</i><span>'+l+'</span><b>'+v+'</b>'+extra+'</div>';
 const opt=(vals,sel)=>vals.map(([v,t])=>'<option value="'+esc(v)+'"'+(v===sel?' selected':'')+'>'+esc(t)+'</option>').join('');
 const tbl=(head,rows)=>rows.length?'<div class="scroll"><table><tr>'+head.map(h=>'<th>'+h+'</th>').join('')+'</tr>'+rows.map(r=>'<tr>'+r.map(c=>'<td>'+c+'</td>').join('')+'</tr>').join('')+'</table></div>':'<p class="mut">Zatím nezapsáno.</p>';
@@ -556,7 +556,7 @@ function wrSong(){
 const STATS_SECS=['Tréninky','Docházka na tréninky','Porovnání sezón','Průběh sezóny','Podíl útoků','Vývoj časů chronologicky','Ztráta na vítěze','Rekordy tratí','🏛️ Síň slávy','Přehled po ligách','Týmové mezičasy','Analýza povrchů','Denní vs. noční','Srovnání variant','Detailní analýza proudů','Karty závodníků a porovnání','Největší absentéři','Kniha hříchů podle jmen','Nejčastější zdržení podle postů'];
 const secKey=t=>'st_'+String(t).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_+|_+$/g,'');
 const VIS=[
- ['Záložky v menu',[['tab_aktuality','📰 Aktuality'],['tab_tipovacka','🎯 Tipovačka'],['tab_kalendar','📅 Kalendář'],['tab_statistiky','📈 Detailní statistiky'],['tab_tym','👥 Náš Tým'],['tab_mapa','🗺️ Mapa závodů'],['tab_galerie','🖼️ Galerie'],['tab_onas','🚒 O nás'],['tab_partneri','🤝 Partneři'],['insta','📷 Odkaz na Instagram']]],
+ ['Záložky v menu',[['tab_aktuality','📰 Aktuality'],['tab_tipovacka','🎯 Tipovačka'],['tab_kalendar','📅 Kalendář'],['tab_statistiky','📈 Detailní statistiky'],['tab_trener','🤖 AI Trenér'],['tab_tym','👥 Náš Tým'],['tab_mapa','🗺️ Mapa závodů'],['tab_galerie','🖼️ Galerie'],['tab_onas','🚒 O nás'],['tab_partneri','🤝 Partneři'],['insta','📷 Odkaz na Instagram']]],
  ['V záložce Detailní statistiky',STATS_SECS.map(t=>[secKey(t),t])],
  ['V záložce Náš Tým',[['tm_zalozni','Záložní sestava'],['tm_fotky','Fotky členů'],['tm_vek','Věk na kartách'],['tm_osobni','Stav, oblíbené pití a superschopnost'],['tm_bio','Popis a Instagram člena'],['tm_tabulka','Statistiky na kartách (starty, bedny, docházka…)'],['tm_odznaky','Odznaky na kartách'],['tm_postup','Postup k dalšímu odznaku'],['tm_sberatele','Žebříček sběratelů odznaků'],['tm_prehled','Přehled všech odznaků']]],
  ['V záložce Kalendář',[['kal_treninky','Tréninky v kalendáři'],['kal_odber','Tlačítka Odebírat v mobilu a Stáhnout'],['kal_legenda','Legenda barev']]],
@@ -568,7 +568,9 @@ const VIS=[
  ['Na Dashboardu',[['countdown','⏳ Další závod, počasí a kde nás uvidíte'],['lastres','🏁 Poslední výsledek'],['birthdays','🎂 Narozeniny'],['goal','🎯 Cíl sezóny'],['news','📰 Nejnovější aktualita'],['report','📄 Výroční zpráva'],['newbadges','🎉 Nové odznaky'],['wrapped','🎁 Sezóna Wrapped'],['summary','📸 Shrnutí sezóny'],['stats','🏆 Osobák a statistiky'],['list','📋 Seznam závodů'],['costs','💰 Náklady sezóny'],['partners','💛 Podporují nás']]],
  ['Ostatní',[['live','🔴 Pruh „Právě závodíme“ nahoře'],['autonews','🤖 Výsledky závodů jako zprávy v Aktualitách']]]];
 const vis=()=>({...data.nastaveni.find(x=>x.id==='zobrazeni')});
-const isOn=k=>vis()[k]!==false;
+// Některé záložky jsou pro návštěvníky ve výchozím stavu vypnuté, dokud je správce nezapne.
+const VIS_OFF=['tab_trener'];
+const isOn=k=>{const v=vis()[k];return v===undefined?!VIS_OFF.includes(k):v!==false};
 let visOpen=false,asVisitor=false;const visGrp=new Set();
 const see=k=>isOn(k)||(canWrite&&!asVisitor);
 document.addEventListener('toggle',e=>{if(e.target.matches?.('[data-visbox]'))visOpen=e.target.open;if(e.target.matches?.('[data-visgrp]')){const g=e.target.dataset.visgrp;if(!visGrp.size)visGrp.add(VIS[0][0]);e.target.open?visGrp.add(g):visGrp.delete(g)}},true);
@@ -581,10 +583,10 @@ function wrButtons(){
  return b.length?'<div class="row">'+b.join('')+'</div>':'';
 }
 function visCard(){
- if(!canWrite)return '';const v=vis(),c=(k,t)=>'<label class="npl"><input type="checkbox" data-vis="'+k+'"'+(v[k]!==false?' checked':'')+'> '+t+'</label>';
+ if(!canWrite)return '';const v=vis(),c=(k,t)=>'<label class="npl"><input type="checkbox" data-vis="'+k+'"'+(isOn(k)?' checked':'')+'> '+t+'</label>';
  return '<details class="card" data-visbox'+(visOpen?' open':'')+'><summary><b>👁️ Co uvidí návštěvníci</b> <span class="mut small">(jen pro správce)</span></summary><div style="margin-top:10px">'+
  '<p class="mut small">Co odškrtneš, návštěvníci neuvidí. Ukládá se to hned. Ty jako správce vidíš všechno dál, skryté záložky v menu mají 🙈.</p>'+
- VIS.map(([g,l],i)=>{const off=l.filter(([k])=>v[k]===false).length;return '<details class="visgrp" data-visgrp="'+esc(g)+'"'+(visGrp.has(g)||(!visGrp.size&&i===0)?' open':'')+'><summary><b>'+g+'</b> <span class="mut small">'+(off?off+' skryto':'vše vidí')+'</span></summary><div class="visgrid">'+l.map(([k,t])=>c(k,t)).join('')+'</div></details>'}).join('')+
+ VIS.map(([g,l],i)=>{const off=l.filter(([k])=>!isOn(k)).length;return '<details class="visgrp" data-visgrp="'+esc(g)+'"'+(visGrp.has(g)||(!visGrp.size&&i===0)?' open':'')+'><summary><b>'+g+'</b> <span class="mut small">'+(off?off+' skryto':'vše vidí')+'</span></summary><div class="visgrid">'+l.map(([k,t])=>c(k,t)).join('')+'</div></details>'}).join('')+
  '<h3 style="margin:14px 0 6px">Náhled</h3><label class="npl"><input type="checkbox" data-asvis'+(asVisitor?' checked':'')+'> 👀 Zobrazit web tak, jak ho vidí návštěvník</label>'+
  '<p id="vismsg" class="small" role="status"></p></div></details>';
 }
@@ -1254,10 +1256,19 @@ document.addEventListener('click',e=>{if(e.target.closest('[data-about]'))openAb
 function render(){
  const pg=page(),focus=document.activeElement?.id,pos=document.activeElement?.selectionStart;
  document.querySelectorAll('#menu a[href^="#"]').forEach(a=>a.hash==='#'+pg?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
- $('#view').innerHTML=({dashboard,kalendar:calendar,statistiky:stats,tym:team,galerie:gallery,onas:about,mapa,aktuality:news,tipovacka,partneri,zprava:report,zabava:()=>(typeof Fun!=='undefined'?Fun.page():'<p>Zábava se nenačetla, obnov stránku.</p>')})[pg]();
+ $('#view').innerHTML=({dashboard,kalendar:calendar,statistiky:stats,tym:team,galerie:gallery,onas:about,mapa,aktuality:news,tipovacka,partneri,zprava:report,zabava:()=>(typeof Fun!=='undefined'?Fun.page():'<p>Zábava se nenačetla, obnov stránku.</p>'),trener})[pg]();
  $('#live').innerHTML=see('live')?liveBar():'';applyMenu();
  $('#lock').textContent=canWrite?'🔓 Odhlásit':session?'⚠️ Bez práv · Odhlásit':'🔒 Přihlásit';
  if(focus==='q'){$('#q').focus();try{$('#q').setSelectionRange(pos,pos)}catch{}}
+}
+// ---------- 🤖 AI Trenér (samostatná stránka v Claudovi, běží přes předplatné toho, kdo ji otevře) ----------
+const TRENER_URL='https://claude.ai/artifact/GvkNdHUuRpLfg4g5gzsA7C';
+function trener(){
+ const done=data.zavody.filter(r=>['kos','voda','rozd','vystrik'].some(k=>String(r[k]??'').trim())).length;
+ return '<h1>🤖 AI Trenér</h1><p class="mut">Nahraj video útoku a AI změří časy úseků, ukáže je na časové ose a napíše, co zlepšit.</p>'+
+  '<div class="row" style="margin:12px 0 18px"><a class="btn pri" href="'+TRENER_URL+'" target="_blank" rel="noopener">Otevřít AI Trenéra</a>'+(see('tab_statistiky')?'<a class="btn" href="#statistiky">Mezičasy ve statistikách</a>':'')+'</div>'+
+  section('Jak to funguje','<ol class="trsteps"><li>Otevři AI Trenéra, spustí se v Claudovi.</li><li>Nahraj video útoku z mobilu. Video zůstane u tebe, AI dostane jen vybrané snímky s časem.</li><li>Klepni na <b>Najít časy pomocí AI</b>. Najde start, koš v kádi, vodu ve stroji, vodu na rozdělovači, výstřik a sestřik terčů.</li><li>Časy zkontroluj v přehrávači po snímcích a případně posuň.</li><li><b>Zhodnotit útok</b> napíše, kdo na koho čekal, co se povedlo a co trénovat.</li><li><b>Uložit časy k závodu</b> je zapíše sem na web.</li></ol>')+
+  section('Co je dobré vědět','<ul><li>Nejlíp funguje video ze strany nebo zezadu, kde je vidět základna i rozdělovač. Kamery na lidech jdou taky, každá ukáže jen svůj úsek.</li><li>AI se může splést, hlavně v noci, u kamery z dálky nebo u sestříhaného videa. Proto se časy vždycky kontrolují v přehrávači.</li><li>Rozbor běží přes předplatné Claude toho, kdo AI Trenéra otevře. Otevřít ho může jen ten, s kým ho správce v Claudovi sdílí.</li>'+(done?'<li>Mezičasy jsou zatím zapsané u '+done+' '+(done===1?'závodu':'závodů')+'.</li>':'')+'</ul>');
 }
 function openDetail(id){
  const r=data.zavody.find(x=>x.id===id);if(!r)return;armed=false;if(!ran(r))loadWx(r);
