@@ -1,0 +1,38 @@
+/* Záložka AI Trenér – ruční měření mezičasů z videa */
+.trn{margin-top:18px}
+.trn-stage{position:relative;background:#000;border-radius:10px;overflow:hidden;aspect-ratio:16/10;display:grid;place-items:center;margin-top:10px}
+.trn-stage video{width:100%;height:100%;object-fit:contain;display:block}
+.trn-drop{width:100%;height:100%;min-height:160px;border:2px dashed var(--line);border-radius:10px;background:var(--card2);color:var(--fg);font-size:1.1rem}
+.trn-clock{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline;margin:10px 0 4px;font-variant-numeric:tabular-nums}
+.trn-clock b{font-size:1.9rem;color:var(--accent);line-height:1}
+.trn-rel{color:var(--mut)}
+.trn-name{overflow-wrap:anywhere}
+.trn-seek{width:100%;accent-color:var(--accent);height:32px}
+.trn-wave{display:block;width:100%;height:72px;margin-top:6px;border-radius:8px;background:var(--card2);cursor:pointer;touch-action:none}
+.trn-ons{margin-top:6px;color:var(--mut);display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.trn-chip{min-height:36px;padding:0 10px;font-size:.9rem}
+.trn-chip.top{border-color:var(--accent);color:var(--accent)}
+.trn-ctrl{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.trn-ctrl button{flex:1 1 auto;min-width:56px;min-height:44px}
+.trn-opts{align-items:center}
+.trn-inl{display:flex;align-items:center;gap:6px;margin:0}
+.trn-inl select{width:auto}
+.trn-set select{flex:1 1 180px;width:auto;min-height:44px}
+.trn-marks{display:grid;gap:6px;margin-top:10px}
+.trn-mk{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;align-items:center;padding:8px 10px;border-radius:10px;background:var(--card2);border:1px solid transparent}
+.trn-mk.cur{border-color:var(--accent)}
+.trn-mk small{display:block;color:var(--mut);font-size:.8rem;line-height:1.3}
+.trn-tv{font-size:1.4rem;font-weight:700;font-variant-numeric:tabular-nums;text-align:right}
+.trn-tv.none{color:var(--mut)}
+.trn-bt{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap}
+.trn-bt button{flex:1 1 auto;min-height:38px;padding:0 10px;font-size:.9rem}
+.trn-bt button:first-child{flex:2 1 auto}
+.trn-splits{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+@media(max-width:560px){.trn-splits{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.trn-splits div{background:var(--card2);border-radius:10px;padding:8px 10px;min-width:0}
+.trn-splits span{display:block;font-size:.8rem;color:var(--mut);line-height:1.25}
+.trn-splits b{display:block;font-size:1.6rem;color:var(--accent);font-variant-numeric:tabular-nums;line-height:1.15}
+.trn-splits b.none{color:var(--line)}
+.trn-splits i{display:block;font-style:normal;font-size:.75rem;color:var(--mut)}
+.trn-save{margin-top:12px}
+.trn-msg{min-height:1.2em}

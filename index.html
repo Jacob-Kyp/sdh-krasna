@@ -6,6 +6,7 @@
 <meta name="theme-color" content="#121311">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="css/zabava.css">
+<link rel="stylesheet" href="css/trener.css">
 <link rel="icon" href="obrazky/ikony/icon-192.png">
 <link rel="apple-touch-icon" href="obrazky/ikony/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-title" content="SDH Krásná">
@@ -1265,10 +1266,10 @@ function render(){
 const TRENER_URL='https://claude.ai/artifact/GvkNdHUuRpLfg4g5gzsA7C';
 function trener(){
  const done=data.zavody.filter(r=>['kos','voda','rozd','vystrik'].some(k=>String(r[k]??'').trim())).length;
- return '<h1>🤖 AI Trenér</h1><p class="mut">Nahraj video útoku a AI změří časy úseků, ukáže je na časové ose a napíše, co zlepšit.</p>'+
-  '<div class="row" style="margin:12px 0 18px"><a class="btn pri" href="'+TRENER_URL+'" target="_blank" rel="noopener">Otevřít AI Trenéra</a>'+(see('tab_statistiky')?'<a class="btn" href="#statistiky">Mezičasy ve statistikách</a>':'')+'</div>'+
-  section('Jak to funguje','<ol class="trsteps"><li>Otevři AI Trenéra, spustí se v Claudovi.</li><li>Nahraj video útoku z mobilu. Video zůstane u tebe, AI dostane jen vybrané snímky s časem.</li><li>Klepni na <b>Najít časy pomocí AI</b>. Najde start, koš v kádi, vodu ve stroji, vodu na rozdělovači, výstřik a sestřik terčů.</li><li>Časy zkontroluj v přehrávači po snímcích a případně posuň.</li><li><b>Zhodnotit útok</b> napíše, kdo na koho čekal, co se povedlo a co trénovat.</li><li><b>Uložit časy k závodu</b> je zapíše sem na web.</li></ol>')+
-  section('Co je dobré vědět','<ul><li>Nejlíp funguje video ze strany nebo zezadu, kde je vidět základna i rozdělovač. Kamery na lidech jdou taky, každá ukáže jen svůj úsek.</li><li>AI se může splést, hlavně v noci, u kamery z dálky nebo u sestříhaného videa. Proto se časy vždycky kontrolují v přehrávači.</li><li>Rozbor běží přes předplatné Claude toho, kdo AI Trenéra otevře. Otevřít ho může jen ten, s kým ho správce v Claudovi sdílí.</li>'+(done?'<li>Mezičasy jsou zatím zapsané u '+done+' '+(done===1?'závodu':'závodů')+'.</li>':'')+'</ul>');
+ queueMicrotask(()=>{if(window.Trener)Trener.mount()});
+ return '<h1>🤖 AI Trenér</h1><p class="mut">Změř mezičasy útoku z videa. Ručně přímo tady, nebo nech AI, ať je najde a útok zhodnotí.</p>'+
+  section('🤖 Rozbor s AI','<p>AI Trenér běží v Claudovi přes předplatné toho, kdo ho otevře. Najde start, koš v kádi, vodu ve stroji, vodu na rozdělovači, výstřik a sestřik terčů, napíše, kdo na koho čekal a co trénovat, a časy uloží sem na web.</p><div class="row"><a class="btn pri" href="'+TRENER_URL+'" target="_blank" rel="noopener">Otevřít AI Trenéra</a>'+(see('tab_statistiky')?'<a class="btn" href="#statistiky">Mezičasy ve statistikách</a>':'')+'</div><p class="small mut">AI se může splést, hlavně v noci nebo u kamery z dálky, proto časy vždycky zkontroluj. Otevřít ho může jen ten, s kým ho správce v Claudovi sdílí.'+(done?' Mezičasy jsou zatím zapsané u '+done+' '+(done===1?'závodu':'závodů')+'.':'')+'</p>')+
+  '<div id="trn-slot"></div>';
 }
 function openDetail(id){
  const r=data.zavody.find(x=>x.id===id);if(!r)return;armed=false;if(!ran(r))loadWx(r);
@@ -1463,6 +1464,7 @@ document.addEventListener('click',e=>{if(e.target.closest('[data-login]'))openLo
 })();
 </script>
 <script src="js/zabava.js"></script>
+<script src="js/trener.js"></script>
 
 </body>
 </html>

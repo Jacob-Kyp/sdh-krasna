@@ -838,6 +838,19 @@ const numOf=v=>parseFloat(String(v==null?'':v).replace(',','.'));
 // pořadí soutěže v sezóně: víc kategorií na stejné soutěži je jedna soutěž, tréninky se nepočítají
 function seasonNo(r){const y=r.date.slice(0,4),ks=[];for(const x of races()){if(!x.date.startsWith(y))continue;const k=evKey(x);if(!ks.includes(k))ks.push(k)}return Math.max(1,ks.indexOf(evKey(r))+1)}
 let cap=null;
+// smolný pokus: platný útok, ale zapsaná chyba, nebo o víc než 2 s horší než medián sezóny v kategorii (bez netradičních soutěží)
+function isSmula(r){
+ if(r.np||!counted(r))return false;
+ if(Array.isArray(r.error)?r.error.length:String(r.error||'').trim())return true;
+ if(r.league==='Netradiční liga')return false;
+ const c=catOf(r),ts=ranAll().filter(x=>counted(x)&&catOf(x)===c&&x.league!=='Netradiční liga'&&x.date.slice(0,4)===r.date.slice(0,4)).map(time).sort((a,b)=>a-b);
+ return ts.length>=4&&time(r)>ts[Math.floor(ts.length/2)]+2;
+}
+const capKind=recs=>recs.some(medal)?'bedna':recs.some(isPB)?'osobak':recs.every(y=>y.np)?'np':recs.some(isSmula)?'smula':'obecne';
+// náhodný výběr, který se neopakuje: posledních 60 použitých vět si web pamatuje v prohlížeči
+const capRecent=()=>{try{const a=JSON.parse(store.get('caprecent')||'[]');return Array.isArray(a)?a:[]}catch{return[]}};
+function capPick(pool,cur){const rec=capRecent(),fresh=pool.filter(l=>l!==cur&&!rec.includes(l)),from=fresh.length?fresh:pool.filter(l=>l!==cur);return from.length?from[Math.floor(Math.random()*from.length)]:(pool[0]||'')}
+function capUse(...ls){const rec=capRecent().filter(x=>!ls.includes(x));for(const l of ls)if(l)rec.unshift(l);store.set('caprecent',JSON.stringify(rec.slice(0,60)))}
 function capText(){
  const {r,recs}=cap,one=recs.length===1,x=recs[0],L=y=>igT(y.left),P=y=>igT(y.right);
  const head=numEmoji(cap.n)+' '+(recs.some(y=>y.daytime==='noční')?'Noční ':'')+(LGS[r.league]?LGS[r.league]+' ':'')+String(r.name).trim()+' - '+ddmm(r.date)+(one&&RKE[+x.rank]?' '+RKE[+x.rank]:'');
@@ -847,24 +860,25 @@ function capText(){
   if(+x.rank)body+='\n'+(+x.rank)+'. místo';
  }else body=recs.map(y=>{const a=numOf(y.left),b=numOf(y.right),ok=!y.np&&Number.isFinite(a)&&Number.isFinite(b);
   return (CATL[catOf(y)]||catOf(y))+' - '+(ok?igT(a>=b?y.left:y.right)+' ('+igT(a>=b?y.right:y.left)+')':'NP')+(+y.rank?' - '+(+y.rank)+'. místo'+(RKE[+y.rank]?' '+RKE[+y.rank]:''):'')}).join('\n');
- const k=recs.some(medal)?'bedna':recs.some(isPB)?'osobak':recs.every(y=>y.np)?'np':'obecne',pool=T('popisek',k),line=pool.length?pool[cap.k%pool.length]:'',tags=T('popisek','hashtagy');
- return head+'\n\n'+body+(line?'\n\n'+line:'')+(cap.h&&tags?'\n\n'+tags:'');
+ const tags=T('popisek','hashtagy');
+ return head+'\n\n'+body+(cap.line?'\n\n'+cap.line:'')+(cap.sm&&cap.smLine?'\n\n'+cap.smLine:'')+(cap.h&&tags?'\n\n'+tags:'');
 }
 function openCap(id){
  const r=data.zavody.find(x=>x.id===id);if(!r)return;armed=false;
  const recs=races().filter(x=>evKey(x)===evKey(r)&&ran(x));
- cap={id,r,recs:recs.length?recs:[r],n:seasonNo(r),k:Math.floor(Math.random()*60),h:true};
+ cap={id,r,recs:recs.length?recs:[r],n:seasonNo(r),h:true,sm:false};cap.kind=capKind(cap.recs);cap.line=capPick(T('popisek',cap.kind),'');cap.smLine=capPick(T('popisek','smrcek'),'');
  dlg('<h2>✍️ Popisek na Instagram</h2><p class="small mut">Web text složil z výsledku ve stylu vašich příspěvků. Před kopírováním ho můžeš upravit.</p>'+
-  '<div class="fun-capopts"><label>Pořadí v sezóně<input id="capn" type="number" min="1" max="199" inputmode="numeric" value="'+cap.n+'"></label><label class="fun-chk"><input type="checkbox" id="caph" checked> Hashtagy</label></div>'+
+  '<div class="fun-capopts"><label>Pořadí v sezóně<input id="capn" type="number" min="1" max="199" inputmode="numeric" value="'+cap.n+'"></label><label class="fun-chk"><input type="checkbox" id="caph" checked> Hashtagy</label><label class="fun-chk"><input type="checkbox" id="capsm"> 🌲 Hláška Smrčka</label></div>'+
   '<label>Text popisku<textarea id="capt" rows="11"></textarea></label><p id="capmsg" class="small" role="status"></p>'+
   '<div class="row"><button class="pri" data-fun="igcopy">📋 Kopírovat</button><button data-fun="igdice">🎲 Jiná věta</button><button data-fun="igback">← Zpět na závod</button><button data-close>Zavřít</button></div>'+
   (admin()?'<p class="small"><button class="small" data-fun="edit" data-k="popisek">⚙️ Věty a hashtagy</button></p>':''));
  $('#capt').value=capText();
  $('#capn').oninput=e=>{const v=parseInt(e.target.value,10);if(v>=1&&v<=199){cap.n=v;$('#capt').value=capText()}};
  $('#caph').onchange=e=>{cap.h=e.target.checked;$('#capt').value=capText()};
+ $('#capsm').onchange=e=>{cap.sm=e.target.checked;$('#capt').value=capText()};
 }
-function capDice(){if(!cap||!$('#capt'))return;cap.k++;$('#capt').value=capText()}
-async function capCopy(b){const t=$('#capt');if(!t)return;try{await navigator.clipboard.writeText(t.value);b.textContent='✓ Zkopírováno';$('#capmsg').textContent='Teď to vlož do popisku příspěvku na Instagramu.'}catch{t.focus();t.select();$('#capmsg').textContent='Text je označený, zkopíruj ho ručně.'}}
+function capDice(){if(!cap||!$('#capt'))return;cap.line=capPick(T('popisek',cap.kind),cap.line);if(cap.sm)cap.smLine=capPick(T('popisek','smrcek'),cap.smLine);$('#capt').value=capText()}
+async function capCopy(b){const t=$('#capt');if(!t)return;capUse(cap.line,cap.sm?cap.smLine:'');try{await navigator.clipboard.writeText(t.value);b.textContent='✓ Zkopírováno';$('#capmsg').textContent='Teď to vlož do popisku příspěvku na Instagramu.'}catch{t.focus();t.select();$('#capmsg').textContent='Text je označený, zkopíruj ho ručně.'}}
 
 // ---------- 🎆 novoročenka PF ----------
 const pfYear=()=>{const y=+today.slice(0,4),m=+today.slice(5,7);return m>=10?y+1:y};
@@ -1006,10 +1020,12 @@ const DEF={
  vestirna:{nadpis:'Zeptej se Smrčka',popis:'Polož otázku a Smrček odpoví. Vždycky pravdivě. Skoro.',tlacitko:'Zeptat se',odpovedi:ODPOVEDI},
  prezdivka:{nadpis:'Hasičská přezdívka',popis:'Napiš jméno a zjisti, jak ti budou říkat na závodech.',tlacitko:'Vymyslet',prvni:PREZ1,druha:PREZ2},
  popisek:{hashtagy:'#sdhkrasna #pozarnisport #pozarniutok #hasici',
-  bedna:['Bedna je bedna! 💪','Na bedně je nejlepší výhled. 🏆','Kdo nefandil, ať lituje. 🥳','Takhle se to dělá! 🔥','Medaile do sbírky, párek do žaludku. 🌭'],
-  osobak:['Osobák! Tohle se slaví. 🔥','Nový osobák, staré nohy. 💪','Rychleji to ještě nešlo. Zatím. 🚀','Časomíra se divila. ⏱️'],
-  np:['Když se nedaří, tak se nedaří… 🫠','Příště to bude lepší. 💪','I smrk někdy shodí šišku. 🌲','Aspoň ty záběry jsou pěkné. 📸','Hlavu vzhůru, jede se dál. 🚒'],
-  obecne:['Jedeme dál! 🚒','Díky všem, co fandili! 💛','Příště zase o kus rychleji. ⏱️','Útok hotový, jde se na párek. 🌭','Sportu zdar a hasičům zvlášť! 💦']},
+  bedna:['Bedna je bedna! 💪','Na bedně je nejlepší výhled. 🏆','Kdo nefandil, ať lituje. 🥳','Takhle se to dělá! 🔥','Medaile do sbírky, párek do žaludku. 🌭','Bedna nám sluší! 🏆','Dneska jsme nenechali nikoho na pochybách. 😎','Dřina se vyplatila! 💪','Pohár má nového majitele! 🏆','Tohle se bude dobře vyprávět! 🔥','Když tým šlape, výsledky se dostaví. 🤝','Dneska jsme si pro to prostě došli. 🥇','Nejen účast, ale i úspěch! 🚀','Výsledek, který zahřeje u srdce. ❤️','Medailová radost, která neomrzí! 🥇','Stupně vítězů mají zase naši stopu! 👣','Dneska jsme byli ve správný čas na správném místě! ⏱️','Domů vezeme víc než jen vzpomínky! 🏆','Týmová práce přináší sladké ovoce! 🍎','Třikrát hurá, jednou bedna! 🎉'],
+  osobak:['Osobák! Tohle se slaví. 🔥','Nový osobák, staré nohy. 💪','Rychleji to ještě nešlo. Zatím. 🚀','Časomíra se divila. ⏱️','Tabulky se budou přepisovat! 📈','Dneska jsme posunuli vlastní hranice! 🔥','Osobák padl, radost zůstává! 🏆','Tohle jsme si chtěli zaběhnout! 💪','Časomíra dneska nestíhala. ⏱️','Nový rekord, nová motivace! 🚀','Každá desetina se počítá! ⚡','Tohle má pořádné grády! 🔥','Starý rekord právě dostal padáka! 😂','Dneska jsme překvapili i sami sebe! 😎','Rychleji už to chtělo jen raketový pohon! 🚀','Čísla mluví za nás! 📊','Osobák je doma, oslava může začít! 🎉','Další hranice pokořena! 💪','Časomíra má co zapisovat! 📝','Trénink přináší výsledky! 🔥'],
+  np:['Když se nedaří, tak se nedaří… 🫠','Příště to bude lepší. 💪','I smrk někdy shodí šišku. 🌲','Aspoň ty záběry jsou pěkné. 📸','Hlavu vzhůru, jede se dál. 🚒','Dneska nám štěstíčko nepřálo. 🍀','Voda tekla, body nikoliv. 💦','Dneska jsme si vybrali soutěžní smůlu. 🥲','Výsledek nevyšel, nálada musí zůstat! 💪','I mistr tesař se někdy utne. 🪚','Dneska bez bodů, ale s novou zkušeností. 📚','Hadice měly vlastní plány. 🐍','Dnešní pokus raději archivujeme. 📦','Smrček dneska raději mlčí. 🌲','Ani les neroste každý den rovně. 🌲','Dneska to nebyla naše disciplína. 😅','Někdy je potřeba začít znovu! 🔄','Tohle si raději necháme pro sebe. 🤫','Body zůstaly na trati, my jedeme dál! 🚒','Dneska nám to trochu proteklo mezi prsty. 💦','Ne každý den je posvícení! 🕯️','Důležité je zvednout hlavu a pokračovat! 💪','Dnešní pokus měl vlastní scénář. 🎬','Soutěžní smůla si dnes vybrala nás. 🥲','Příště jim to ukážeme! 🔥'],
+  smula:['Dneska to nebylo úplně podle plánu. 😅','Víme, kde máme přidat! 💪','Čas není všechno, ale příště bude lepší! ⏱️','Dneska jsme si nechali rezervu na příště. 😂','Trénink dělá mistra. Tak znovu! 🔥','Papírově to vypadalo lépe. 📄','Dneska to prostě nesedlo. 🤷','Každý pokus nás posouvá dál! 🚀','Chybami se člověk učí. My dneska studovali hodně! 📚','Příště už bez překvapení! 😎','Výsledek nebyl podle představ, ale jedeme dál! 🚒','Někdy se prostě všechno nepotká. 🍀'],
+  smrcek:['Smrček hlásí: dneska to pěkně rostlo! 🌲','Kořeny drží, tým taky! 💪','Já jsem v klidu, já mám kořeny. 🌲','Šišky létaly, body přibývaly! 🌰','Smrček fandil, vy jste makali! 📣','Lesní podmínky splněny! 🌲','Dneska jsem málem spadl ze stromu! 😂','Když hoří soutěžní atmosféra, jsem ve svém živlu! 🔥','Smrček má radost, šišky slaví! 🌰','I smrček někdy potřebuje zalít. 💦','Z lesa rovnou na bednu! 🏆','Smrček všechno viděl. A raději mlčí. 🤫','Dneska nám to rostlo jako z vody! 🌱','Šiška dolů, pohár nahoru! 🏆','Smrček doporučuje: příště ještě rychleji! 🚀','Lesní hlídka dneska nezklamala! 🌲','Smrček drží palce, i když nemá ruce! 😂','Když se daří hasičům, roste i smrček! 🌱','Dneska se v lese slaví! 🎉','Smrček už chystá místo na další pohár! 🏆'],
+  obecne:['Jedeme dál! 🚒','Díky všem, co fandili! 💛','Příště zase o kus rychleji. ⏱️','Útok hotový, jde se na párek. 🌭','Sportu zdar a hasičům zvlášť! 💦','Hadice sbalené, úsměvy nasazené! 😁','Důležité je se zúčastnit… ale vyhrát je lepší! 🏆','Hasičský sport, naše druhá rodina! ❤️','Pot, voda a pořádná dávka adrenalinu! 💦','Soutěž skončila, vzpomínky zůstávají! 📸','Každá soutěž píše svůj příběh. 📖','Výsledky jsou výsledky, zážitky jsou zážitky! 🤝','Kdo neběžel, nepochopí! 🏃','Další víkend, další hasičská mise! 🚒','Jednou nahoře, jednou dole. Hlavně spolu! ❤️','Dneska jsme zase nechali kus sebe na základně! 🔥','Hasičský sport nás prostě baví! 🚒','Další kilometry, další zážitky! 🛣️','Parta, která drží při sobě! 🤝','Bez týmu by to nešlo! ❤️','Víkend podle našeho gusta! 😎','Voda, hadice a dobrá nálada! 💦','A zase o jednu soutěž zkušenější! 📚','Soutěžní den za námi, sezóna před námi! 🏁','Hasičský víkend se vydařil! 🚒','Děkujeme všem, kteří nám drželi palce! ❤️','Díky pořadatelům za povedenou soutěž! 🤝','Děkujeme fanouškům za podporu! 📣','Bez vás by to nebylo ono! ❤️','Díky všem týmům za skvělou konkurenci! 🚒','Další soutěž úspěšně za námi! 🏁','Děkujeme za skvělou atmosféru! 🎉','Vidíme se na další soutěži! 👋','Dneska končíme, příště pokračujeme! 🔥','Na viděnou na další základně! 🚒','Díky všem, kteří byli u toho! 📸','Společně za dalšími zážitky! 🤝','Jedeme dál, sezóna nekončí! 💪','Těšíme se na další hasičské dobrodružství! 🚒']},
  pf:{nadpis:'Novoročenka PF',popis:'Týmová novoročenka s fotkou a přáním. Stáhni ji a pošli dál.',tlacitko:'Vytvořit PF',
   prani:['Ať v roce {rok} padají terče i osobáky!','Hodně vody v kádi a žádné NP!','Ať spojky drží a mašina naskočí na první zatažení.','Do roku {rok} pevné spoje a rychlé nohy!','Ať je v roce {rok} víc beden než výmluv.','Šťastný nový rok a sezónu bez NP!','Ať vám voda teče a štěstí přeje.','Víc vody, míň šišek. Šťastný rok {rok}!']},
  zed:{nadpis:'Zeď hlášek',popis:'Slavné věty ze závodů, tréninků a výletů. Dej srdíčko té nejlepší, nebo přidej vlastní.',tlacitko:'➕ Přidat hlášku'},
@@ -1040,7 +1056,7 @@ const ED={
  komentator:['📻 Komentátor',[H3,HD,HB,['uvody','Úvodní věty','lines','Za {misto} dosadí web místo závodu, za {datum} datum.'],['zavery','Závěrečné věty','lines']]],
  vestirna:['🎱 Zeptej se Smrčka',[H3,HD,HB,['odpovedi','Odpovědi','lines','Každá odpověď na nový řádek.']]],
  prezdivka:['🏷️ Hasičská přezdívka',[H3,HD,HB,['prvni','První část přezdívky','lines','Třeba Kapitán, Turbo, Baron…'],['druha','Druhá část přezdívky','lines','Třeba Savice, Béčko, Ventil…']]],
- popisek:['✍️ Popisek na Instagram',[['hashtagy','Hashtagy na konec','text','V okně popisku jdou vypnout zaškrtávátkem.'],['bedna','Věty po bedně (1.–3. místo)','lines','Každá věta na nový řádek.'],['osobak','Věty po osobáku','lines'],['np','Věty po NP','lines'],['obecne','Ostatní věty','lines']]],
+ popisek:['✍️ Popisek na Instagram',[['hashtagy','Hashtagy na konec','text','V okně popisku jdou vypnout zaškrtávátkem.'],['bedna','Věty po bedně (1.–3. místo)','lines','Každá věta na nový řádek.'],['osobak','Věty po osobáku','lines'],['np','Věty po NP','lines'],['smula','Věty po smolném pokusu','lines','Platný útok s chybou, nebo o víc než 2 s pomalejší než obvyklý čas sezóny.'],['obecne','Ostatní věty a poděkování','lines'],['smrcek','Speciální hlášky Smrčka','lines','Přidají se, když v okně popisku zaškrtneš Hláška Smrčka.']]],
  pf:['🎆 Generátor PF',[H3,HD,HB,['prani','Přání','lines','Každé přání na nový řádek. Za {rok} dosadí web nový rok.']]],
  zed:['🧱 Zeď hlášek',[H3,HD,HB]],
  vyzva:['📣 Vyzvi kamaráda (Tipovačka)',[['text','Text výzvy','area','Za {zavod} dosadí web název závodu.']]]
