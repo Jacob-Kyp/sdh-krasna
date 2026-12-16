@@ -36,3 +36,8 @@
 .trn-splits i{display:block;font-style:normal;font-size:.75rem;color:var(--mut)}
 .trn-save{margin-top:12px}
 .trn-msg{min-height:1.2em}
+/* rozbor AI Trenéra v detailu závodu */
+.rozbor{margin:12px 0;padding:10px 12px;border-radius:10px;background:var(--card2);border:1px solid var(--line)}
+.rozbor summary{cursor:pointer;min-height:32px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.rozbor ul{margin:4px 0 8px;padding-left:20px}
+.rozbor p{margin:6px 0}

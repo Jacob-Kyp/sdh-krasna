@@ -1268,9 +1268,27 @@ function trener(){
  const done=data.zavody.filter(r=>['kos','voda','rozd','vystrik'].some(k=>String(r[k]??'').trim())).length;
  queueMicrotask(()=>{if(window.Trener)Trener.mount()});
  return '<h1>🤖 AI Trenér</h1><p class="mut">Změř mezičasy útoku z videa. Ručně přímo tady, nebo nech AI, ať je najde a útok zhodnotí.</p>'+
-  section('🤖 Rozbor s AI','<p>AI Trenér běží v Claudovi přes předplatné toho, kdo ho otevře. Najde start, koš v kádi, vodu ve stroji, vodu na rozdělovači, výstřik a sestřik terčů, napíše, kdo na koho čekal a co trénovat, a časy uloží sem na web.</p><div class="row"><a class="btn pri" href="'+TRENER_URL+'" target="_blank" rel="noopener">Otevřít AI Trenéra</a>'+(see('tab_statistiky')?'<a class="btn" href="#statistiky">Mezičasy ve statistikách</a>':'')+'</div><p class="small mut">AI se může splést, hlavně v noci nebo u kamery z dálky, proto časy vždycky zkontroluj. Otevřít ho může jen ten, s kým ho správce v Claudovi sdílí.'+(done?' Mezičasy jsou zatím zapsané u '+done+' '+(done===1?'závodu':'závodů')+'.':'')+'</p>')+
+  section('🤖 Rozbor s AI','<p>AI Trenér běží v Claudovi přes předplatné toho, kdo ho otevře. Najde start, koš v kádi, vodu ve stroji, vodu na rozdělovači, výstřik a sestřik terčů, napíše, kdo na koho čekal a co trénovat, a časy i hodnocení uloží k závodu. Hodnocení pak najdeš v detailu závodu.</p><div class="row"><a class="btn pri" href="'+TRENER_URL+'" target="_blank" rel="noopener">Otevřít AI Trenéra</a>'+(see('tab_statistiky')?'<a class="btn" href="#statistiky">Mezičasy ve statistikách</a>':'')+'</div><p class="small mut">AI se může splést, hlavně v noci nebo u kamery z dálky, proto časy vždycky zkontroluj. Otevřít ho může jen ten, s kým ho správce v Claudovi sdílí.'+(done?' Mezičasy jsou zatím zapsané u '+done+' '+(done===1?'závodu':'závodů')+'.':'')+'</p>')+
   '<div id="trn-slot"></div>';
 }
+// ---------- 🤖 rozbor útoku uložený z AI Trenéra (pole rozbor u závodu) ----------
+function rozborHtml(r){
+ const z=r.rozbor;if(!z||typeof z!=='object'||!see('tab_trener')&&!(canWrite&&!asVisitor))return '';
+ const L=a=>Array.isArray(a)?a.filter(x=>typeof x==='string'&&x.trim()).map(x=>'<li>'+esc(x)+'</li>').join(''):'';
+ const T=t=>typeof t==='string'&&t.trim()?esc(t):'';
+ const zl=Array.isArray(z.zlepsit)?z.zlepsit.filter(x=>x&&typeof x==='object'&&(x.co||x.jak)):[];
+ const c=z.casy&&typeof z.casy==='object'?Object.entries(z.casy).filter(([,v])=>v!=null&&v!=='').map(([k,v])=>esc(k)+' '+esc(String(v).replace('.',','))+' s').join(' · '):'';
+ return '<details class="rozbor"><summary><b>🤖 Rozbor AI Trenéra</b>'+(T(z.datum)?' <span class="small mut">'+T(z.datum)+'</span>':'')+'</summary>'+
+  (c?'<p class="small mut">'+c+'</p>':'')+(T(z.shrnuti)?'<p>'+T(z.shrnuti)+'</p>':'')+(T(z.kdo_cekal)?'<p><b>Kdo na koho čekal:</b> '+T(z.kdo_cekal)+'</p>':'')+
+  (L(z.silne)?'<p><b>Co se povedlo</b></p><ul>'+L(z.silne)+'</ul>':'')+
+  (zl.length?'<p><b>Co zlepšit</b></p><ul>'+zl.map(x=>'<li><b>'+esc(String(x.post||''))+'</b> '+esc(String(x.co||''))+(x.jak?' <span class="mut">('+esc(String(x.jak))+')</span>':'')+'</li>').join('')+'</ul>':'')+
+  (L(z.trenink)?'<p><b>Na trénink</b></p><ul>'+L(z.trenink)+'</ul>':'')+(T(z.nepoznam)?'<p class="small mut">'+T(z.nepoznam)+'</p>':'')+
+  (canWrite&&!asVisitor?'<p><button class="small" data-delrozbor="'+esc(r.id)+'">🗑️ Smazat rozbor</button></p>':'')+'</details>';
+}
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-delrozbor]');if(!b||!canWrite)return;
+ if(armed!=='rozbor'+b.dataset.delrozbor){armed='rozbor'+b.dataset.delrozbor;b.textContent='🗑️ Opravdu smazat rozbor?';return}
+ armed=false;const r=data.zavody.find(x=>x.id===b.dataset.delrozbor);if(!r)return;b.disabled=true;
+ try{const o={...r};delete o.id;delete o.rozbor;await db.doc('zavody/'+r.id).set(o);openDetail(r.id)}catch{b.disabled=false;b.textContent='Smazání se nepovedlo'}});
 function openDetail(id){
  const r=data.zavody.find(x=>x.id===id);if(!r)return;armed=false;if(!ran(r))loadWx(r);
  const names=lineup(r).map(i=>data.tym.find(m=>m.id===i)?.name).filter(Boolean);
@@ -1279,7 +1297,7 @@ function openDetail(id){
  const kv=a=>tbl(['',''],a.filter(x=>x[1]!==''&&x[1]!=null).map(([k,v])=>[k,esc(v)]));
  $('#dlg').innerHTML='<h2 data-detail="'+esc(r.id)+'">'+esc(r.name)+'</h2><p><span class="badge" '+col(r)+'>'+esc(leagueLabel(r))+'</span> '+day(r.date)+(r.cat==='dorost'?' · dorost':'')+'</p><h3>Výsledek</h3><p style="font-size:2rem"><b>'+result(r)+'</b></p>'+(typeof Fun!=='undefined'?Fun.excuseBlock(r):'')+
  kv([['Umístění',r.rank?r.rank+'.':''],['Vítěz',r.winner||winT(r)!=null?(r.winner||'?')+(winT(r)!=null?' ('+fmt(winT(r))+')':''):''],['Ztráta na vítěze',gap(r)!=null?(gap(r)<=0?'vítězství':'+'+fmt(gap(r))+' s'):winT(r)!=null?(r.np?'NP':'chybí náš čas'):''],['Levý proud',r.left?sec(r.left):''],['Pravý proud',r.right?sec(r.right):''],['Body',r.points],['Varianta',r.variant],['Povrch tratě',r.surface],['Povrch náběhu',r.surfaceRun],['Chyba / zdržení',errPosts(r).join(', ')],['Kdo chyboval',errWhos(r).map(id=>data.tym.find(m=>m.id===id)?.name).filter(Boolean).join(', ')],['Koš v kádi',r.kos],['Voda z mašiny',r.voda],['Voda na rozdělovači',r.rozd],['Výstřik',r.vystrik],['Poznámka',r.note],['Km tam',r.kmTam],['Km zpět',r.kmZpet],['Startovné (vidí jen správci)',canWrite&&feeOf(r)!=null?feeOf(r)+' Kč':''],['Spotřeba (vidí jen správci)',canWrite&&num(r.fuelUse)?String(num(r.fuelUse)).replace('.',',')+' l/100 km':'']])+
- (!ran(r)&&data.tym.length?'<h3>Kdo jede ('+going(r).length+' / '+data.tym.length+')</h3><p>'+(going(r).map(i=>data.tym.find(m=>m.id===i)?.name).filter(Boolean).map(esc).join(', ')||'<span class="mut">Zatím nikdo nepotvrdil</span>')+'</p>':'')+(r.focus?'<h3>Trénink</h3><p>'+esc(r.focus)+'</p>':'')+'<h3>Sestava na startu</h3><p>'+(names.map(esc).join(', ')||'<span class="mut">Nezapsána</span>')+'</p>'+(day2.length>1?'<p class="small mut">Ten den: '+day2.map(x=>esc(x.name)).join(' → ')+'</p>':'')+link+
+ (!ran(r)&&data.tym.length?'<h3>Kdo jede ('+going(r).length+' / '+data.tym.length+')</h3><p>'+(going(r).map(i=>data.tym.find(m=>m.id===i)?.name).filter(Boolean).map(esc).join(', ')||'<span class="mut">Zatím nikdo nepotvrdil</span>')+'</p>':'')+(r.focus?'<h3>Trénink</h3><p>'+esc(r.focus)+'</p>':'')+'<h3>Sestava na startu</h3><p>'+(names.map(esc).join(', ')||'<span class="mut">Nezapsána</span>')+'</p>'+(day2.length>1?'<p class="small mut">Ten den: '+day2.map(x=>esc(x.name)).join(' → ')+'</p>':'')+link+rozborHtml(r)+
  (!ran(r)?wxLine(r):'')+'<div class="row">'+(canWrite&&!training(r)&&r.date<=today?'<button class="pri" data-result="'+esc(r.id)+'">📝 Zapsat výsledek</button>':'')+(ran(r)?'<button class="pri" data-story="'+esc(r.id)+'">📸 Do stories</button>':'')+'<button data-share="zavod-'+esc(r.id)+'" data-title="'+esc(r.name)+'">🔗 Sdílet</button>'+(canWrite?'<button data-edit="'+esc(r.id)+'">Upravit</button><button data-del="zavody/'+esc(r.id)+'">Smazat</button>'+(canWrite&&r.series&&data.zavody.filter(x=>x.series===r.series&&x.date>=r.date).length>1?'<button data-delseries="'+esc(r.series)+'|'+esc(r.date)+'">Smazat tento a další v sérii ('+data.zavody.filter(x=>x.series===r.series&&x.date>=r.date).length+')</button>':'')+'':'')+'<button data-close>Zavřít</button></div><p id="err" role="alert"></p>';
  if(!$('#dlg').open)$('#dlg').showModal();
  if(typeof Fun!=='undefined')Fun.onDetail(r);
