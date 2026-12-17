@@ -210,6 +210,14 @@ details.more{border-top:1px solid var(--line);padding-top:4px}details.more>summa
 @media print{html,body{background:#fff!important}body *{visibility:hidden!important}.report,.report *{visibility:visible!important}.report{position:absolute;left:0;top:0;width:100%;max-width:none;padding:0;border-radius:0}.noprint{display:none!important}.rsec{break-inside:avoid-page}}
 @media(max-width:600px){.row button,.row .btn,form button,dialog button{min-height:44px}.checks label{min-height:44px}.small{font-size:.9rem}label{font-size:.9rem}}
 .tipcta{display:block;margin-top:12px;padding:14px 16px;border:2px dashed var(--accent);border-radius:6px;color:var(--accent);font-weight:700;text-decoration:none}
+.log-f{align-items:flex-end;gap:10px;flex-wrap:wrap}.log-f label{display:flex;flex-direction:column;gap:4px}.log-q{flex:1 1 180px;min-width:0}.log-q input{width:100%}
+.log-day{margin:16px 0 6px;font-size:.95rem;color:var(--mut);text-transform:none;letter-spacing:0}
+.log-r{border-top:1px solid var(--line);padding:8px 0;min-width:0}.log-r>summary{cursor:pointer;list-style:none}.log-r>summary::-webkit-details-marker{display:none}
+.log-r>summary,div.log-r{display:grid;grid-template-columns:3.2em 1.6em minmax(0,1fr);gap:4px;align-items:baseline}
+.log-r>summary .log-l::after{content:" ▾";color:var(--accent)}.log-r[open]>summary .log-l::after{content:" ▴"}
+.log-t{font-variant-numeric:tabular-nums;opacity:.75}.log-l{min-width:0;overflow-wrap:anywhere}.log-d{padding:6px 0 4px calc(4.8em + 8px)}
+.log-ch{margin:4px 0 8px;padding-left:18px}.log-ch li{margin:3px 0;overflow-wrap:anywhere}.log-old{text-decoration:line-through;opacity:.7}.log-add{color:var(--green)}.log-del{color:var(--red)}
+@media (max-width:520px){.log-d{padding-left:0}}
 </style>
 <script>window.va=window.va||function(){(window.vaq=window.vaq||[]).push(arguments)};</script>
 <script defer src="/_vercel/insights/script.js"></script>
@@ -427,7 +435,7 @@ function dashboard(){
  '<div id="list">'+raceList(shown.slice(0,limit))+(shown.length>limit?'<button data-more>Zobrazit další starší závody</button>':'')+'</div><p class="mut small">Kilometry jsou odhad od naší hasičárny a nejsou přesné.</p>':'')+
  (see('costs')?costs():'')+
  (see('partners')?'<section class="card"><h2>💛 Podporují nás</h2><div class="lstrip">'+partners().map(p=>'<a href="#partneri" title="'+esc(p.name)+'">'+(logoSrc(p)?'<img src="'+esc(logoSrc(p))+'" alt="'+esc(p.name)+'" loading="lazy">':'<span>'+esc(p.name)+'</span>')+'</a>').join('')+'</div>'+(see('tab_partneri')?'<p style="margin-top:10px"><a href="#partneri">Všichni partneři a sponzoři →</a></p>':'')+'</section>':'')+
- (canWrite?'<h2 style="margin-top:26px">⚙️ Správa</h2>'+visCard()+(downloads?foldSec('💾 Záloha dat','<p class="mut small">Stáhne závody, tým, odznaky i náklady do jednoho souboru.</p><div class="row"><button data-backup>💾 Stáhnout zálohu</button></div><p data-backupmsg role="status"></p>'):''):'');
+ (canWrite?'<h2 style="margin-top:26px">⚙️ Správa</h2>'+visCard()+(window.Logy?Logy.card():'')+(downloads?foldSec('💾 Záloha dat','<p class="mut small">Stáhne závody, tým, odznaky i náklady do jednoho souboru.</p><div class="row"><button data-backup>💾 Stáhnout zálohu</button></div><p data-backupmsg role="status"></p>'):''):'');
 }
 
 const seasonYear=()=>F.y||(data.zavody.filter(r=>!training(r)&&ran(r)).map(r=>r.date.slice(0,4)).sort().pop()||today.slice(0,4));
@@ -1491,6 +1499,7 @@ document.addEventListener('click',e=>{if(e.target.closest('[data-login]'))openLo
 </script>
 <script src="js/zabava.js"></script>
 <script src="js/trener.js"></script>
+<script src="js/logy.js"></script>
 
 </body>
 </html>

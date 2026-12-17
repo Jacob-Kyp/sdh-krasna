@@ -1,0 +1,154 @@
+// ---------- 📜 Logy: kdo kdy co na webu změnil (jen pro správce) ----------
+// Záznamy zapisuje sama databáze (triggery), web je jen čte. Číst je smí jen správci.
+(()=>{
+const SEC='📜 Logy',PAGE=50;
+const L={rows:null,loading:false,more:false,f:'vse',q:'',err:'',pub:null,msg:''};
+const client=()=>{try{return typeof sb!=='undefined'?sb:null}catch{return null}};
+
+// Popisky polí bereme z formulářů webu, ať jsou v logu stejné jako tam.
+const lbl=a=>Object.fromEntries((Array.isArray(a)?a:[]).map(([k,l])=>[k,String(l).split(/ \(| – |, např/)[0]]));
+let LBLc=null;
+const LBL=()=>LBLc||(LBLc={
+ zavody:{...lbl(typeof RACE!=='undefined'?RACE:[]),lineup:'Sestava na startu',going:'Kdo jede',rozbor:'Rozbor AI Trenéra',insta:'Instagram',kde:'Kde'},
+ tym:lbl(typeof MEMBER!=='undefined'?MEMBER:[]),galerie:lbl(typeof GALLERY!=='undefined'?GALLERY:[]),
+ aktuality:lbl(typeof NEWS!=='undefined'?NEWS:[]),partneri:lbl(typeof PARTNER!=='undefined'?PARTNER:[]),
+ odznaky:{icon:'Ikona',name:'Název',desc:'Popis',metric:'Co se počítá',threshold:'Hranice',scope:'Rozsah',order:'Pořadí'},
+ hlasky:{text:'Text',kdo:'Kdo to řekl',kdy:'Kdy',schvaleno:'Schváleno'},
+ nastaveni:typeof VIS!=='undefined'?Object.fromEntries(VIS.flatMap(([,l])=>l)):{}
+});
+const CO={zavody:'závod',tym:'člena týmu',galerie:'položku v galerii',aktuality:'aktualitu',partneri:'partnera',odznaky:'odznak',nastaveni:'nastavení',hlasky:'hlášku',tipy:'tip',hra:'výsledek reakční hry',skore:'skóre ve hře',hlasy:'hlas v anketě'};
+const NAST={zobrazeni:'Co uvidí návštěvníci',cil:'Cíl sezóny',onas:'O nás',memfoto:'Fotky do memů',oscary:'Hasičské Oscary',zabava:'Zábava',zaloha:'Záloha dat'};
+const UNDO=['zavody','tym','odznaky','nastaveni','galerie','aktuality','partneri'];
+const ICON={pridani:'➕',uprava:'✏️',smazani:'🗑️',prihlaseni:'🔑'};
+
+const who=k=>k==null?'<span class="log-who" title="Někdo bez přihlášení">👤 Návštěvník</span>'
+ :k==='mimo web'?'<span class="log-who" title="Změna přímo v databázi, třeba uložení z AI Trenéra nebo úprava od Clauda">🤖 Mimo web</span>'
+ :k==='server'?'<span class="log-who">⚙️ Server</span>'
+ :'<b class="log-who" title="'+esc(k)+'">'+esc(String(k).split('@')[0])+'</b>';
+const isoDay=s=>String(s||'').replace(/\((\d{4}-\d\d-\d\d)\)/,(m,d)=>'('+day(d)+')');
+const race=id=>(data.zavody||[]).find(r=>r.id===id);
+const member=id=>(data.tym||[]).find(m=>m.id===id);
+function what(r){
+ const t=r.tabulka,id=r.zaznam,n=isoDay(r.nazev||id||'');
+ if(t==='zavody'&&race(id))return '<a href="#zavod-'+esc(id)+'">'+esc(n)+'</a>';
+ if(t==='tym'&&member(id))return '<a href="#clen-'+esc(id)+'">'+esc(n)+'</a>';
+ if(t==='nastaveni')return '„'+esc(NAST[id]||id)+'“';
+ return n?'<b>'+esc(n)+'</b>':'';
+}
+const onRace=id=>{const r=race(id);return r?' na závod <a href="#zavod-'+esc(id)+'">'+esc(r.name)+'</a>':''};
+function line(r){
+ const t=r.tabulka,a=r.akce,z=r.zmeny||{};
+ if(a==='prihlaseni')return who(r.kdo)+' se přihlásil';
+ if(t==='nastaveni'&&r.zaznam==='zaloha'&&a!=='smazani')return who(r.kdo)+' stáhl zálohu dat';
+ if(t==='tipy'&&a==='pridani')return who(r.kdo)+' poslal tip <b>'+esc(r.nazev)+'</b>'+onRace(r.zaznam);
+ if(t==='tipy'&&a==='smazani')return who(r.kdo)+' smazal tip <b>'+esc(r.nazev)+'</b>'+onRace(r.zaznam);
+ if(t==='hlasky'&&a==='pridani'&&r.kdo==null)return who(null)+' navrhl hlášku „'+esc(r.nazev)+'“';
+ if(t==='hlasky'&&a==='uprava'&&Array.isArray(z.schvaleno)&&z.schvaleno[1]===true)return who(r.kdo)+' schválil hlášku „'+esc(r.nazev)+'“';
+ const verb={pridani:'přidal',uprava:'upravil',smazani:'smazal'}[a]||a;
+ return who(r.kdo)+' '+verb+' '+(CO[t]||esc(t))+' '+what(r);
+}
+function val(k,v,t,id){
+ if(t==='nastaveni'&&id==='zobrazeni'&&typeof v==='boolean')return v?'👁️ vidí':'🙈 skryto';
+ if(v==null||v==='')return '<span class="mut">–</span>';
+ if(v===true)return 'ano';if(v===false)return 'ne';
+ if(typeof v==='object')return '<code>'+esc(JSON.stringify(v).slice(0,160))+'</code>';
+ const s=String(v),m=member(s);if(m)return esc(m.name);
+ const ids=s.split(',').map(x=>x.trim());if(ids.length>1&&ids.every(member))return esc(ids.map(x=>member(x).name).join(', '));
+ if(/^\d{4}-\d\d-\d\d$/.test(s))return day(s);
+ if(k==='cat')return s==='muzi'?'Muži':s==='dorost'?'Dorost':esc(s);
+ if(/^\d+\.\d+$/.test(s))return s.replace('.',',');
+ if(/^https:\/\/[^\s"'<>]+$/.test(s))return '<a href="'+esc(s)+'" target="_blank" rel="noopener">'+esc(s.replace(/^https:\/\/(www\.)?/,'').slice(0,40))+(s.length>48?'…':'')+'</a>';
+ return esc(s.length>160?s.slice(0,160)+'…':s);
+}
+function changes(r){
+ const z=r.zmeny;if(r.akce!=='uprava'||!z||typeof z!=='object')return '';
+ const lb=LBL()[r.tabulka]||{};
+ return '<ul class="log-ch">'+Object.entries(z).map(([k,v])=>{
+  const name=esc(lb[k]||k.replace(/\./g,' › '));
+  if(Array.isArray(v))return '<li><b>'+name+'</b>: <span class="log-old">'+val(k,v[0],r.tabulka,r.zaznam)+'</span> → '+val(k,v[1],r.tabulka,r.zaznam)+'</li>';
+  const p=Array.isArray(v?.['+'])?v['+']:[],m=Array.isArray(v?.['-'])?v['-']:[];
+  if(!p.length&&!m.length)return '<li><b>'+name+'</b>: změněné pořadí</li>';
+  return '<li><b>'+name+'</b>: '+(p.length?'<span class="log-add">+ '+p.map(x=>val(k,x,r.tabulka,r.zaznam)).join(', ')+'</span>':'')+(p.length&&m.length?' · ':'')+(m.length?'<span class="log-del">− '+m.map(x=>val(k,x,r.tabulka,r.zaznam)).join(', ')+'</span>':'')+'</li>';
+ }).join('')+'</ul>';
+}
+function deleted(r){
+ if(r.akce!=='smazani'||!r.pred||typeof r.pred!=='object')return '';
+ const lb=LBL()[r.tabulka]||{},rows=Object.entries(r.pred).filter(([k,v])=>v!==''&&v!=null&&!(Array.isArray(v)&&!v.length)).slice(0,14);
+ return rows.length?'<ul class="log-ch">'+rows.map(([k,v])=>'<li><b>'+esc(lb[k]||k)+'</b>: '+(Array.isArray(v)?v.map(x=>val(k,x,r.tabulka,r.zaznam)).join(', '):val(k,v,r.tabulka,r.zaznam))+'</li>').join('')+'</ul>':'';
+}
+function undoBtn(r){
+ if(!r.pred||!UNDO.includes(r.tabulka)||!r.zaznam)return '';
+ const now=(data[r.tabulka]||[]).some(x=>x.id===r.zaznam);
+ if(r.akce==='smazani')return now?'<p class="small mut">Tenhle záznam už na webu zase je.</p>':'<button class="small" data-logundo="'+esc(r.id)+'">↩ Obnovit smazaný záznam</button>';
+ if(r.akce==='uprava'&&now)return '<button class="small" data-logundo="'+esc(r.id)+'">↩ Vrátit stav před touto změnou</button>';
+ return '';
+}
+const hhmm=c=>new Date(c).toLocaleTimeString('cs-CZ',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/Prague'});
+const dkey=c=>new Date(c).toLocaleDateString('sv-SE',{timeZone:'Europe/Prague'});
+function dayHead(k){
+ const t=new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Prague'}),y=new Date(Date.now()-864e5).toLocaleDateString('sv-SE',{timeZone:'Europe/Prague'});
+ if(k===t)return 'Dnes';if(k===y)return 'Včera';
+ const wd=new Date(k+'T12:00:00').toLocaleDateString('cs-CZ',{weekday:'short'});return wd+' '+day(k);
+}
+const plain=h=>String(h).replace(/<[^>]*>/g,' ').replace(/&#(\d+);/g,(m,c)=>String.fromCharCode(+c)).replace(/\s+/g,' ').toLowerCase();
+function body(){
+ if(L.err)return '<p class="err">Logy se nenačetly ('+esc(L.err)+'). Zkus to za chvíli znovu.</p><button class="small" data-logref>↻ Zkusit znovu</button>';
+ if(!L.rows)return '<p class="mut">Načítám…</p>';
+ const q=L.q.trim().toLowerCase();
+ const items=L.rows.map(r=>({r,h:line(r)})).filter(x=>!q||plain(x.h+' '+(x.r.kdo||'')+' '+(x.r.nazev||'')+' '+JSON.stringify(x.r.zmeny||'')).includes(q));
+ let out='',last='';
+ for(const {r,h} of items){
+  const k=dkey(r.cas);if(k!==last){out+='<h3 class="log-day">'+esc(dayHead(k))+'</h3>';last=k}
+  const det=changes(r)+deleted(r),u=undoBtn(r),n=r.akce==='uprava'&&r.zmeny?Object.keys(r.zmeny).length:0;
+  const head='<span class="log-t">'+hhmm(r.cas)+'</span><span class="log-i" aria-hidden="true">'+(ICON[r.akce]||'•')+'</span><span class="log-l">'+h+(n?' <span class="mut small">· '+n+(n===1?' změna':n<5?' změny':' změn')+'</span>':'')+'</span>';
+  out+=det||u?'<details class="log-r"><summary>'+head+'</summary><div class="log-d">'+det+u+'</div></details>':'<div class="log-r">'+head+'</div>';
+ }
+ if(!items.length)out='<p class="mut">'+(q?'Nic takového v načtených záznamech není.':'Zatím tu nic není. Jakmile někdo něco na webu změní nebo se přihlásí, objeví se to tady.')+'</p>';
+ return (L.msg?'<p class="small" role="status">'+esc(L.msg)+'</p>':'')+out+(L.loading?'<p class="mut">Načítám…</p>':L.more?'<div class="row"><button data-logmore>Načíst starší</button></div>':'');
+}
+const pubHtml=()=>L.pub==null?'':L.pub;
+function paint(){const b=document.getElementById('logbox');if(b)b.innerHTML=body();const p=document.getElementById('logpub');if(p)p.innerHTML=pubHtml()}
+async function load(more,keepMsg){
+ const c=client();if(!c||L.loading)return;L.loading=true;L.err='';if(!more&&!keepMsg)L.msg='';paint();
+ const from=more&&L.rows?L.rows.length:0;
+ let q=c.from('logy').select('*').order('cas',{ascending:false}).range(from,from+PAGE-1);
+ if(L.f==='sprava')q=q.not('kdo','is',null).neq('akce','prihlaseni');
+ else if(L.f==='smazani')q=q.eq('akce','smazani');
+ else if(L.f==='prihlaseni')q=q.eq('akce','prihlaseni');
+ else if(L.f==='navstevnici')q=q.is('kdo',null);
+ try{const {data:rows,error}=await q;if(error)throw error;L.rows=more&&L.rows?[...L.rows,...rows]:rows;L.more=rows.length===PAGE}
+ catch(e){L.err=e?.message||e?.code||'chyba';if(!more)L.rows=null}
+ L.loading=false;paint();
+}
+async function loadPub(){
+ const c=client();if(!c)return;const since=new Date(Date.now()-7*864e5).toISOString();
+ const T=[['fandeni','fandění'],['tipy','tipy'],['hra','reakční hra'],['skore','terč a savice'],['hlasky','návrhy hlášek'],['hlasky_srdce','srdíčka']];
+ const res=await Promise.all(T.map(async([t,l])=>{try{const {count,error}=await c.from(t).select('id',{count:'exact',head:true}).gte('created_at',since);return error?null:[l,count||0]}catch{return null}}));
+ const ok=res.filter(Boolean);
+ L.pub=ok.length?'👥 Návštěvníci za posledních 7 dní: '+ok.map(([l,n])=>esc(l)+' <b>'+n+'</b>').join(' · '):'';paint();
+}
+function card(){
+ if(!canWrite){L.rows=null;L.pub=null;return ''}
+ const open=typeof secState==='function'&&secState().includes(SEC);
+ if(open&&!L.rows&&!L.loading&&!L.err)queueMicrotask(()=>{load();if(L.pub==null)loadPub()});
+ const opt=[['vse','Všechno'],['sprava','Změny od správců'],['smazani','Jen smazané'],['prihlaseni','Přihlášení'],['navstevnici','Od návštěvníků (tipy, hlášky)']];
+ return foldSec(SEC,'<p class="mut small">Kdo kdy co na webu přidal, upravil nebo smazal a kdo se přihlásil. Vidí to jen správci. Zapisuje to sama databáze, takže se to nedá obejít ani z webu smazat. Záznamy starší než rok se mažou samy.</p>'+
+  '<div class="row log-f"><label class="small">Zobrazit<select id="logf">'+opt.map(([v,t])=>'<option value="'+v+'"'+(L.f===v?' selected':'')+'>'+t+'</option>').join('')+'</select></label>'+
+  '<label class="small log-q">Hledat<input id="logq" type="search" placeholder="jméno, závod, pole…" value="'+esc(L.q)+'"></label><button class="small" data-logref title="Načíst nejnovější">↻ Obnovit</button></div>'+
+  '<p class="small mut" id="logpub">'+pubHtml()+'</p><div id="logbox" aria-live="polite">'+body()+'</div>');
+}
+document.addEventListener('toggle',e=>{const d=e.target;if(d.matches?.('details[data-sec]')&&d.dataset.sec===SEC&&d.open&&canWrite){if(!L.rows&&!L.loading)load();if(L.pub==null)loadPub()}},true);
+document.addEventListener('change',e=>{if(e.target.id==='logf'){L.f=e.target.value;L.rows=null;load()}});
+document.addEventListener('input',e=>{if(e.target.id==='logq'){L.q=e.target.value;const b=document.getElementById('logbox');if(b)b.innerHTML=body()}});
+document.addEventListener('click',async e=>{
+ const b=e.target.closest('[data-logmore],[data-logref],[data-logundo]');if(!b||!canWrite)return;
+ if('logmore' in b.dataset)return load(true);
+ if('logref' in b.dataset){L.pub=null;load();loadPub();return}
+ const r=(L.rows||[]).find(x=>String(x.id)===b.dataset.logundo);if(!r)return;
+ if(armed!=='log'+r.id){armed='log'+r.id;b.textContent=r.akce==='smazani'?'Opravdu obnovit?':'Opravdu vrátit? Přepíše to i pozdější změny tohohle záznamu';b.classList.add('pri');return}
+ armed=false;b.disabled=true;b.textContent='Ukládám…';
+ try{await db.doc(r.tabulka+'/'+r.zaznam).set(r.pred);L.msg=r.akce==='smazani'?'✓ Záznam je zpátky na webu.':'✓ Vráceno do stavu před změnou.';L.rows=null;load(false,true)}
+ catch{b.disabled=false;b.classList.remove('pri');b.textContent='Nepovedlo se, zkus to znovu'}
+});
+window.Logy={card};
+})();
