@@ -113,7 +113,7 @@ h1 .fun-edit{font-size:.9rem}
 .fun-gasrow{justify-content:center}
 .fun-gas{min-width:220px;min-height:64px;font-size:1.2rem;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .fun-gas[aria-pressed=true]{filter:brightness(1.15);transform:scale(.97)}
-.ses-svg,.roz-svg{display:block;width:100%;max-width:340px;margin:8px auto;background:#16180f;border-radius:14px}
+.ses-svg,.roz-svg{display:block;width:100%;max-width:340px;margin:8px auto;background:#16180f;border-radius:14px}.roz-svg{max-width:300px}
 .ses-lbl{fill:#f4f3ec;font:700 12px system-ui,sans-serif;text-anchor:middle;pointer-events:none}.ses-lbl-d{fill:#bcbfb1;font-weight:600}
 .ses-slot{cursor:pointer}.ses-slot circle{fill:rgba(250,204,21,.12);stroke:var(--accent);stroke-width:2;stroke-dasharray:4 3}
 .ses-slot text{fill:var(--accent);font:800 11px system-ui,sans-serif;text-anchor:middle;pointer-events:none}

@@ -1329,19 +1329,19 @@ function openSestav(){
 // ---------- 🔧 Rozdělovač: středovou páčkou upusť vzduch, ale ne vodu ----------
 let roz=null;
 function openRozd(){
- const base=(window.SDH_CONFIG&&window.SDH_CONFIG.url||'')+'/storage/v1/object/public/foto/hry/',PX=168,PY=119.4,IMG='x="40" y="40" width="240" height="215.625"';
+ const base=(window.SDH_CONFIG&&window.SDH_CONFIG.url||'')+'/storage/v1/object/public/foto/hry/',PX=165.7,PY=96.2,IMG='x="75" y="40" width="170" height="152.73"';
  dlg('<h2>🔧 '+esc(T('rozdelovac','nadpis'))+'</h2><p class="small">'+esc(T('rozdelovac','navod'))+'</p>'+
-  '<svg id="rzs" class="roz-svg" viewBox="0 0 320 400" role="img" aria-label="Rozdělovač, hadice B a páčka na upouštění vzduchu">'+
-  '<path d="M161 258 V392" stroke="#3a3e35" stroke-width="12" stroke-linecap="round"/><path id="rzair" d="M161 392 V392" stroke="#e5e7eb" stroke-width="12" stroke-dasharray="3 5"/><path id="rzwat" d="M161 392 V392" stroke="#38bdf8" stroke-width="12"/>'+
-  '<path d="M60 56 L12 12 M258 52 L308 12" stroke="#3a3e35" stroke-width="7" stroke-linecap="round"/><path id="rzcl" d="M60 56 L60 56" stroke="#38bdf8" stroke-width="7" stroke-linecap="round"/><path id="rzcr" d="M258 52 L258 52" stroke="#38bdf8" stroke-width="7" stroke-linecap="round"/>'+
-  '<g id="rzfb" style="display:none"><rect x="96" y="70" width="130" height="150" rx="30" fill="#a3a698"/><circle cx="'+PX+'" cy="'+PY+'" r="16" fill="#6b6e63"/></g>'+
+  '<svg id="rzs" class="roz-svg" viewBox="0 0 320 340" role="img" aria-label="Rozdělovač, hadice B a páčka na upouštění vzduchu">'+
+  '<path d="M161 194 V332" stroke="#3a3e35" stroke-width="10" stroke-linecap="round"/><path id="rzair" d="M161 332 V332" stroke="#e5e7eb" stroke-width="10" stroke-dasharray="3 5"/><path id="rzwat" d="M161 332 V332" stroke="#38bdf8" stroke-width="10"/>'+
+  '<path d="M90 50 L20 10 M228 46 L300 10" stroke="#3a3e35" stroke-width="6" stroke-linecap="round"/><path id="rzcl" d="M90 50 L90 50" stroke="#38bdf8" stroke-width="6" stroke-linecap="round"/><path id="rzcr" d="M228 46 L228 46" stroke="#38bdf8" stroke-width="6" stroke-linecap="round"/>'+
+  '<g id="rzfb" style="display:none"><rect x="112" y="58" width="100" height="130" rx="26" fill="#a3a698"/><circle cx="'+PX+'" cy="'+PY+'" r="16" fill="#6b6e63"/></g>'+
   '<image id="rzimg" href="'+base+'rozdelovac-telo.webp" '+IMG+' pointer-events="none"/>'+
   '<g id="rzlev" class="roz-lev" tabindex="0" role="button" aria-pressed="false" aria-label="Středová páčka: táhni nahoru nebo ťukni">'+
-  '<image id="rzlimg" href="'+base+'rozdelovac-packa.webp" '+IMG+' pointer-events="none"/><rect id="rzfbl" style="display:none" x="'+PX+'" y="'+(PY-7)+'" width="108" height="14" rx="7" fill="#d4d4d4"/>'+
-  '<rect x="138" y="90" width="150" height="58" rx="14" fill="transparent" pointer-events="all"/></g>'+
-  '<g id="rzpuff" opacity="0" pointer-events="none"><circle cx="150" cy="30" r="9" fill="#f4f3ec"/><circle cx="138" cy="17" r="7" fill="#f4f3ec"/><circle cx="130" cy="6" r="5" fill="#f4f3ec"/></g>'+
-  '<g id="rzspray" opacity="0" pointer-events="none"><path d="M160 44 Q130 12 100 20 M160 44 Q160 10 160 2 M160 44 Q190 12 220 20" stroke="#38bdf8" stroke-width="5" fill="none" stroke-linecap="round"/></g>'+
-  '<text id="rzbub" x="248" y="300" class="ses-lbl" opacity="0">💨 vzduch!</text></svg>'+
+  '<image id="rzlimg" href="'+base+'rozdelovac-packa.webp" '+IMG+' pointer-events="none"/><rect id="rzfbl" style="display:none" x="'+PX+'" y="'+(PY-7)+'" width="78" height="12" rx="6" fill="#d4d4d4"/>'+
+  '<rect x="146" y="76" width="108" height="42" rx="12" fill="transparent" pointer-events="all"/></g>'+
+  '<g id="rzpuff" opacity="0" pointer-events="none"><circle cx="152" cy="28" r="8" fill="#f4f3ec"/><circle cx="142" cy="16" r="6" fill="#f4f3ec"/><circle cx="134" cy="6" r="4" fill="#f4f3ec"/></g>'+
+  '<g id="rzspray" opacity="0" pointer-events="none"><path d="M160 42 Q135 14 110 20 M160 42 Q160 12 160 4 M160 42 Q185 14 210 20" stroke="#38bdf8" stroke-width="5" fill="none" stroke-linecap="round"/></g>'+
+  '<text id="rzbub" x="236" y="250" class="ses-lbl" opacity="0">💨 vzduch!</text></svg>'+
   '<div class="row"><button class="pri" id="rzgo">▶️ Start</button><button id="rzbtn" class="roz-btn" aria-pressed="false" disabled>🔧 Páčka</button></div>'+
   '<p id="rzmsg" class="small" role="status">Ťukni na Start. Strojník dá plyn a voda se rozběhne hadicí.</p><div id="rzres"></div><div class="row"><button data-fun="rozdelovac">🔄 Znovu</button><button data-close>Zavřít</button></div>');
  const svg=$('#rzs'),lev=$('#rzlev');
@@ -1382,14 +1382,14 @@ function openRozd(){
  }
  (function f(){
   if(!svg.isConnected||roz!==R)return;
-  if(R.t0){const t=R.done?R.end:now(),y0=392,y1=258,L=y0-y1,af=Math.min(1,t/R.ta),wf=Math.min(1,t/R.tw);
+  if(R.t0){const t=R.done?R.end:now(),y0=332,y1=194,L=y0-y1,af=Math.min(1,t/R.ta),wf=Math.min(1,t/R.tw);
    $('#rzair').setAttribute('d','M161 '+(y0-L*wf)+' V'+(y0-L*af));$('#rzwat').setAttribute('d','M161 '+y0+' V'+(y0-L*wf));
    const airAt=t>=R.ta&&t<R.tw,watAt=t>=R.tw;$('#rzbub').setAttribute('opacity',airAt&&!R.open?'1':'0');
    $('#rzpuff').setAttribute('opacity',R.open&&airAt?String(.5+.5*Math.sin(t*30)):'0');$('#rzspray').setAttribute('opacity',R.open&&watAt?String(.6+.4*Math.sin(t*25)):'0');
    if(airAt&&!R.hissed){R.hissed=true;if(R.open)play('hiss',.8)}
    if(watAt&&!R.open&&!R.done)finish(t);
    if(watAt&&R.open&&!R.done&&t-R.tw>3)finish(t);
-   if(R.done){const k=Math.min(1,(performance.now()-R.cl)/900);$('#rzcl').setAttribute('d','M60 56 L'+(60-48*k)+' '+(56-44*k));$('#rzcr').setAttribute('d','M258 52 L'+(258+50*k)+' '+(52-40*k))}
+   if(R.done){const k=Math.min(1,(performance.now()-R.cl)/900);$('#rzcl').setAttribute('d','M90 50 L'+(90-70*k)+' '+(50-40*k));$('#rzcr').setAttribute('d','M228 46 L'+(228+72*k)+' '+(46-36*k))}
   }
   requestAnimationFrame(f);
  })();
