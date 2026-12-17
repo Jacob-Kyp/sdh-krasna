@@ -220,6 +220,15 @@ details.more{border-top:1px solid var(--line);padding-top:4px}details.more>summa
 @media (max-width:520px){.log-d{padding-left:0}}
 .errgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px}.errgrid>*{min-width:0}.errgrid input{width:100%}.errall{grid-column:1/-1}.errlist{margin:4px 0 8px;padding-left:20px}.errlist li{margin:3px 0}
 .brd-row{display:grid;grid-template-columns:minmax(0,1fr) 7.5em auto auto;gap:6px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}.brd-row input{width:100%;min-width:0}.brd-row .mut{grid-column:1/-1;margin:-2px 0 0}
+#upr-fab{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:60;display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+.upr-btn{width:52px;height:52px;border-radius:50%;font-size:1.4rem;padding:0;box-shadow:0 6px 20px #0008;background:var(--card2);border:1px solid var(--line)}
+.upr-menu{display:flex;flex-direction:column;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px;box-shadow:0 10px 30px #000a}
+#upr-bar{position:fixed;left:0;right:0;bottom:0;z-index:59;display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;background:var(--accent);color:var(--on);font-weight:700;padding:10px max(16px,env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+#upr-bar button{background:var(--bg);color:var(--fg);border-color:var(--bg)}
+body.upr-txt #upr-fab{bottom:calc(76px + env(safe-area-inset-bottom,0px))}
+body.upr-txt :is(#view,#dlg,#menu) :is(h1,h2,h3,h4,p,li,td,th,span,b,a,button,label,summary,figcaption,blockquote,small,i,strong,em):not([data-noxl] *):hover{outline:2px dashed var(--accent);outline-offset:2px;cursor:text}
+.upr-grp{margin:12px 0}.upr-grp h3{margin:0 0 4px}.upr-ord{list-style:none;padding:0;margin:4px 0 8px}.upr-ord li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line)}
+.upr-ord li>span:first-child{min-width:0;overflow-wrap:anywhere}.upr-arr{display:flex;gap:4px;flex:none}
 </style>
 <script>window.va=window.va||function(){(window.vaq=window.vaq||[]).push(arguments)};</script>
 <script defer src="/_vercel/insights/script.js"></script>
@@ -1295,7 +1304,7 @@ function render(){
  const pg=page(),focus=document.activeElement?.id,pos=document.activeElement?.selectionStart;
  document.querySelectorAll('#menu a[href^="#"]').forEach(a=>a.hash==='#'+pg?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
  $('#view').innerHTML=({dashboard,kalendar:calendar,statistiky:stats,tym:team,galerie:gallery,onas:about,mapa,aktuality:news,tipovacka,partneri,zprava:report,zabava:()=>(typeof Fun!=='undefined'?Fun.page():'<p>Zábava se nenačetla, obnov stránku.</p>'),trener})[pg]();
- $('#live').innerHTML=see('live')?liveBar():'';applyMenu();
+ $('#live').innerHTML=see('live')?liveBar():'';applyMenu();if(window.Upravy)Upravy.after();
  $('#lock').textContent=canWrite?'🔓 Odhlásit':session?'⚠️ Bez práv · Odhlásit':'🔒 Přihlásit';
  if(focus==='q'){$('#q').focus();try{$('#q').setSelectionRange(pos,pos)}catch{}}
 }
@@ -1523,6 +1532,7 @@ document.addEventListener('click',e=>{if(e.target.closest('[data-login]'))openLo
 <script src="js/zabava.js"></script>
 <script src="js/trener.js"></script>
 <script src="js/logy.js"></script>
+<script src="js/upravy.js"></script>
 
 </body>
 </html>

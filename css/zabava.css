@@ -109,3 +109,21 @@ h1 .fun-edit{font-size:.9rem}
 .fun-qact{display:flex;gap:6px;flex-wrap:wrap;margin-top:auto;padding-top:4px}
 .fun-heart[aria-pressed=true]{border-color:var(--accent)}
 .fun-qday blockquote{margin:6px 0 4px;font-size:1.15rem;font-weight:600;line-height:1.35;overflow-wrap:anywhere}
+/* 🚒 Strojník, 🧩 Sestav útok, 🔧 Rozdělovač */
+.fun-gasrow{justify-content:center}
+.fun-gas{min-width:220px;min-height:64px;font-size:1.2rem;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.fun-gas[aria-pressed=true]{filter:brightness(1.15);transform:scale(.97)}
+.ses-svg,.roz-svg{display:block;width:100%;max-width:340px;margin:8px auto;background:#16180f;border-radius:14px}
+.ses-lbl{fill:#f4f3ec;font:700 12px system-ui,sans-serif;text-anchor:middle;pointer-events:none}.ses-lbl-d{fill:#bcbfb1;font-weight:600}
+.ses-slot{cursor:pointer}.ses-slot circle{fill:rgba(250,204,21,.12);stroke:var(--accent);stroke-width:2;stroke-dasharray:4 3}
+.ses-slot text{fill:var(--accent);font:800 11px system-ui,sans-serif;text-anchor:middle;pointer-events:none}
+.ses-slot.ok circle{fill:#16a34a;stroke:#4ade80;stroke-dasharray:none}.ses-slot.ok text{fill:#fff}
+.ses-slot.bad circle{fill:#dc2626;stroke:#fca5a5}
+.ses-slot:focus-visible circle{stroke-width:4}
+.ses-toks{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:6px 0}
+.ses-tok{touch-action:none;user-select:none;-webkit-user-select:none;min-height:44px}
+.ses-tok[aria-pressed=true]{background:var(--accent);color:var(--on);border-color:var(--accent)}
+.ses-ghost{position:fixed;z-index:99;pointer-events:none;transform:translate(-50%,-60%);background:var(--accent);color:var(--on);box-shadow:0 8px 24px #0008}
+.roz-lev{cursor:pointer;transform-origin:150px 144px;transition:transform .12s}.roz-lev:focus-visible rect{stroke:#fff;stroke-width:3}
+.roz-btn[aria-pressed=true]{background:#ef4444;color:#fff;border-color:#ef4444}
+@media (prefers-reduced-motion:reduce){.roz-lev{transition:none}}
