@@ -126,3 +126,4 @@ h1 .fun-edit{font-size:.9rem}
 .ses-ghost{position:fixed;z-index:99;pointer-events:none;transform:translate(-50%,-60%);background:var(--accent);color:var(--on);box-shadow:0 8px 24px #0008}
 .roz-lev{cursor:grab;touch-action:none;outline:none}.roz-lev:focus-visible rect:last-child{stroke:#fff;stroke-width:3}
 .roz-btn[aria-pressed=true]{background:#ef4444;color:#fff;border-color:#ef4444}
+.fun-top{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px;align-items:start;margin:14px 0}.fun-top>*{margin:0!important;min-width:0}

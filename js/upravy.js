@@ -27,11 +27,11 @@ const origOf=n=>ORIG.has(n)?ORIG.get(n):n.data;
 
 // ===== Pořadí =====
 const pageKey=()=>{try{return page()}catch{return 'dashboard'}};
-const TOP=':scope > :is(section,article,details,div.card,a.card,button.card,a.tipcta,div.hero,div.tiles,div.fun-grid)';
-const INNER=[['.fun-grid','Hry'],['.grid2','Karty'],['.pgrid','Partneři'],['.tiles','Dlaždice']];
+const TOP=':scope > :is(section,article,details,div.card,a.card,button.card,a.tipcta,div.hero,div.tiles,div.fun-grid,div.fun-top)';
+const INNER=[['.fun-top','Smrček a hláška dne'],['.fun-grid','Hry'],['.grid2','Karty'],['.pgrid','Partneři'],['.tiles','Dlaždice']];
 // Text pro klíč bloku: bez tlačítek a poznámek jen pro správce (✏️, „skryto“), ať je klíč stejný pro správce i návštěvníky.
 const otext=el=>{if(!el)return '';let s='';const w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT);let n;while((n=w.nextNode())&&s.length<80){const p=n.parentElement,x=p&&p.closest('button,small,.fun-edit');if(x&&x!==el&&el.contains(x))continue;s+=origOf(n)}return s.replace(/\s+/g,' ').trim()};
-const DIST=['lastres','fun-mascot','fun-qday','goal','tipcta','hero','tiles','fun-grid','ahero','trn','fun-tm'];
+const DIST=['lastres','fun-mascot','fun-qday','goal','tipcta','hero','tiles','fun-grid','fun-top','ahero','trn','fun-tm'];
 function keyOf(el,sibs){
  if(el.dataset.ok)return 'k:'+el.dataset.ok;if(el.id)return '#'+el.id;if(el.dataset.sec)return 's:'+el.dataset.sec;
  const c=[...el.classList].find(x=>DIST.includes(x));if(c&&sibs.filter(s=>s.classList.contains(c)).length===1)return 'c:'+c;
@@ -39,7 +39,7 @@ function keyOf(el,sibs){
 }
 const label=el=>{const h=el.querySelector('h1,h2,h3,h4,summary,b,span');let t=(h||el).textContent.replace(/✏️/g,'').replace(/\s+/g,' ').trim();
  if(!t)t=el.classList.contains('fun-grid')?'Mřížka s hrami':el.classList.contains('tiles')?'Dlaždice s čísly':el.classList.contains('fun-mascot')?'Maskot Smrček':'Blok';
- if(el.classList.contains('fun-grid'))t='🎮 Mřížka s hrami';if(el.classList.contains('tiles')&&!h)t='🔢 Dlaždice s čísly';if(el.classList.contains('fun-mascot'))t='🌲 Maskot Smrček';
+ if(el.classList.contains('fun-grid'))t='🎮 Mřížka s hrami';if(el.classList.contains('fun-top'))t='🌲 Smrček a hláška dne';if(el.classList.contains('tiles')&&!h)t='🔢 Dlaždice s čísly';if(el.classList.contains('fun-mascot'))t='🌲 Maskot Smrček';
  return t.slice(0,70)};
 // Najde všechny kontejnery na stránce, které jde přeskládat.
 function containers(){

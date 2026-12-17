@@ -1029,7 +1029,7 @@ function zedSection(){
 function zedDay(){
  ensureZed();const ok=(zed||[]).filter(q=>q.schvaleno).sort((a,b)=>String(a.id).localeCompare(String(b.id)));if(!ok.length)return '';
  const q=ok[Math.floor(rng('zed'+today)()*ok.length)];
- return '<section class="card fun-qday"><h2>🧱 Hláška dne</h2><blockquote>„'+esc(q.text)+'“</blockquote>'+(zedWho(q)?'<p class="small mut">— '+esc(zedWho(q))+'</p>':'')+(see('tab_zabava')?'<a href="#zabava">Celá zeď hlášek →</a>':'')+'</section>';
+ return '<section class="card fun-qday"><h2>🧱 Hláška dne</h2><blockquote>„'+esc(q.text)+'“</blockquote>'+(zedWho(q)?'<p class="small mut">— '+esc(zedWho(q))+'</p>':'')+(on('zed')?'<button class="small" data-fun="tozed">Celá zeď hlášek ↓</button>':'')+'</section>';
 }
 function openZedAdd(){
  const names=crew().map(m=>m.name).filter(Boolean),adm=admin();armed=false;
@@ -1205,7 +1205,7 @@ function card(k,icon,fn,extra=''){return '<section class="card fun-card"><h2>'+i
 function page(){
  if(on('hra')&&board===null)loadBoard();
  let h='<h1>'+esc(T('uvod','nadpis'))+editBtn('uvod')+'</h1><p class="mut">'+esc(T('uvod','popis'))+' '+(on('tajny')?'<span class="small">Psst… zkus na webu napsat <b>krasna</b>, nebo 5× ťukni na nápis SDH Krásná nahoře.</span>':'')+'</p>'+
- '<div class="row"><button data-fun="sound" aria-pressed="'+soundOn()+'">'+(soundOn()?'🔊 Zvuky zapnuté':'🔇 Zvuky vypnuté')+'</button></div><div class="fun-grid">';
+ '<div class="row"><button data-fun="sound" aria-pressed="'+soundOn()+'">'+(soundOn()?'🔊 Zvuky zapnuté':'🔇 Zvuky vypnuté')+'</button></div>'+((on('maskot')||on('zed')||on('strojcasu'))?'<div class="fun-top">'+dash()+'</div>':'')+'<div class="fun-grid">';
  if(on('hra'))h+=card('hra','⏱️','game',(board&&board.length?'<h3>Žebříček</h3><ol class="fun-board">'+board.map(x=>'<li><b>'+esc(x.jmeno)+'</b> '+x.ms+' ms</li>').join('')+'</ol>':'<p class="small mut">Žebříček je zatím prázdný. Buď první!</p>')+bEditBtn('hra'));
  if(on('kviz'))h+=card('kviz','🧯','quiz');
  if(on('post'))h+=card('post','🧑‍🚒','post');
@@ -1230,7 +1230,7 @@ function page(){
  if(on('oscary'))h+=oscars();
  if(on('horoskop'))h+=horoscope();
  if(on('slovnik'))h+=section('📖 '+esc(T('slovnik','nadpis'))+editBtn('slovnik'),'<dl class="fun-dict">'+T('slovnik','pojmy').map(([t,d])=>'<dt>'+esc(t)+'</dt><dd>'+esc(d)+'</dd>').join('')+'</dl>');
- if(on('zed'))h+=zedSection();
+ if(on('zed'))h+=zedSection().replace('<section class="card">','<section class="card" id="fun-zed">');
  if(admin())h+=section('✏️ Texty mimo tuhle stránku','<p class="small mut">Tohle vidíš jen ty jako správce. Texty na stránce upravíš tužkou ✏️ u každého nadpisu.</p><div class="row"><button data-fun="edit" data-k="maskot">🌲 Hlášky a přání Smrčka</button><button data-fun="edit" data-k="hanba">🎲 Výmluvy u NP</button><button data-fun="edit" data-k="vyzva">📣 Text výzvy v Tipovačce</button><button data-fun="edit" data-k="popisek">✍️ Věty do popisků na IG</button></div>');
  return h;
 }
@@ -1483,7 +1483,7 @@ document.addEventListener('click',e=>{
   mdice:()=>memeDice('both'),mtext:()=>memeDice('text'),mphoto:()=>memeDice('photo'),mdel:()=>memDelete(d.id,b),edit:()=>openEdit(d.k),ereset:()=>resetCfg(d.k,b),
   mdl:()=>memeOut('dl'),mshare:()=>memeOut('share'),vote:()=>vote(d.k,d.v,b),oscsave:()=>oscSave(d.open),snd:()=>{const o=soundOn();store.set('zvuk','1');SND[d.s]();if(!o)store.set('zvuk','0')},
   squirt:()=>squirt(),trailer,bingo:()=>openBingo(false),bcell:()=>bingoCell(+d.i),bnew:()=>openBingo(true),duel:openDuel,dpick:()=>duelPick(d.s),dnext:duelRound,
-  terc:openTerc,savice:openSavice,proudy:openProudy,becka:openBecka,strojnik:openStroj,sestav:openSestav,rozdelovac:openRozd,sstart:saviceStart,scell:()=>saviceTap(+d.i,b),kom:openKom,komgo:()=>komGo(),komread:komRead,komrace:()=>komGo(d.id),vest:openVest,prez:openPrez,prezalt:()=>{if(prez){prez.k++;prezShow()}},prezcopy:()=>prezCopy(b),igcap:()=>openCap(d.id),igdice:capDice,igcopy:()=>capCopy(b),igback:()=>{if(cap)openDetail(cap.id)},pf:openPF,pfdice:()=>pfDice('both'),pfphoto:()=>pfDice('photo'),pftext:()=>pfDice('text'),pfpic:()=>pfPic(d.src),pfdl:()=>pfOut('dl'),pfshare:()=>pfOut('share'),zadd:openZedAdd,zheart:()=>zedHeart(d.id,b),zok:()=>zedApprove(d.id,b),zdel:()=>zedDelete(d.id,b),zedit:()=>openZedEdit(d.id),bedit:()=>openBoardEdit(d.g),bsave:()=>bSave(d.id,b),bdel:()=>bDel(d.id,b),bclear:()=>bClear(b),sound:()=>{store.set('zvuk',soundOn()?'0':'1');render()}}[f]||(()=>{}))();
+  terc:openTerc,savice:openSavice,proudy:openProudy,becka:openBecka,strojnik:openStroj,sestav:openSestav,rozdelovac:openRozd,sstart:saviceStart,scell:()=>saviceTap(+d.i,b),kom:openKom,komgo:()=>komGo(),komread:komRead,komrace:()=>komGo(d.id),vest:openVest,prez:openPrez,prezalt:()=>{if(prez){prez.k++;prezShow()}},prezcopy:()=>prezCopy(b),igcap:()=>openCap(d.id),igdice:capDice,igcopy:()=>capCopy(b),igback:()=>{if(cap)openDetail(cap.id)},pf:openPF,pfdice:()=>pfDice('both'),pfphoto:()=>pfDice('photo'),pftext:()=>pfDice('text'),pfpic:()=>pfPic(d.src),pfdl:()=>pfOut('dl'),pfshare:()=>pfOut('share'),zadd:openZedAdd,zheart:()=>zedHeart(d.id,b),zok:()=>zedApprove(d.id,b),zdel:()=>zedDelete(d.id,b),zedit:()=>openZedEdit(d.id),bedit:()=>openBoardEdit(d.g),bsave:()=>bSave(d.id,b),bdel:()=>bDel(d.id,b),bclear:()=>bClear(b),tozed:()=>document.getElementById('fun-zed')?.scrollIntoView({behavior:reduced()?'auto':'smooth',block:'start'}),sound:()=>{store.set('zvuk',soundOn()?'0':'1');render()}}[f]||(()=>{}))();
 });
 window.Fun={page,dash,nextExtra,excuseBlock,onDetail,memberExtra,tipShare,on,squirt};
 })();
