@@ -14,6 +14,7 @@ const LBL=()=>LBLc||(LBLc={
  aktuality:lbl(typeof NEWS!=='undefined'?NEWS:[]),partneri:lbl(typeof PARTNER!=='undefined'?PARTNER:[]),
  odznaky:{icon:'Ikona',name:'Název',desc:'Popis',metric:'Co se počítá',threshold:'Hranice',scope:'Rozsah',order:'Pořadí'},
  hlasky:{text:'Text',kdo:'Kdo to řekl',kdy:'Kdy',schvaleno:'Schváleno'},
+ hra:{jmeno:'Jméno',ms:'Čas (ms)'},skore:{jmeno:'Jméno',ms:'Čas (ms)'},tipy:{jmeno:'Jméno',cas:'Čas (s)'},
  nastaveni:typeof VIS!=='undefined'?Object.fromEntries(VIS.flatMap(([,l])=>l)):{}
 });
 const CO={zavody:'závod',tym:'člena týmu',galerie:'položku v galerii',aktuality:'aktualitu',partneri:'partnera',odznaky:'odznak',nastaveni:'nastavení',hlasky:'hlášku',tipy:'tip',hra:'výsledek reakční hry',skore:'skóre ve hře',hlasy:'hlas v anketě'};
@@ -64,7 +65,7 @@ function changes(r){
  const z=r.zmeny;if(r.akce!=='uprava'||!z||typeof z!=='object')return '';
  const lb=LBL()[r.tabulka]||{};
  return '<ul class="log-ch">'+Object.entries(z).map(([k,v])=>{
-  const name=esc(lb[k]||k.replace(/\./g,' › '));
+  const em=/^errNotes\.(.+)$/.exec(k),name=esc(em?'Co udělal '+(member(em[1])?.name||'?'):lb[k]||k.replace(/\./g,' › '));
   if(Array.isArray(v))return '<li><b>'+name+'</b>: <span class="log-old">'+val(k,v[0],r.tabulka,r.zaznam)+'</span> → '+val(k,v[1],r.tabulka,r.zaznam)+'</li>';
   const p=Array.isArray(v?.['+'])?v['+']:[],m=Array.isArray(v?.['-'])?v['-']:[];
   if(!p.length&&!m.length)return '<li><b>'+name+'</b>: změněné pořadí</li>';

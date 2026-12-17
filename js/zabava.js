@@ -715,7 +715,56 @@ async function loadSkore(hra){if(!sb){boards[hra]=[];return}try{const {data:rows
  const best={};for(const x of rows){const k=x.jmeno.trim().toLowerCase();if(!best[k]||x.ms<best[k].ms)best[k]=x}boards[hra]=Object.values(best).sort((a,b)=>a.ms-b.ms).slice(0,10)}catch{boards[hra]=[]}
  if(location.hash==='#zabava')render()}
 const secs=ms=>(ms/1000).toFixed(2).replace('.',',')+' s';
-const boardHtml=hra=>boards[hra]&&boards[hra].length?'<h3>Žebříček</h3><ol class="fun-board">'+boards[hra].map(x=>'<li><b>'+esc(x.jmeno)+'</b> '+secs(x.ms)+'</li>').join('')+'</ol>':'<p class="small mut">Žebříček je zatím prázdný. Buď první!</p>';
+const boardHtml=hra=>boards[hra]&&boards[hra].length?'<h3>Žebříček</h3><ol class="fun-board">'+boards[hra].map(x=>'<li><b>'+esc(x.jmeno)+'</b> '+secs(x.ms)+'</li>').join('')+'</ol>'+bEditBtn(hra):'<p class="small mut">Žebříček je zatím prázdný. Buď první!</p>'+bEditBtn(hra);
+// ✏️ Správce: úpravy žebříčků (jména i časy). Reakční hra je v tabulce hra (ms), terč a savice v tabulce skore (ms, na webu v sekundách).
+const BRD={hra:{t:'hra',nm:'Reakční hra',unit:'ms',min:100,max:3000},terc:{t:'skore',nm:'Sestřel terč',unit:'s',min:500,max:120000},savice:{t:'skore',nm:'Spoj savice',unit:'s',min:500,max:120000}};
+const bEditBtn=g=>admin()?'<p class="small"><button class="small" data-fun="bedit" data-g="'+g+'">✏️ Upravit žebříček</button></p>':'';
+let bed=null;
+const bShow=(g,ms)=>BRD[g].unit==='ms'?String(ms):(ms/1000).toFixed(2).replace('.',',');
+const bParse=(g,v)=>{const n=parseFloat(String(v).replace(',','.').replace(/[^\d.]/g,''));if(!Number.isFinite(n))return null;return BRD[g].unit==='ms'?Math.round(n):Math.round(n*1000)};
+async function bLoad(){
+ const g=bed.g,c=BRD[g];bed.rows=null;bPaint();
+ try{let q=sb.from(c.t).select('id,jmeno,ms,created_at');if(c.t==='skore')q=q.eq('hra',g);const {data:rows,error}=await q.order('ms',{ascending:true}).limit(500);if(error)throw error;bed.rows=rows||[]}catch{bed.rows=[];bed.msg='Žebříček se nenačetl.'}
+ bPaint();
+}
+function bRefreshBoards(g){if(g==='hra'){board=null;loadBoard()}else{boards[g]=null;loadSkore(g)}}
+function bPaint(){
+ const box=$('#bedbox');if(!box||!bed)return;const g=bed.g,c=BRD[g],u=c.unit==='ms'?'ms':'s';
+ box.innerHTML=(bed.msg?'<p class="small" role="status">'+esc(bed.msg)+'</p>':'')+(!bed.rows?'<p class="mut">Načítám…</p>':!bed.rows.length?'<p class="mut">Žebříček je prázdný.</p>':
+  bed.rows.map(x=>'<div class="brd-row" data-bid="'+esc(x.id)+'"><input aria-label="Jméno" maxlength="20" value="'+esc(x.jmeno)+'" data-bn><input aria-label="Čas ('+u+')" inputmode="decimal" value="'+esc(bShow(g,x.ms))+'" data-bt><button class="small" data-fun="bsave" data-id="'+esc(x.id)+'" title="Uložit">💾</button><button class="small" data-fun="bdel" data-id="'+esc(x.id)+'" title="Smazat">🗑️</button>'+(x.created_at?'<span class="small mut">'+esc(new Date(x.created_at).toLocaleDateString('cs-CZ'))+'</span>':'')+'</div>').join(''))+
+  (bed.rows&&bed.rows.length?'<div class="row" style="margin-top:12px"><button class="small" data-fun="bclear">🧹 Smazat celý žebříček</button></div>':'');
+}
+function openBoardEdit(g){
+ if(!admin()||!BRD[g]||!sb)return;const c=BRD[g],u=c.unit==='ms'?'ms':'s';armed=false;bed={g,rows:null,msg:''};
+ dlg('<h2>✏️ Žebříček: '+esc(c.nm)+'</h2><p class="small mut">Na webu se ukazuje nejlepší čas každého jména (prvních 10). Tady jsou všechny zapsané pokusy, můžeš opravit jméno i čas ('+u+'), smazat nebo přidat ručně.</p>'+
+  '<form id="badd" class="brd-row"><input name="j" maxlength="20" placeholder="Jméno" aria-label="Jméno" required><input name="t" inputmode="decimal" placeholder="Čas ('+u+')" aria-label="Čas ('+u+')" required><button class="small pri">➕ Přidat</button><span></span></form>'+
+  '<div id="bedbox"></div><div class="row" style="margin-top:12px"><button type="button" data-close>Zavřít</button></div>');
+ $('#badd').onsubmit=async e=>{e.preventDefault();const f=e.target,j=sanitizeName(f.j.value),ms=bParse(g,f.t.value);
+  if(j.length<2){bed.msg='Jméno musí mít aspoň 2 znaky.';return bPaint()}
+  if(ms==null||ms<c.min||ms>c.max){bed.msg='Čas musí být mezi '+bShow(g,c.min)+' a '+bShow(g,c.max)+' '+u+'.';return bPaint()}
+  const row=c.t==='skore'?{hra:g,jmeno:j,ms}:{jmeno:j,ms};
+  try{const {error}=await sb.from(c.t).insert(row);if(error)throw error;f.reset();bed.msg='✓ Přidáno.';bRefreshBoards(g);bLoad()}catch{bed.msg='Přidání se nepovedlo.';bPaint()}};
+ bLoad();
+}
+async function bSave(id,b){
+ const g=bed.g,c=BRD[g],r=b.closest('.brd-row'),j=sanitizeName(r.querySelector('[data-bn]').value),ms=bParse(g,r.querySelector('[data-bt]').value),u=c.unit==='ms'?'ms':'s';
+ if(j.length<2){bed.msg='Jméno musí mít aspoň 2 znaky.';return bPaint()}
+ if(ms==null||ms<c.min||ms>c.max){bed.msg='Čas musí být mezi '+bShow(g,c.min)+' a '+bShow(g,c.max)+' '+u+'.';return bPaint()}
+ b.disabled=true;
+ try{const {data:rows,error}=await sb.from(c.t).update({jmeno:j,ms}).eq('id',id).select('id');if(error)throw error;if(!rows||!rows.length)throw 0;bed.msg='✓ Uloženo: '+j+' '+bShow(g,ms)+' '+u;bRefreshBoards(g);bLoad()}
+ catch{b.disabled=false;bed.msg='Uložení se nepovedlo.';bPaint()}
+}
+async function bDel(id,b){
+ if(armed!=='bdel'+id){armed='bdel'+id;b.textContent='Smazat?';b.classList.add('pri');return}
+ armed=false;b.disabled=true;
+ try{const {error}=await sb.from(BRD[bed.g].t).delete().eq('id',id);if(error)throw error;bed.msg='✓ Smazáno.';bRefreshBoards(bed.g);bLoad()}catch{b.disabled=false;bed.msg='Smazání se nepovedlo.';bPaint()}
+}
+async function bClear(b){
+ if(armed!=='bclear'){armed='bclear';b.textContent='🧹 Opravdu smazat všech '+bed.rows.length+' záznamů?';b.classList.add('pri');return}
+ armed=false;b.disabled=true;const ids=bed.rows.map(x=>x.id),t=BRD[bed.g].t;
+ try{for(let i=0;i<ids.length;i+=100){const {error}=await sb.from(t).delete().in('id',ids.slice(i,i+100));if(error)throw error}bed.msg='✓ Žebříček je prázdný.';bRefreshBoards(bed.g);bLoad()}
+ catch{bed.msg='Mazání se nepovedlo celé. Zkus to znovu.';bLoad()}
+}
 function skoreForm(hra,ms,el){
  const saved=store.get('hra_jmeno')||'';
  el.innerHTML='<form class="row fun-sform"><input name="jmeno" maxlength="20" required placeholder="Tvoje jméno do žebříčku" value="'+esc(saved)+'" aria-label="Jméno do žebříčku"><button class="pri">Zapsat</button></form><p class="small fun-smsg" role="status"></p>';
@@ -943,7 +992,7 @@ function zedItem(q){
  const mine=!!store.get('srdce_'+q.id),n=zedHearts[q.id]||0;
  return '<figure class="fun-q"><blockquote>„'+esc(q.text)+'“</blockquote>'+(zedWho(q)?'<figcaption>— '+esc(zedWho(q))+'</figcaption>':'')+'<div class="fun-qact">'+
   (q.schvaleno?'<button class="small fun-heart" data-fun="zheart" data-id="'+esc(q.id)+'" aria-pressed="'+mine+'" aria-label="Srdíčko, zatím '+n+'">'+(mine?'❤️':'🤍')+' '+n+'</button>':'<button class="small pri" data-fun="zok" data-id="'+esc(q.id)+'">✅ Schválit</button>')+
-  (admin()?'<button class="small" data-fun="zdel" data-id="'+esc(q.id)+'">🗑️ Smazat</button>':'')+'</div></figure>';
+  (admin()?'<button class="small" data-fun="zedit" data-id="'+esc(q.id)+'">✏️ Upravit</button><button class="small" data-fun="zdel" data-id="'+esc(q.id)+'">🗑️ Smazat</button>':'')+'</div></figure>';
 }
 function zedSection(){
  ensureZed();
@@ -979,6 +1028,19 @@ async function zedHeart(id,b){
  catch{zedHearts[id]=Math.max(0,zedHearts[id]-1);store.set('srdce_'+id,'');b.textContent='🤍 '+zedHearts[id];b.setAttribute('aria-pressed','false')}
 }
 async function zedApprove(id,b){if(!admin())return;b.disabled=true;try{const {error}=await sb.from('hlasky').update({schvaleno:true}).eq('id',id);if(error)throw error;zed=null;render()}catch{b.disabled=false;b.textContent='Nepovedlo se'}}
+function openZedEdit(id){
+ if(!admin())return;const q=(zed||[]).find(x=>String(x.id)===String(id));if(!q)return;const names=crew().map(m=>m.name).filter(Boolean);armed=false;
+ dlg('<h2>✏️ Upravit hlášku</h2><form id="zef"><label>Hláška<textarea name="t" rows="3" maxlength="300" required>'+esc(q.text)+'</textarea></label>'+
+  '<label>Kdo to řekl<input name="k" maxlength="40" list="zkdo2" value="'+esc(q.kdo||'')+'" placeholder="nepovinné"><datalist id="zkdo2">'+names.map(n=>'<option value="'+esc(n)+'">').join('')+'</datalist></label>'+
+  '<label>Kdy a kde<input name="w" maxlength="60" value="'+esc(q.kdy||'')+'" placeholder="např. Košatka 2026"></label>'+
+  '<label class="npl"><input type="checkbox" name="ok"'+(q.schvaleno?' checked':'')+'> Je na zdi (schválená)</label>'+
+  '<div class="row"><button class="pri">Uložit</button><button type="button" data-close>Zavřít</button></div><p id="zmsg" role="status" class="small"></p></form>');
+ $('#zef').onsubmit=async e=>{e.preventDefault();const f=e.target,b=f.querySelector('.pri'),cl=v=>String(v||'').replace(/\s+/g,' ').trim(),t=cl(f.t.value);
+  if(t.length<3){$('#zmsg').textContent='Hláška je moc krátká.';return}
+  b.disabled=true;$('#zmsg').textContent='Ukládám…';
+  try{const {data:rows,error}=await sb.from('hlasky').update({text:t.slice(0,300),kdo:cl(f.k.value).slice(0,40),kdy:cl(f.w.value).slice(0,60),schvaleno:f.ok.checked}).eq('id',q.id).select('id');if(error)throw error;if(!rows||!rows.length)throw 0;
+   zed=null;$('#dlg').close();render()}catch{b.disabled=false;$('#zmsg').textContent='Uložení se nepovedlo. Zkus to znovu.'}};
+}
 async function zedDelete(id,b){
  if(!admin())return;if(armed!=='zdel'+id){armed='zdel'+id;b.textContent='🗑️ Opravdu smazat?';return}
  armed=false;b.disabled=true;try{const {error}=await sb.from('hlasky').delete().eq('id',id);if(error)throw error;zed=null;render()}catch{b.disabled=false;b.textContent='Nepovedlo se'}
@@ -1109,7 +1171,7 @@ function page(){
  if(on('hra')&&board===null)loadBoard();
  let h='<h1>'+esc(T('uvod','nadpis'))+editBtn('uvod')+'</h1><p class="mut">'+esc(T('uvod','popis'))+' '+(on('tajny')?'<span class="small">Psst… zkus na webu napsat <b>krasna</b>, nebo 5× ťukni na nápis SDH Krásná nahoře.</span>':'')+'</p>'+
  '<div class="row"><button data-fun="sound" aria-pressed="'+soundOn()+'">'+(soundOn()?'🔊 Zvuky zapnuté':'🔇 Zvuky vypnuté')+'</button></div><div class="fun-grid">';
- if(on('hra'))h+=card('hra','⏱️','game',board&&board.length?'<h3>Žebříček</h3><ol class="fun-board">'+board.map(x=>'<li><b>'+esc(x.jmeno)+'</b> '+x.ms+' ms</li>').join('')+'</ol>':'<p class="small mut">Žebříček je zatím prázdný. Buď první!</p>');
+ if(on('hra'))h+=card('hra','⏱️','game',(board&&board.length?'<h3>Žebříček</h3><ol class="fun-board">'+board.map(x=>'<li><b>'+esc(x.jmeno)+'</b> '+x.ms+' ms</li>').join('')+'</ol>':'<p class="small mut">Žebříček je zatím prázdný. Buď první!</p>')+bEditBtn('hra'));
  if(on('kviz'))h+=card('kviz','🧯','quiz');
  if(on('post'))h+=card('post','🧑‍🚒','post');
  if(on('pamet'))h+=card('pamet','🧠','memory');
@@ -1147,7 +1209,7 @@ document.addEventListener('click',e=>{
   mdice:()=>memeDice('both'),mtext:()=>memeDice('text'),mphoto:()=>memeDice('photo'),mdel:()=>memDelete(d.id,b),edit:()=>openEdit(d.k),ereset:()=>resetCfg(d.k,b),
   mdl:()=>memeOut('dl'),mshare:()=>memeOut('share'),vote:()=>vote(d.k,d.v,b),oscsave:()=>oscSave(d.open),snd:()=>{const o=soundOn();store.set('zvuk','1');SND[d.s]();if(!o)store.set('zvuk','0')},
   squirt:()=>squirt(),trailer,bingo:()=>openBingo(false),bcell:()=>bingoCell(+d.i),bnew:()=>openBingo(true),duel:openDuel,dpick:()=>duelPick(d.s),dnext:duelRound,
-  terc:openTerc,savice:openSavice,sstart:saviceStart,scell:()=>saviceTap(+d.i,b),kom:openKom,komgo:()=>komGo(),komread:komRead,komrace:()=>komGo(d.id),vest:openVest,prez:openPrez,prezalt:()=>{if(prez){prez.k++;prezShow()}},prezcopy:()=>prezCopy(b),igcap:()=>openCap(d.id),igdice:capDice,igcopy:()=>capCopy(b),igback:()=>{if(cap)openDetail(cap.id)},pf:openPF,pfdice:()=>pfDice('both'),pfphoto:()=>pfDice('photo'),pftext:()=>pfDice('text'),pfpic:()=>pfPic(d.src),pfdl:()=>pfOut('dl'),pfshare:()=>pfOut('share'),zadd:openZedAdd,zheart:()=>zedHeart(d.id,b),zok:()=>zedApprove(d.id,b),zdel:()=>zedDelete(d.id,b),sound:()=>{store.set('zvuk',soundOn()?'0':'1');render()}}[f]||(()=>{}))();
+  terc:openTerc,savice:openSavice,sstart:saviceStart,scell:()=>saviceTap(+d.i,b),kom:openKom,komgo:()=>komGo(),komread:komRead,komrace:()=>komGo(d.id),vest:openVest,prez:openPrez,prezalt:()=>{if(prez){prez.k++;prezShow()}},prezcopy:()=>prezCopy(b),igcap:()=>openCap(d.id),igdice:capDice,igcopy:()=>capCopy(b),igback:()=>{if(cap)openDetail(cap.id)},pf:openPF,pfdice:()=>pfDice('both'),pfphoto:()=>pfDice('photo'),pftext:()=>pfDice('text'),pfpic:()=>pfPic(d.src),pfdl:()=>pfOut('dl'),pfshare:()=>pfOut('share'),zadd:openZedAdd,zheart:()=>zedHeart(d.id,b),zok:()=>zedApprove(d.id,b),zdel:()=>zedDelete(d.id,b),zedit:()=>openZedEdit(d.id),bedit:()=>openBoardEdit(d.g),bsave:()=>bSave(d.id,b),bdel:()=>bDel(d.id,b),bclear:()=>bClear(b),sound:()=>{store.set('zvuk',soundOn()?'0':'1');render()}}[f]||(()=>{}))();
 });
 window.Fun={page,dash,nextExtra,excuseBlock,onDetail,memberExtra,tipShare,on,squirt};
 })();
