@@ -1,7 +1,7 @@
 // SDH Krásná – nové funkce (část 2): klikací dlaždice s grafy.
 // Samostatný soubor. Nic v databázi nemění, jen čte data, která web už načetl.
 // Vypnutí: smazat řádek s js/funkce.js a css/funkce.css v index.html.
-/* global data,esc,fmt,day,today,F,filt,races,ran,counted,time,raceList,MONTHS,sum,mean */
+/* global data,esc,fmt,day,today,F,filt,races,ran,counted,time,raceList,MONTHS,sum,mean,lineup,catOf,playerStats,skipAbs,render */
 (()=>{
 'use strict';
 const $=s=>document.querySelector(s);
@@ -81,5 +81,51 @@ function go(e){
 document.addEventListener('click',go);
 document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches?.('[data-chart]')){go(e)}});
 
-window.Fx={chart};
+// ---------- stupně vítězů ----------
+// items: [{n,s,href|open}] – n a s jsou už bezpečné HTML (volající je escapuje)
+function podium(items){
+ if(!items.length)return '';
+ const o=[items[1],items[0],items[2]],cls=['p2','p1','p3'],pl=[2,1,3];
+ return '<div class="fx-podium">'+o.map((it,i)=>{
+  if(!it)return '<div></div>';
+  const inner='<div class="fx-who"><span>'+it.n+'</span><small>'+it.s+'</small></div><div class="fx-blk">'+pl[i]+'</div>';
+  return it.href?'<a class="fx-pd '+cls[i]+'" href="'+it.href+'">'+inner+'</a>':it.open?'<button type="button" class="fx-pd '+cls[i]+'" data-open="'+it.open+'">'+inner+'</button>':'<div class="fx-pd '+cls[i]+'">'+inner+'</div>';
+ }).join('')+'</div>';
+}
+
+// ---------- Impact: o kolik je průměr mužů lepší, když hráč běží ----------
+function impactOf(m,list){
+ const rows=list.filter(r=>counted(r)&&catOf(r)==='muzi'&&lineup(r).length);
+ const w=rows.filter(r=>lineup(r).includes(m.id)).map(time),wo=rows.filter(r=>!lineup(r).includes(m.id)).map(time);
+ if(w.length<3||wo.length<3)return null;
+ return {imp:mean(wo)-mean(w),w:mean(w),wo:mean(wo),wn:w.length,won:wo.length};
+}
+function impactHtml(x){
+ const i=impactOf(x.m,x.list);
+ if(!i)return '<span class="mut" title="Potřebujeme aspoň 3 závody s ním a 3 bez něj">–</span>';
+ const up=i.imp>0.005,dn=i.imp<-0.005;
+ return '<b class="'+(up?'fx-up':dn?'fx-down':'')+'" title="S ním '+cz(i.w)+' s ('+i.wn+' útoků), bez něj '+cz(i.wo)+' s ('+i.won+' útoků)">'+(up?'+':dn?'−':'')+cz(Math.abs(i.imp))+' s</b>';
+}
+
+// ---------- vršek stránky Tým: nejvíc startů + Impact, přepínač Sezóna / Kariéra ----------
+const TM={mode:'season'};
+function teamTop(){
+ const all=races().filter(ran),year=today.slice(0,4),list=TM.mode==='season'?all.filter(r=>r.date.startsWith(year)):all;
+ const rows=data.tym.map(m=>({m,s:playerStats(m,list),x:{m,list}})).filter(o=>o.s.starts>0).sort((a,b)=>b.s.starts-a.s.starts||String(a.m.name).localeCompare(String(b.m.name),'cs'));
+ const nm=m=>esc(m.nick||String(m.name).split(' ')[0]);
+ let h='<section class="card fx-top"><div class="row between"><h2 style="margin:0">🏅 Nejvíc startů</h2><div class="fx-seg" role="group" aria-label="Období">'+
+  [['season',year],['career','Celá kariéra']].map(([k,t])=>'<button type="button" data-fxtm="'+k+'" aria-pressed="'+(TM.mode===k)+'">'+(k==='season'?'Sezóna ':'')+t+'</button>').join('')+'</div></div>';
+ if(!rows.length)return h+'<p class="mut">V tomhle období zatím nejsou zapsané sestavy.</p></section>';
+ h+=podium(rows.slice(0,3).map(o=>({n:nm(o.m),s:o.s.starts+' startů'+(o.s.att!=null?' · '+o.s.att+' %':''),href:'#clen-'+encodeURIComponent(o.m.id)})));
+ const imp=rows.map(o=>({o,i:impactOf(o.m,list)})).filter(z=>z.i).sort((a,b)=>b.i.imp-a.i.imp);
+ h+='<h3>🔥 Impact</h3>'+(imp.length?'<div class="scroll"><table><tr><th>Kdo</th><th>S ním</th><th>Bez něj</th><th>Rozdíl</th></tr>'+imp.map(z=>'<tr><td>'+nm(z.o.m)+'</td><td>'+cz(z.i.w)+' s <span class="mut small">('+z.i.wn+')</span></td><td>'+cz(z.i.wo)+' s <span class="mut small">('+z.i.won+')</span></td><td>'+impactHtml(z.o.x)+'</td></tr>').join('')+'</table></div>':'<p class="mut">Zatím málo dat.</p>')+
+  '<div class="fx-what"><b>Co je Impact?</b> O kolik sekund je průměrný čas mužů lepší, když dotyčný běží, oproti závodům bez něj. Zelené plus znamená, že s ním jsme rychlejší. Počítá se až od 3 platných závodů s ním i bez něj a nejsou v tom netradiční závody ani závody bez zapsané sestavy.</div></section>';
+ return h;
+}
+document.addEventListener('click',e=>{
+ const b=e.target.closest('[data-fxtm]');if(!b)return;
+ TM.mode=b.dataset.fxtm;render();
+});
+
+window.Fx={chart,podium,teamTop,impactHtml};
 })();
