@@ -1376,6 +1376,30 @@ function startCrop(src){
   else{x+=e.clientX-prev[0];y+=e.clientY-prev[1];draw()}};
  const up=e=>{pts.delete(e.pointerId);if(pts.size<2)pinch=null};cb.onpointerup=up;cb.onpointercancel=up;
 }
+// Web si pamatuje údaje z minulých ročníků stejného závodu
+const nkey=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\b(19|20)\d\d\b/g,'').replace(/[^a-z0-9]+/g,' ').trim();
+const dayFromStart=v=>{v=String(v||'').trim().toLowerCase();if(!v)return '';if(/noc/.test(v))return 'noční';const m=v.match(/^(\d{1,2})[:.]?(\d{2})?/);if(!m)return '';const h=+m[1];return h>=19||h<5?'noční':'denní'};
+function rememberRace(rec){
+ const f=$('#f');if(!f)return;const nm=f.querySelector('input[name=name]');if(!nm)return;
+ const KEYS=['league','leagueOther','start','variant','daytime','surface','surfaceRun','kmTam','kmZpet','coords','kde'];
+ const touched=new Set();f.addEventListener('input',e=>{if(e.target.name&&e.target!==nm)touched.add(e.target.name)});f.addEventListener('change',e=>{if(e.isTrusted&&e.target.name&&e.target!==nm)touched.add(e.target.name)});
+ const names=[...new Set(data.zavody.filter(r=>r.league!=='Trénink'&&r.name).map(r=>r.name))].sort((a,b)=>a.localeCompare(b,'cs'));
+ if(!$('#zavnames')){const dl=document.createElement('datalist');dl.id='zavnames';document.body.appendChild(dl)}
+ $('#zavnames').innerHTML=names.map(n=>'<option value="'+esc(n)+'">').join('');nm.setAttribute('list','zavnames');
+ let hint=f.querySelector('#memhint');if(!hint){hint=document.createElement('p');hint.id='memhint';hint.className='small mut full';hint.hidden=true;(nm.closest('label')||nm).after(hint)}
+ const fill=()=>{
+  const k=nkey(nm.value);if(!k)return;const prev=data.zavody.filter(r=>r.id!==rec.id&&nkey(r.name)===k&&r.league!=='Trénink').sort((a,b)=>String(b.date).localeCompare(String(a.date)))[0];
+  if(!prev){hint.hidden=true;return}const done=[];
+  for(const key of KEYS){const el=f.querySelector('[name='+key+']');if(!el||touched.has(key)||el.disabled&&key!=='leagueOther')continue;const pv=String(prev[key]??'').trim();if(!pv)continue;
+   const cur=String(el.value||'').trim(),isDefault=!cur||(key==='league'&&!rec.id&&!String(rec.league||'').trim());if(!isDefault)continue;
+   if(el.tagName==='SELECT'&&![...el.options].some(o=>o.value===pv))continue;el.value=pv;el.dispatchEvent(new Event('change',{bubbles:true}));done.push(key)}
+  const st=f.querySelector('[name=start]'),dtm=f.querySelector('[name=daytime]');if(st&&dtm&&!dtm.value&&!touched.has('daytime')){const d=dayFromStart(st.value);if(d){dtm.value=d;done.push('daytime')}}
+  hint.hidden=!done.length;if(done.length)hint.textContent='💾 Doplněno podle minulého ročníku ('+day(prev.date)+'). Klidně přepiš.';
+ };
+ nm.addEventListener('change',fill);nm.addEventListener('blur',fill);if(!rec.id&&nm.value)fill();else if(rec.id)fill();
+ const st=f.querySelector('[name=start]'),dtm=f.querySelector('[name=daytime]');
+ if(st&&dtm)st.addEventListener('input',()=>{if(touched.has('daytime'))return;const d=dayFromStart(st.value);if(d)dtm.value=d});
+}
 function quickPick(full=false){
  const t=new Date(today+'T12:00:00'),wd=(t.getDay()+6)%7,iso=x=>x.toISOString().slice(0,10);
  const from=new Date(t);from.setDate(t.getDate()-wd-1);const to=new Date(t);to.setDate(t.getDate()-wd+6);
@@ -1410,6 +1434,7 @@ function openForm(k,rec={},quick=false){
  (isRace?'<div class="full"><p class="mut small" data-lineuplbl>Sestava na startu</p><div class="checks">'+(data.tym.map(m=>'<label><input type="checkbox" name="lineup" value="'+esc(m.id)+'"'+(lineup(rec).includes(m.id)?' checked':'')+'>'+esc(m.name)+'</label>').join('')||'<span class="mut small">Nejdřív přidejte členy v záložce Náš tým.</span>')+'</div></div>':'')+
  '<div class="row full"><button class="pri">Uložit</button><button type="button" data-close>Zrušit</button>'+(!isRace&&k!=='nastaveni'&&rec.id?'<button type="button" data-del="'+k+'/'+esc(rec.id)+'">'+(k==='tym'?'Smazat člena':k==='aktuality'?'Smazat aktualitu':k==='partneri'?'Smazat partnera':k==='galerie'?'Smazat z galerie':'Smazat odznak')+'</button>':'')+'</div><p id="err" class="full" role="alert"></p></form>';
  if(!$('#dlg').open)$('#dlg').showModal();
+ if(isRace)rememberRace(rec);
  if(isRace){const npS=$('#f select[name=np]'),et=$('#f input[name=errText]');
   if(npS&&et){const lab=npS.closest('label,[data-f]');const w=document.createElement('label');w.className='full';w.id='npwhy2';w.innerHTML='❌ Důvod NP<input maxlength="300" autocomplete="off" placeholder="např. levý proud nedostřikl, rozpojená spojka">';const wi=w.querySelector('input');wi.value=et.value;(lab||npS).after(w);
    const sync=()=>{w.hidden=npS.value!=='ano'||npS.disabled};sync();npS.addEventListener('change',()=>{sync();if(npS.value==='ano')wi.focus()});
