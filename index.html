@@ -231,6 +231,7 @@ body.upr-txt :is(#view,#dlg,#menu) :is(h1,h2,h3,h4,p,li,td,th,span,b,a,button,la
 .upr-ord li>span:first-child{min-width:0;overflow-wrap:anywhere}.upr-arr{display:flex;gap:4px;flex:none}
 </style>
 <link rel="stylesheet" href="css/vzhled.css">
+<link rel="stylesheet" href="css/funkce.css">
 <script src="js/vzhled.js"></script>
 <script>window.va=window.va||function(){(window.vaq=window.vaq||[]).push(arguments)};</script>
 <script defer src="/_vercel/insights/script.js"></script>
@@ -301,7 +302,8 @@ const skipAbs=m=>m.skipAbsence==='ano'||(!m.skipAbsence&&m.role==='Náhradník')
 const going=r=>Array.isArray(r.going)?r.going:[];
 const page=()=>{const p=pageRaw();return p==='dashboard'||see('tab_'+p)?p:'dashboard'};
 const pageRaw=()=>{const h=location.hash.slice(1);if(h.startsWith('clen-'))return 'tym';if(h.startsWith('aktualita-'))return 'aktuality';return ['kalendar','statistiky','tym','galerie','onas','mapa','aktuality','tipovacka','partneri','zprava','zabava','trener'].includes(h)?h:'dashboard'};
-const tile=(i,l,v,extra='')=>'<div class="tile"><i>'+i+'</i><span>'+l+'</span><b>'+v+'</b>'+extra+'</div>';
+const CH=k=>' data-chart="'+k+'" role="button" tabindex="0" title="Ukázat graf"';
+const tile=(i,l,v,extra='',attr='')=>'<div class="tile"'+attr+'><i>'+i+'</i><span>'+l+'</span><b>'+v+'</b>'+extra+'</div>';
 const opt=(vals,sel)=>vals.map(([v,t])=>'<option value="'+esc(v)+'"'+(v===sel?' selected':'')+'>'+esc(t)+'</option>').join('');
 const tbl=(head,rows)=>rows.length?'<div class="scroll"><table><tr>'+head.map(h=>'<th>'+h+'</th>').join('')+'</tr>'+rows.map(r=>'<tr>'+r.map(c=>'<td>'+c+'</td>').join('')+'</tr>').join('')+'</table></div>':'<p class="mut">Zatím nezapsáno.</p>';
 const section=(t,b)=>'<section class="card"><h2>'+t+'</h2>'+b+'</section>';
@@ -445,10 +447,10 @@ function dashboard(){
  (ot&&tipsOk&&see('tab_tipovacka')?'<a class="tipcta" href="#tipovacka">🎯 Tipni si náš čas '+esc(kdeZav(ot))+' →</a>':'')+
  wrButtons()+
  (canWrite?'<div class="row"><button class="pri" data-quick>⚡ Rychlý zápis</button><button data-fullpick>+ Zapsat útok (vše)</button></div>':'')+
- (see('stats')?'<div class="hero"><div><span>🏆 OSOBÁK</span><b>'+fmt(best)+'</b></div><span>'+(best==null?'':esc(done.find(r=>counted(r)&&time(r)===best).name)+', '+day(done.find(r=>counted(r)&&time(r)===best).date))+'</span></div><div class="tiles">'+tile('⏱️','Průměr',fmt(mean(t)))+tile('🏅','Na bedně',medals+'×')+
- tile('🔥','Fazóna (bedny)',last.filter(r=>+r.rank>=1&&+r.rank<=3).length+' / '+last.length,'<div class="small mut">posledních 5 závodů</div>')+
- tile('📊','Úspěšnost',(done.length?Math.round(done.filter(r=>!r.np).length/done.length*100):0)+' %')+pointsTile(done)+
- tile('🗺️','Najeto celkem','≈ '+km+' km','<div class="small mut">muži i dorost</div>')+'</div>':'')+
+ (see('stats')?'<div class="hero"'+CH('pb')+'><div><span>🏆 OSOBÁK</span><b>'+fmt(best)+'</b></div><span>'+(best==null?'':esc(done.find(r=>counted(r)&&time(r)===best).name)+', '+day(done.find(r=>counted(r)&&time(r)===best).date))+'</span></div><div class="tiles">'+tile('⏱️','Průměr',fmt(mean(t)),'',CH('avg'))+tile('🏅','Na bedně',medals+'×','',CH('pod'))+
+ tile('🔥','Fazóna (bedny)',last.filter(r=>+r.rank>=1&&+r.rank<=3).length+' / '+last.length,'<div class="small mut">posledních 5 závodů</div>',CH('faz'))+
+ tile('📊','Úspěšnost',(done.length?Math.round(done.filter(r=>!r.np).length/done.length*100):0)+' %','',CH('ok'))+pointsTile(done)+
+ tile('🗺️','Najeto celkem','≈ '+km+' km','<div class="small mut">muži i dorost</div>',CH('km'))+'</div>':'')+
  (see('list')?'<h2 style="margin-top:22px">'+(planned?'Plánované akce':'Poslední závody')+'</h2><div class="row"><button data-planned class="'+(planned?'on':'')+'">Zobrazit plánované</button></div>'+
  '<div id="list">'+raceList(shown.slice(0,limit))+(shown.length>limit?'<button data-more>Zobrazit další starší závody</button>':'')+'</div><p class="mut small">Kilometry jsou odhad od naší hasičárny a nejsou přesné.</p>':'')+
  (see('costs')?costs():'')+
@@ -1576,6 +1578,7 @@ document.addEventListener('click',e=>{if(e.target.closest('[data-login]'))openLo
 <script src="js/zabava.js"></script>
 <script src="js/trener.js"></script>
 <script src="js/logy.js"></script>
+<script src="js/funkce.js"></script>
 <script src="js/upravy.js"></script>
 
 </body>

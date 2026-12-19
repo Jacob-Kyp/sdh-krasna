@@ -1,0 +1,85 @@
+// SDH Krásná – nové funkce (část 2): klikací dlaždice s grafy.
+// Samostatný soubor. Nic v databázi nemění, jen čte data, která web už načetl.
+// Vypnutí: smazat řádek s js/funkce.js a css/funkce.css v index.html.
+/* global data,esc,fmt,day,today,F,filt,races,ran,counted,time,raceList,MONTHS,sum,mean */
+(()=>{
+'use strict';
+const $=s=>document.querySelector(s);
+const cz=(v,d=2)=>v==null||!isFinite(v)?'–':v.toFixed(d).replace('.',',');
+const short=r=>{const [,m,d]=String(r.date).split('-');return (+d)+'. '+(+m)+'.'};
+const RM=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// ---------- čára s body ----------
+function lineChart(rows,series,o={}){
+ const labels=rows.map(short),all=series.flatMap(s=>s.v).filter(v=>v!=null);
+ if(all.length<2)return '<p class="mut">Graf se ukáže od dvou zapsaných hodnot.</p>';
+ const W=640,H=o.h||250,L=46,T=14,B=34,Rr=14,pw=W-L-Rr,ph=H-T-B,n=labels.length;
+ let lo=Math.min(...all),hi=Math.max(...all);const pad=(hi-lo)*.12||.5;lo-=pad;hi+=pad;
+ const x=i=>L+(n<2?pw/2:i*pw/(n-1)),y=v=>T+(v-lo)/(hi-lo)*ph;   // nahoře je rychlejší (nižší čas)
+ let s='<svg class="fx-ch" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+esc(o.label||'Graf')+'">';
+ for(let i=0;i<=4;i++){const v=lo+(hi-lo)*i/4;s+='<line x1="'+L+'" x2="'+(W-Rr)+'" y1="'+y(v)+'" y2="'+y(v)+'" stroke="rgba(255,255,255,.08)"/><text x="'+(L-8)+'" y="'+(y(v)+4)+'" text-anchor="end">'+cz(v,1)+'</text>'}
+ const every=Math.max(1,Math.ceil(n/8));
+ labels.forEach((l,i)=>{if(i%every===0||i===n-1)s+='<text x="'+x(i)+'" y="'+(H-10)+'" text-anchor="middle">'+esc(l)+'</text>'});
+ if(o.avg!=null)s+='<line x1="'+L+'" x2="'+(W-Rr)+'" y1="'+y(o.avg)+'" y2="'+y(o.avg)+'" stroke="#facc15" stroke-dasharray="5 6" opacity=".7"/><text x="'+(W-Rr)+'" y="'+(y(o.avg)-6)+'" text-anchor="end" style="fill:#facc15">průměr '+cz(o.avg)+' s</text>';
+ series.forEach((se,si)=>{
+  const pts=se.v.map((v,i)=>v==null?null:[x(i),y(v),i,v]).filter(Boolean);if(!pts.length)return;
+  let d='';
+  if(se.step)pts.forEach((p,k)=>{d+=(k?'H'+p[0]+'V'+p[1]:'M'+p[0]+' '+p[1])});else d='M'+pts.map(p=>p[0]+' '+p[1]).join(' L');
+  if(se.area&&!se.step)s+='<path d="'+d+' L'+pts[pts.length-1][0]+' '+(T+ph)+' L'+pts[0][0]+' '+(T+ph)+'Z" fill="'+se.c+'" opacity=".08"/>';
+  if(se.w!==0)s+='<path class="fx-draw" pathLength="1" d="'+d+'" fill="none" stroke="'+se.c+'" stroke-width="'+(se.w??2.5)+'" stroke-linejoin="round" stroke-linecap="round" style="animation-delay:'+(si*.25)+'s"/>';
+  if(se.dots!==false)pts.forEach((p,k)=>{const hl=se.hl&&se.hl(p[2]);s+='<circle class="fx-dot" cx="'+p[0]+'" cy="'+p[1]+'" r="'+(hl||se.w===0?6:4)+'" fill="'+(hl?'#facc15':se.c)+'" stroke="#141511" stroke-width="2" style="animation-delay:'+(.3+k*.05)+'s"><title>'+esc(day(rows[p[2]].date)+' · '+rows[p[2]].name+': '+cz(p[3])+' s')+'</title></circle>'});
+ });
+ return s+'</svg><p class="tiny mut" style="text-align:right;margin:2px 0 0">výš = rychleji</p>';
+}
+const bars=items=>{const mx=Math.max(1,...items.map(i=>i.v));return '<div class="fx-bars">'+items.map((it,k)=>'<div class="fx-br"><span>'+it.l+'</span><span class="fx-tr"><i style="width:'+Math.max(2,it.v/mx*100)+'%;background:'+(it.c||'#38bdf8')+';animation-delay:'+(k*.06)+'s"></i></span><b>'+it.t+'</b></div>').join('')+'</div>'};
+const what=t=>'<div class="fx-what"><b>Co tu vidím?</b> '+t+'</div>';
+
+// ---------- okno ----------
+function open(html){
+ const d=$('#dlg');if(!d)return;
+ d.innerHTML=html+'<div class="row"><button type="button" data-fxclose>Zavřít</button></div>';
+ if(!d.open)d.showModal();d.scrollTop=0;
+}
+document.addEventListener('click',e=>{if(e.target.closest('[data-fxclose]'))$('#dlg')?.close()});
+
+// ---------- grafy z dlaždic na dashboardu ----------
+function chart(k){
+ const all=filt(races()),done=all.filter(ran),ok=done.filter(counted),t=ok.map(time),best=t.length?Math.min(...t):null;
+ const medalR=done.filter(r=>+r.rank>=1&&+r.rank<=3);let h='';
+ if(k==='pb'){
+  let b=Infinity;const pbv=ok.map(r=>{b=Math.min(b,time(r));return b});
+  const imp=pbv.filter((v,i)=>i&&v<pbv[i-1]).length,pbR=ok.find(r=>time(r)===best);
+  h='<h2>🏆 Vývoj osobáku</h2><p class="mut">Šedě jsou všechny platné útoky, žlutě nejlepší čas do daného dne. Žluté body jsou dny, kdy padl nový osobák.</p>'+
+   lineChart(ok,[{v:t,c:'#64748b',w:1.6},{v:pbv,c:'#facc15',step:true,w:3,dots:false},{v:pbv.map((v,i)=>i===0||v<pbv[i-1]?v:null),c:'#facc15',w:0}],{label:'Vývoj osobáku'})+
+   what(ok.length?'Osobák se zlepšil '+imp+'×. Nejlepší čas '+cz(best)+' s padl '+esc(pbR.name)+' ('+day(pbR.date)+').':'Zatím nemáme žádný platný čas.');
+ }else if(k==='avg'){
+  h='<h2>⏱️ Časy závod po závodu</h2>'+lineChart(ok,[{v:t,c:'#38bdf8',area:true,hl:i=>t[i]===best}],{avg:mean(t),label:'Časy'})+
+   what('Každý bod je jeden platný útok. Žlutá přerušovaná čára je průměr '+cz(mean(t))+' s, žlutý bod je osobák.');
+ }else if(k==='pod'||k==='faz'){
+  const L=k==='pod'?medalR:done.slice(-5);
+  h='<h2>'+(k==='pod'?'🏅 Všechny bedny':'🔥 Posledních 5 závodů')+'</h2><div id="fx-list">'+(L.length?raceList(L.slice().reverse()):'<p class="mut">Zatím nic.</p>')+'</div>';
+ }else if(k==='ok'){
+  const m={};done.forEach(r=>{const x=m[r.date.slice(0,7)]||(m[r.date.slice(0,7)]={ok:0,np:0});r.np?x.np++:x.ok++});
+  const rows=Object.entries(m).sort();
+  h='<h2>📊 Platné a neplatné útoky po měsících</h2>'+(rows.length?bars(rows.map(([mm,x])=>({l:MONTHS[+mm.slice(5)-1]+(F.y?'':' '+mm.slice(2,4)),v:x.ok+x.np,t:x.ok+' ✓ · '+x.np+' NP',
+    c:x.np>x.ok?'#f87171':x.np?'linear-gradient(90deg,#4ade80 '+Math.round(x.ok/(x.ok+x.np)*100)+'%,#f87171 0)':'#4ade80'})))+what('Délka pruhu je počet závodů v měsíci. Zelená část jsou platné útoky, červená neplatné (NP).'):'<p class="mut">Zatím nic.</p>');
+ }else if(k==='km'){
+  const rows=data.zavody.filter(r=>r.date<=today&&(!F.y||r.date.startsWith(F.y))),m={};
+  rows.forEach(r=>{const mm=r.date.slice(0,7);m[mm]=(m[mm]||0)+(+r.km||0)});
+  const list=Object.entries(m).sort().filter(([,v])=>v>0);
+  h='<h2>🗺️ Kilometry po měsících</h2>'+(list.length?bars(list.map(([mm,v])=>({l:MONTHS[+mm.slice(5)-1]+(F.y?'':' '+mm.slice(2,4)),v,t:Math.round(v).toLocaleString('cs-CZ')+' km',c:'#14b8a6'})))+what('Kilometry jsou odhad od naší hasičárny a jsou započítané muži i dorost.')+'<p><a href="#mapa">🗺️ Otevřít mapu závodů</a></p>':'<p class="mut">Zatím nic.</p>');
+ }else return;
+ open(h);
+}
+
+// ---------- klik na dlaždice (data-chart je přidané v dashboard() v index.html) ----------
+function go(e){
+ const t=e.target.closest('[data-chart]');if(!t)return;
+ if(document.body.classList.contains('upr-txt'))return;     // v režimu úprav textů se nic neotevírá
+ e.preventDefault();chart(t.dataset.chart);
+}
+document.addEventListener('click',go);
+document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches?.('[data-chart]')){go(e)}});
+
+window.Fx={chart};
+})();
