@@ -1052,16 +1052,17 @@ function openResult(id){
  $('#dlg').innerHTML='<h2>'+esc(r.name)+'</h2><p class="mut">'+day(r.date)+(r.cat==='dorost'?' · dorost':'')+'</p><form id="rf" class="rf">'+
  '<label>⬅️ Levý proud<input name="left" inputmode="decimal" autocomplete="off" placeholder="např. 16,85" value="'+esc(v(r.left))+'"></label>'+
  '<label>➡️ Pravý proud<input name="right" inputmode="decimal" autocomplete="off" placeholder="např. 17,02" value="'+esc(v(r.right))+'"></label>'+
- '<label class="npl"><input type="checkbox" name="np"'+(r.np?' checked':'')+'> Neplatný pokus (NP)</label>'+
+ '<label class="npl"><input type="checkbox" name="np"'+(r.np?' checked':'')+'> Neplatný pokus (NP)</label>'+'<label class="full" id="npwhy"'+(r.np?'':' hidden')+'>❌ Důvod NP<input name="errText" maxlength="200" autocomplete="off" placeholder="např. levý proud nedostřikl, rozpojená spojka" value="'+esc(r.errText||'')+'"></label>'+
  '<label>🏅 Umístění<input name="rank" inputmode="numeric" placeholder="např. 3" value="'+esc(r.rank||'')+'"></label>'+
  '<label>🎯 Body (nepovinné)<input name="points" inputmode="decimal" value="'+esc(v(r.points))+'"></label>'+
  '<p class="mut small full">Výsledný čas je ten pomalejší z proudů, dopočítá se sám.</p>'+
  '<div class="row full"><button class="pri">Uložit výsledek</button><button type="button" data-close>Zrušit</button></div><p id="err" role="alert" class="full"></p></form>';
  if(!$('#dlg').open)$('#dlg').showModal();
+ $('#rf').np.onchange=e=>{$('#npwhy').hidden=!e.target.checked;if(e.target.checked)$('#rf').errText.focus()};
  $('#rf').onsubmit=async e=>{
   e.preventDefault();const f=e.target,btn=f.querySelector('.pri');if(btn.disabled)return;
   const num=s=>{s=String(s).trim().replace(',','.');return s===''?'':isNaN(+s)?null:String(+s)};
-  const o={...r,left:num(f.left.value),right:num(f.right.value),rank:num(f.rank.value),points:num(f.points.value),np:f.np.checked};delete o.id;
+  const o={...r,left:num(f.left.value),right:num(f.right.value),rank:num(f.rank.value),points:num(f.points.value),np:f.np.checked};if(o.np)o.errText=f.errText.value.replace(/\s+/g,' ').trim().slice(0,200);delete o.id;
   if([o.left,o.right,o.rank,o.points].includes(null))return $('#err').textContent='Čísla piš jen s čárkou, třeba 16,85.';
   if(!o.np&&(o.left===''||o.right==='')&&o.rank==='')return $('#err').textContent='Vyplň oba proudy, nebo zaškrtni NP.';
   btn.disabled=true;try{await db.doc('zavody/'+id).set(o);$('#dlg').close()}catch{btn.disabled=false;$('#err').textContent='Uložení se nepovedlo. Zkus to znovu.'}
