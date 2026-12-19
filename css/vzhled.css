@@ -235,3 +235,6 @@ html.vz .tiles{grid-template-columns:repeat(3,1fr)}
 @media (min-width:1000px){html.vz .tiles{grid-template-columns:repeat(6,1fr)}}
 html.vz .tile{min-width:0}
 html.vz .tile>b,html.vz .tile .v{font-size:clamp(1.15rem,2vw,1.6rem)}
+html.vz nav a.subm{padding:7px 13px 7px 38px;font-size:.95rem}
+html.vz nav a.subm svg{width:17px!important;height:17px!important}
+@media (min-width:1000px){html.vz .tile>b,html.vz .tile .v{font-size:1.3rem;white-space:nowrap;overflow:hidden;text-overflow:clip}}

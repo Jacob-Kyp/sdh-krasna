@@ -240,7 +240,7 @@ body.upr-txt :is(#view,#dlg,#menu) :is(h1,h2,h3,h4,p,li,td,th,span,b,a,button,la
 <div id="shade" hidden></div>
 <nav id="menu" aria-label="Menu">
 <div class="brand">SDH Krásná</div>
-<a href="#dashboard">📊 Dashboard</a><a class="subm" href="#tipovacka">🎯 Tipovačka</a><a href="#aktuality">📰 Aktuality</a><a href="#galerie">🖼️ Galerie</a><a href="#zabava">🎉 Zábava</a><a href="#kalendar">📅 Kalendář</a><a href="#statistiky">📈 Detailní statistiky</a><a href="#denik">📓 Tréninkový deník</a><a href="#trener">🤖 AI Trenér</a><a href="#tym">👥 Náš Tým</a><a href="#mapa">🗺️ Mapa závodů</a><a href="#onas">🚒 O nás</a><a href="#partneri">🤝 Partneři</a>
+<a href="#dashboard">📊 Dashboard</a><a href="#aktuality">📰 Aktuality</a><a class="subm" href="#tipovacka">🎯 Tipovačka</a><a class="subm" href="#galerie">🖼️ Galerie</a><a href="#zabava">🎉 Zábava</a><a href="#kalendar">📅 Kalendář</a><a href="#statistiky">📈 Detailní statistiky</a><a class="subm" href="#denik">📓 Tréninkový deník</a><a class="subm" href="#trener">🤖 AI Trenér</a><a href="#mapa">🗺️ Mapa závodů</a><a href="#onas">🚒 O nás</a><a class="subm" href="#tym">👥 Náš Tým</a><a class="subm" href="#partneri">🤝 Partneři</a>
 <a class="insta" href="https://www.instagram.com/sdh_krasna" target="_blank" rel="noopener">📷 Náš Instagram</a>
 </nav>
 <div class="wrap">
@@ -452,11 +452,11 @@ function dashboard(){
  tile('🔥','Fazóna (bedny)',last.filter(r=>+r.rank>=1&&+r.rank<=3).length+' / '+last.length,'<div class="small mut">posledních 5 závodů</div>',CH('faz'))+
  tile('📊','Úspěšnost',(done.length?Math.round(done.filter(r=>!r.np).length/done.length*100):0)+' %','',CH('ok'))+pointsTile(done)+
  tile('🗺️','Najeto celkem','≈ '+km+' km','<div class="small mut">muži i dorost</div>',CH('km'))+'</div>':'')+
+ (see('goal')?goalCard():'')+
  (see('list')?'<h2 style="margin-top:22px">'+(planned?'Plánované akce':'Poslední závody')+'</h2><div class="row"><button data-planned class="'+(planned?'on':'')+'">Zobrazit plánované</button></div>'+
  '<div id="list">'+raceList(shown.slice(0,limit))+(shown.length>limit?'<button data-more>Zobrazit dalších '+Math.min(10,shown.length-limit)+' starších závodů</button>':'')+'</div><p class="mut small">Kilometry jsou odhad od naší hasičárny a nejsou přesné.</p>':'')+
  (see('newbadges')?newBadgesCard():'')+
  (see('birthdays')?birthdays():'')+
- (see('goal')?goalCard():'')+
  (nw&&see('news')&&see('tab_aktuality')?newsCard(nw,true):'')+
  (see('costs')?costs():'')+
  (see('partners')?'<section class="card"><h2>💛 Podporují nás</h2><div class="lstrip">'+partners().map(p=>'<a href="#partneri" title="'+esc(p.name)+'">'+(logoSrc(p)?'<img src="'+esc(logoSrc(p))+'" alt="'+esc(p.name)+'" loading="lazy">':'<span>'+esc(p.name)+'</span>')+'</a>').join('')+'</div>'+(see('tab_partneri')?'<p style="margin-top:10px"><a href="#partneri">Všichni partneři a sponzoři →</a></p>':'')+'</section>':'')+
@@ -1172,7 +1172,7 @@ function birthdays(){
 
 // ---------- Poslední výsledek ----------
 function lastResultCard(){
- const r=filt(races()).filter(ran).pop();if(!r)return '';
+ const r=filt(races()).filter(ran).pop();if(!r||(new Date(today)-new Date(r.date))/864e5>7)return '';
  const rk=+r.rank;
  return '<a class="card lastres" href="#zavod-'+esc(r.id)+'"><span class="mut small">🏁 Poslední závod · '+day(r.date)+' · '+esc(leagueLabel(r)||'Pohárová soutěž')+'</span><b>'+esc(r.name)+'</b><span class="lrv">'+(r.np?'❌ Neplatný pokus':result(r)+' s')+(rk?' · '+(rk<=3?['🥇','🥈','🥉'][rk-1]+' ':'')+rk+'. místo':'')+'</span></a>';
 }
