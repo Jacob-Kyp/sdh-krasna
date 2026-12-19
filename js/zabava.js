@@ -1203,8 +1203,8 @@ async function resetCfg(s,b){
 
 // ---------- stránka Zábava ----------
 const lbOpen=new Set();
-function card(k,icon,fn,extra=''){return '<section class="card fun-card fx-gc'+(lbOpen.has(k)?' fx-lbopen':'')+'" data-gk="'+k+'"><span class="fx-gi">'+icon+'</span><h2>'+esc(T(k,'nadpis'))+editBtn(k)+'</h2><p class="small">'+esc(T(k,'popis'))+'</p><div class="row"><button class="pri" data-fun="'+fn+'">'+esc(T(k,'tlacitko'))+' →</button></div>'+(extra?'<div class="fx-lb">'+extra+'</div>':'')+'</section>'}
-document.addEventListener('click',e=>{const b=e.target.closest('.fx-gc .row [data-fun]');if(!b)return;const c=b.closest('.fx-gc');lbOpen.add(c.dataset.gk);c.classList.add('fx-lbopen')},true);
+function card(k,icon,fn,extra=''){return '<section class="card fun-card fx-gc'+(lbOpen.has(k)?' fx-lbopen':'')+'" data-gk="'+k+'"><span class="fx-gi">'+icon+'</span><h2>'+esc(T(k,'nadpis'))+editBtn(k)+'</h2><p class="small">'+esc(T(k,'popis'))+'</p><div class="row"><button class="pri" data-fun="'+fn+'">'+esc(T(k,'tlacitko'))+' →</button>'+(extra?'<button type="button" class="fx-lbbtn" data-fxlb="'+k+'">🏆 Žebříček</button>':'')+'</div>'+(extra?'<div class="fx-lb">'+extra+'</div>':'')+'</section>'}
+document.addEventListener('click',e=>{const t=e.target.closest('[data-fxlb]');if(t){const c=t.closest('.fx-gc'),o=!c.classList.contains('fx-lbopen');c.classList.toggle('fx-lbopen',o);o?lbOpen.add(c.dataset.gk):lbOpen.delete(c.dataset.gk);return}const b=e.target.closest('.fx-gc .row [data-fun]:not([data-fxlb])');if(!b)return;const c=b.closest('.fx-gc');lbOpen.add(c.dataset.gk);c.classList.add('fx-lbopen')},true);
 function page(){
  if(on('hra')&&board===null)loadBoard();
  let h='<h1>'+esc(T('uvod','nadpis'))+editBtn('uvod')+'</h1><p class="mut">'+esc(T('uvod','popis'))+' '+(on('tajny')?'<span class="small">Psst… zkus na webu napsat <b>krasna</b>, nebo 5× ťukni na nápis SDH Krásná nahoře.</span>':'')+'</p>'+

@@ -195,6 +195,7 @@ function enhance(){
     const ready=!status||status.hidden;
     const pageChanged=pk!==lastPage;
     if(pageChanged){lastPage=pk;setOrbs(pk)}
+    if(pk==='statistiky'){const fs=$$('details.fold');if(fs.length>2){const O=['síň slávy','průběh','podíl','porovnání sezón','rekordy','přehled po ligách','mezičas','povrch','denní','proud','zdržení','hříchů'],rk=d=>{const t=d.querySelector('summary h2')?.textContent.toLowerCase()||'';const x=O.findIndex(o=>t.includes(o));return x<0?99:x},want=fs.map((d,k)=>[rk(d),k,d]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]).map(x=>x[2]);if(want.some((d,k)=>d!==fs[k])){const par=fs[0].parentNode,anchor=document.createComment('');par.insertBefore(anchor,fs[0]);want.forEach(d=>par.insertBefore(d,anchor));anchor.remove()}}}
     if(pk==='statistiky')$$('details.fold>summary>h2').forEach(h=>{if(h.dataset.ic)return;h.dataset.ic='1';const t=h.textContent.trim().toLowerCase();const m=[['docházka','📋'],['tréninky','🏋️'],['porovnání sezón','🗓️'],['průběh','📈'],['podíl','🥧'],['vývoj časů','📈'],['ztráta','📉'],['rekordy','📍'],['síň slávy','🏛️'],['lig','🏆'],['mezičas','⏱️'],['povrch','🧱'],['denní','🌓'],['variant','🔀'],['proud','⚔️'],['karty','🃏'],['absent','🚫'],['hříchů','📕'],['zdržení','⚠️'],['náklady','💰'],['záloha','💾']].find(x=>t.includes(x[0]));if(m&&!/^\p{Extended_Pictographic}/u.test(h.textContent.trim()))h.insertAdjacentHTML('afterbegin','<span class="vz-ic" aria-hidden="true">'+m[1]+'</span> ')});
     const intro=ready&&(pageChanged||!introduced);
     const userDriven=performance.now()-lastInput<700;
