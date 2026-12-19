@@ -240,7 +240,7 @@ body.upr-txt :is(#view,#dlg,#menu) :is(h1,h2,h3,h4,p,li,td,th,span,b,a,button,la
 <div id="shade" hidden></div>
 <nav id="menu" aria-label="Menu">
 <div class="brand">SDH Krásná</div>
-<a href="#dashboard">📊 Dashboard</a><a href="#aktuality">📰 Aktuality</a><a href="#tipovacka">🎯 Tipovačka</a><a href="#zabava">🎉 Zábava</a><a href="#kalendar">📅 Kalendář</a><a href="#statistiky">📈 Detailní statistiky</a><a href="#trener">🤖 AI Trenér</a><a href="#tym">👥 Náš Tým</a><a href="#mapa">🗺️ Mapa závodů</a><a href="#galerie">🖼️ Galerie</a><a href="#onas">🚒 O nás</a><a href="#partneri">🤝 Partneři</a>
+<a href="#dashboard">📊 Dashboard</a><a href="#aktuality">📰 Aktuality</a><a href="#tipovacka">🎯 Tipovačka</a><a href="#zabava">🎉 Zábava</a><a href="#kalendar">📅 Kalendář</a><a href="#denik">📓 Tréninkový deník</a><a href="#statistiky">📈 Detailní statistiky</a><a href="#trener">🤖 AI Trenér</a><a href="#tym">👥 Náš Tým</a><a href="#mapa">🗺️ Mapa závodů</a><a href="#galerie">🖼️ Galerie</a><a href="#onas">🚒 O nás</a><a href="#partneri">🤝 Partneři</a>
 <a class="insta" href="https://www.instagram.com/sdh_krasna" target="_blank" rel="noopener">📷 Náš Instagram</a>
 </nav>
 <div class="wrap">
@@ -301,7 +301,7 @@ const gap=r=>winT(r)!=null&&time(r)!=null?Math.round((time(r)-winT(r))*1000)/100
 const skipAbs=m=>m.skipAbsence==='ano'||(!m.skipAbsence&&m.role==='Náhradník');
 const going=r=>Array.isArray(r.going)?r.going:[];
 const page=()=>{const p=pageRaw();return p==='dashboard'||see('tab_'+p)?p:'dashboard'};
-const pageRaw=()=>{const h=location.hash.slice(1);if(h.startsWith('clen-'))return 'tym';if(h.startsWith('aktualita-'))return 'aktuality';return ['kalendar','statistiky','tym','galerie','onas','mapa','aktuality','tipovacka','partneri','zprava','zabava','trener'].includes(h)?h:'dashboard'};
+const pageRaw=()=>{const h=location.hash.slice(1);if(h.startsWith('clen-'))return 'tym';if(h.startsWith('aktualita-'))return 'aktuality';return ['kalendar','statistiky','tym','galerie','onas','mapa','aktuality','tipovacka','partneri','zprava','zabava','trener','denik'].includes(h)?h:'dashboard'};
 const CH=k=>' data-chart="'+k+'" role="button" tabindex="0" title="Ukázat graf"';
 const tile=(i,l,v,extra='',attr='')=>'<div class="tile"'+attr+'><i>'+i+'</i><span>'+l+'</span><b>'+v+'</b>'+extra+'</div>';
 const opt=(vals,sel)=>vals.map(([v,t])=>'<option value="'+esc(v)+'"'+(v===sel?' selected':'')+'>'+esc(t)+'</option>').join('');
@@ -391,7 +391,7 @@ function mapa(){
  setTimeout(()=>drawMap(list),0);
  const places=new Set(list.filter(coordsOf).map(r=>coordsOf(r).join()));
  return '<h1>Mapa závodů</h1><p class="mut">Sezóna '+esc(y)+' · '+list.length+' závodů na '+places.size+' místech. Klepněte na tečku.</p>'+filters(false)+
- '<div id="map" class="card" style="height:min(70vh,640px);padding:0;overflow:hidden"><p class="mut" style="padding:16px">Načítám mapu…</p></div>'+
+ (window.Fx?Fx.farthest(list):'')+'<div id="map" class="card" style="height:min(70vh,640px);padding:0;overflow:hidden"><p class="mut" style="padding:16px">Načítám mapu…</p></div>'+
  (see('map_legenda')?'<div class="legend"><span style="--c:var(--accent)"><i style="border-radius:50%"></i>Naše hasičárna</span>'+Object.keys(LEAGUES).filter(l=>l!=='Trénink'&&list.some(r=>r.league===l)).map(l=>'<span '+col({league:l})+'><i style="border-radius:50%"></i>'+l+'</span>').join('')+'</div>':'')+
  (see('map_chybi')&&missing.filter(n=>!geoCache[n]).length?'<p class="mut small" style="margin-top:8px">Na mapě zatím chybí: '+missing.filter(n=>!geoCache[n]).map(esc).join(', ')+'. Souřadnice doplníte u závodu přes Upravit.</p>':'');
 }
@@ -408,8 +408,9 @@ async function drawMap(list){
   L.polyline([HOME,c],{color:'#facc15',weight:1,opacity:.25,dashArray:'4 6',interactive:false}).addTo(m);
   const km=rs.reduce((a,r)=>a+(+r.km||0),0);
   const pop='<div class="mpop"><b>'+esc(rs[0].name)+'</b><table>'+rs.map(r=>'<tr><td>'+day(r.date)+(r.cat==='dorost'?' <i>dorost</i>':'')+'</td><td><b>'+result(r)+'</b></td><td>'+(+r.rank>0?esc(r.rank)+'. místo':ran(r)?'–':'plánováno')+'</td></tr>').join('')+'</table><div class="mut">'+esc(last.league||'')+(km?' · ≈ '+km+' km (tam + zpět)':'')+'</div><button class="linkish" data-open="'+esc(last.id)+'">Detail závodu →</button></div>';
-  L.circleMarker(c,{radius:7+Math.min(rs.length,4)*2,color:'#121311',weight:2,fillColor:color,fillOpacity:.95}).addTo(m).bindPopup(pop,{maxWidth:300}).bindTooltip(esc(rs[0].name),{direction:'top'});
+  L.circleMarker(c,{radius:6+Math.min(rs.length,9)*2.2,color:'#121311',weight:2,fillColor:color,fillOpacity:.95}).addTo(m).bindPopup(pop,{maxWidth:300}).bindTooltip(esc(rs[0].name),{direction:'top'});
  });
+ if(window.Fx)Fx.mapExtras(L,m,Object.values(groups));
  const home=L.divIcon({className:'homeicon',html:'<div class="hi"><img src="obrazky/erb.png" alt=""></div>',iconSize:[46,46],iconAnchor:[23,23]});
  L.marker(HOME,{icon:home,zIndexOffset:1000,title:'Naše hasičárna'}).addTo(m).bindPopup('<div class="mpop"><b>🚒 Naše hasičárna</b><div>SDH Krásná, Krásná 331</div><div class="mut">Odsud se počítají všechny kilometry.</div></div>');
  if(bounds.length>1)m.fitBounds(bounds,{padding:[30,30]});
@@ -593,7 +594,7 @@ function wrSong(){
 const STATS_SECS=['Tréninky','Docházka na tréninky','Porovnání sezón','Průběh sezóny','Podíl útoků','Vývoj časů chronologicky','Ztráta na vítěze','Rekordy tratí','🏛️ Síň slávy','Přehled po ligách','Týmové mezičasy','Analýza povrchů','Denní vs. noční','Srovnání variant','Detailní analýza proudů','Karty závodníků a porovnání','Největší absentéři','Kniha hříchů podle jmen','Nejčastější zdržení podle postů'];
 const secKey=t=>'st_'+String(t).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_+|_+$/g,'');
 const VIS=[
- ['Záložky v menu',[['tab_aktuality','📰 Aktuality'],['tab_tipovacka','🎯 Tipovačka'],['tab_kalendar','📅 Kalendář'],['tab_statistiky','📈 Detailní statistiky'],['tab_trener','🤖 AI Trenér'],['tab_tym','👥 Náš Tým'],['tab_mapa','🗺️ Mapa závodů'],['tab_galerie','🖼️ Galerie'],['tab_onas','🚒 O nás'],['tab_partneri','🤝 Partneři'],['insta','📷 Odkaz na Instagram']]],
+ ['Záložky v menu',[['tab_aktuality','📰 Aktuality'],['tab_tipovacka','🎯 Tipovačka'],['tab_kalendar','📅 Kalendář'],['tab_denik','📓 Tréninkový deník'],['tab_statistiky','📈 Detailní statistiky'],['tab_trener','🤖 AI Trenér'],['tab_tym','👥 Náš Tým'],['tab_mapa','🗺️ Mapa závodů'],['tab_galerie','🖼️ Galerie'],['tab_onas','🚒 O nás'],['tab_partneri','🤝 Partneři'],['insta','📷 Odkaz na Instagram']]],
  ['V záložce Detailní statistiky',STATS_SECS.map(t=>[secKey(t),t])],
  ['V záložce Náš Tým',[['tm_zalozni','Záložní sestava'],['tm_fotky','Fotky členů'],['tm_vek','Věk na kartách'],['tm_osobni','Stav, oblíbené pití a superschopnost'],['tm_bio','Popis a Instagram člena'],['tm_tabulka','Statistiky na kartách (starty, bedny, docházka…)'],['tm_odznaky','Odznaky na kartách'],['tm_postup','Postup k dalšímu odznaku'],['tm_sberatele','Žebříček sběratelů odznaků'],['tm_prehled','Přehled všech odznaků']]],
  ['V záložce Kalendář',[['kal_treninky','Tréninky v kalendáři'],['kal_odber','Tlačítka Odebírat v mobilu a Stáhnout'],['kal_legenda','Legenda barev']]],
@@ -1308,7 +1309,7 @@ document.addEventListener('click',e=>{if(e.target.closest('[data-about]'))openAb
 function render(){
  const pg=page(),focus=document.activeElement?.id,pos=document.activeElement?.selectionStart;
  document.querySelectorAll('#menu a[href^="#"]').forEach(a=>a.hash==='#'+pg?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
- $('#view').innerHTML=({dashboard,kalendar:calendar,statistiky:stats,tym:team,galerie:gallery,onas:about,mapa,aktuality:news,tipovacka,partneri,zprava:report,zabava:()=>(typeof Fun!=='undefined'?Fun.page():'<p>Zábava se nenačetla, obnov stránku.</p>'),trener})[pg]();
+ $('#view').innerHTML=({dashboard,kalendar:calendar,statistiky:stats,tym:team,galerie:gallery,onas:about,mapa,aktuality:news,tipovacka,partneri,zprava:report,zabava:()=>(typeof Fun!=='undefined'?Fun.page():'<p>Zábava se nenačetla, obnov stránku.</p>'),trener,denik:()=>window.Fx?Fx.diary():''})[pg]();
  $('#live').innerHTML=see('live')?liveBar():'';applyMenu();if(window.Upravy)Upravy.after();
  $('#lock').textContent=canWrite?'🔓 Odhlásit':session?'⚠️ Bez práv · Odhlásit':'🔒 Přihlásit';
  if(focus==='q'){$('#q').focus();try{$('#q').setSelectionRange(pos,pos)}catch{}}
@@ -1349,7 +1350,7 @@ function openDetail(id){
  $('#dlg').innerHTML='<h2 data-detail="'+esc(r.id)+'">'+esc(r.name)+'</h2><p><span class="badge" '+col(r)+'>'+esc(leagueLabel(r))+'</span> '+day(r.date)+(r.cat==='dorost'?' · dorost':'')+'</p><h3>Výsledek</h3><p style="font-size:2rem"><b>'+result(r)+'</b></p>'+(typeof Fun!=='undefined'?Fun.excuseBlock(r):'')+
  kv([['Umístění',r.rank?r.rank+'.':''],['Vítěz',r.winner||winT(r)!=null?(r.winner||'?')+(winT(r)!=null?' ('+fmt(winT(r))+')':''):''],['Ztráta na vítěze',gap(r)!=null?(gap(r)<=0?'vítězství':'+'+fmt(gap(r))+' s'):winT(r)!=null?(r.np?'NP':'chybí náš čas'):''],['Levý proud',r.left?sec(r.left):''],['Pravý proud',r.right?sec(r.right):''],['Body',r.points],['Varianta',r.variant],['Povrch tratě',r.surface],['Povrch náběhu',r.surfaceRun],['Chyba / zdržení',errPosts(r).join(', ')],['Kdo chyboval',errWhos(r).map(id=>data.tym.find(m=>m.id===id)?.name).filter(Boolean).join(', ')],['Koš v kádi',r.kos],['Voda z mašiny',r.voda],['Voda na rozdělovači',r.rozd],['Výstřik',r.vystrik],['Poznámka',r.note],['Km tam',r.kmTam],['Km zpět',r.kmZpet],['Startovné (vidí jen správci)',canWrite&&feeOf(r)!=null?feeOf(r)+' Kč':''],['Spotřeba (vidí jen správci)',canWrite&&num(r.fuelUse)?String(num(r.fuelUse)).replace('.',',')+' l/100 km':'']])+errNotesHtml(r)+
  (!ran(r)&&data.tym.length?'<h3>Kdo jede ('+going(r).length+' / '+data.tym.length+')</h3><p>'+(going(r).map(i=>data.tym.find(m=>m.id===i)?.name).filter(Boolean).map(esc).join(', ')||'<span class="mut">Zatím nikdo nepotvrdil</span>')+'</p>':'')+(r.focus?'<h3>Trénink</h3><p>'+esc(r.focus)+'</p>':'')+'<h3>Sestava na startu</h3><p>'+(names.map(esc).join(', ')||'<span class="mut">Nezapsána</span>')+'</p>'+(day2.length>1?'<p class="small mut">Ten den: '+day2.map(x=>esc(x.name)).join(' → ')+'</p>':'')+link+rozborHtml(r)+
- (!ran(r)?wxLine(r):'')+'<div class="row">'+(canWrite&&!training(r)&&r.date<=today?'<button class="pri" data-result="'+esc(r.id)+'">📝 Zapsat výsledek</button>':'')+(ran(r)?'<button class="pri" data-story="'+esc(r.id)+'">📸 Do stories</button>':'')+'<button data-share="zavod-'+esc(r.id)+'" data-title="'+esc(r.name)+'">🔗 Sdílet</button>'+(canWrite?'<button data-edit="'+esc(r.id)+'">Upravit</button><button data-del="zavody/'+esc(r.id)+'">Smazat</button>'+(canWrite&&r.series&&data.zavody.filter(x=>x.series===r.series&&x.date>=r.date).length>1?'<button data-delseries="'+esc(r.series)+'|'+esc(r.date)+'">Smazat tento a další v sérii ('+data.zavody.filter(x=>x.series===r.series&&x.date>=r.date).length+')</button>':'')+'':'')+'<button data-close>Zavřít</button></div><p id="err" role="alert"></p>';
+ (!ran(r)?wxLine(r):'')+'<div class="row">'+(canWrite&&!training(r)&&r.date<=today?'<button class="pri" data-result="'+esc(r.id)+'">📝 Zapsat výsledek</button>':'')+(ran(r)?'<button class="pri" data-story="'+esc(r.id)+'">📸 Do stories</button>':'')+(window.Fx?Fx.detailBtns(r):'')+'<button data-share="zavod-'+esc(r.id)+'" data-title="'+esc(r.name)+'">🔗 Sdílet</button>'+(canWrite?'<button data-edit="'+esc(r.id)+'">Upravit</button><button data-del="zavody/'+esc(r.id)+'">Smazat</button>'+(canWrite&&r.series&&data.zavody.filter(x=>x.series===r.series&&x.date>=r.date).length>1?'<button data-delseries="'+esc(r.series)+'|'+esc(r.date)+'">Smazat tento a další v sérii ('+data.zavody.filter(x=>x.series===r.series&&x.date>=r.date).length+')</button>':'')+'':'')+'<button data-close>Zavřít</button></div><p id="err" role="alert"></p>';
  if(!$('#dlg').open)$('#dlg').showModal();
  if(typeof Fun!=='undefined')Fun.onDetail(r);
 }

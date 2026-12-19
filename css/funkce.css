@@ -60,3 +60,25 @@ button.fx-pd{background:none;border:0;padding:0;min-height:0;width:100%;font:inh
 .fx-legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.85rem;margin:6px 0}
 .fx-legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
 .fx-split-btn{margin:10px 0 0}
+
+/* 2c: kalendář, analýza, mapa, deník */
+.fx-choice{display:grid;gap:10px;margin:12px 0}
+.fx-choice button{display:grid;gap:2px;text-align:left;padding:12px 14px;min-height:56px}
+.fx-choice button span{font-size:.8rem;font-weight:500;opacity:.75}
+.fx-alink{display:block;padding:8px 2px;color:var(--accent);font-weight:700;text-decoration:none}
+.fx-k2{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media (min-width:640px){.fx-k2{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.fx-far{display:flex;align-items:center;gap:14px;margin:10px 0 0}
+.fx-far>div:nth-child(2){flex:1;min-width:0}
+.fx-farico{font-size:2rem}
+.fx-ring-l{background:none;border:0}
+.fx-ring-l span{display:block;text-align:center;font:700 11px/16px Inter,system-ui,sans-serif;color:#facc15;text-shadow:0 0 4px #000,0 0 4px #000}
+.fx-den{margin:12px 0}
+.fx-stars{color:#facc15;letter-spacing:1px;white-space:nowrap}
+.fx-stars i{font-style:normal;color:rgba(255,255,255,.18)}
+.fx-gril{display:inline-block;margin:8px 0 0;padding:4px 10px;border-radius:99px;background:rgba(250,204,21,.14);font-weight:700}
+.fx-slovo{margin:10px 0 0;padding:8px 12px;border-left:3px solid var(--accent);background:rgba(255,255,255,.04);border-radius:0 10px 10px 0}
+.fx-arow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.7fr);gap:6px;margin:0 0 10px;padding:8px;border:1px solid var(--line);border-radius:12px}
+.fx-arow input[name=pozn],.fx-arow input[name=chyba]{grid-column:1/-1}
+.fx-arow button{justify-self:end;min-height:36px}
+@media (min-width:640px){.fx-arow{grid-template-columns:150px 80px 1fr 1fr auto}.fx-arow input[name=pozn],.fx-arow input[name=chyba]{grid-column:auto}}
