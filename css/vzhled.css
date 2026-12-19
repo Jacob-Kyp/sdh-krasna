@@ -190,3 +190,13 @@ html.vz:has(dialog[open]) dialog::backdrop{background:rgba(5,6,4,.78)}
 html.vz:has(dialog[open]) .hero::after{animation:none}
 
 html.vz .vz-ic{margin-right:6px}
+
+/* hlavička přes celou šířku (bez useknutých okrajů) a tlačítko přihlášení se neřeže */
+html.vz{--wp:16px}
+@media (min-width:700px),(min-width:480px) and (hover:hover) and (pointer:fine){html.vz{--wp:28px}}
+@media (min-width:1100px){html.vz{--wp:44px}}
+html.vz header{margin-inline:calc(var(--wp) * -1);padding-inline:var(--wp);border-radius:0}
+html.vz header #lock,html.vz header #burger{flex:none;white-space:nowrap;overflow:visible;max-width:none}
+html.vz header #lock{padding-inline:14px}
+html.vz .vz-ic{margin-right:10px;vertical-align:-4px;color:var(--accent,#facc15);flex:none}
+html.vz svg.vz-ic{width:22px!important;height:22px!important;max-width:none!important;display:inline-block}

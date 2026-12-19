@@ -280,8 +280,15 @@ function farthestOf(list){
 }
 function farthest(list){
  const b=farthestOf(list);if(!b)return '';
- return '<section class="card fx-far"><div class="fx-farico" aria-hidden="true">🧭</div><div><span class="mut small">NEJDÁL OD DOMOVA</span><br><b>'+esc(b.r.name)+'</b> · '+Math.round(b.d)+' km<br><span class="mut small">'+day(b.r.date)+(ran(b.r)?' · '+result(b.r):' · plánováno')+(b.visits>1?' · '+b.visits+' návštěvy':'')+'</span></div><button type="button" data-open="'+esc(b.r.id)+'">Detail</button></section>'+
+ const places=new Set(list.filter(coordsOf).map(r=>coordsOf(r).join())).size,tot=Math.round(sum(list.filter(r=>r.date<=today),'km'));
+ const T=(l,i,v,x,a)=>'<'+(a?'button type="button" data-open="'+esc(b.r.id)+'"':'div')+' class="tile fx-mt"><i>'+i+'</i><span>'+l+'</span><b>'+v+'</b>'+(x||'')+'</'+(a?'button':'div')+'>';
+ return '<div class="tiles fx-maptiles">'+T('Počet destinací','📍',places)+T('Najeto celkem','🚒',tot.toLocaleString('cs-CZ')+' km')+T('Nejdál od domova','🧭',Math.round(b.d)+' km','<div class="small mut">'+esc(b.r.name)+' · ťukni pro detail</div>',1)+'</div>'+
   '<p class="mut small" style="margin:6px 2px">Čárkované kroužky jsou vzdálenost vzdušnou čarou od Krásné. Čím větší tečka, tím víckrát jsme tam byli.</p>';
+}
+function mapBars(list){
+ const m={};list.filter(r=>r.date<=today&&+r.km>0).forEach(r=>{const x=m[r.name]||(m[r.name]={n:r.name,km:0,col:getComputedStyle(document.body).getPropertyValue(LEAGUES[r.league]||'--poh')||'#38bdf8',id:r.id});x.km=Math.max(x.km,+r.km)});
+ const it=Object.values(m).sort((a,b)=>b.km-a.km).slice(0,12);if(!it.length)return '';
+ return '<section class="card"><h2>Místa podle vzdálenosti</h2>'+bars(it.map(x=>({l:'<button type="button" class="linkish" data-open="'+esc(x.id)+'">'+esc(x.n)+'</button>',v:x.km,t:Math.round(x.km)+' km',c:x.col.trim()||'#38bdf8'})))+what('Kilometry tam podle zápisu u závodu. Ťukni na místo a otevře se závod.')+'</section>';
 }
 function mapExtras(L,m,groups){
  const far=farthestOf(groups.flatMap(g=>g.rs));if(!far)return;
@@ -291,6 +298,34 @@ function mapExtras(L,m,groups){
   L.marker([HOME[0]+k/111.2,HOME[1]],{interactive:false,icon:L.divIcon({className:'fx-ring-l',html:'<span>'+k+' km</span>',iconSize:[50,16],iconAnchor:[25,8]})}).addTo(m);
  });
  L.circleMarker(far.c,{radius:22,color:'#facc15',weight:2,fill:false,dashArray:'4 4',interactive:false}).addTo(m);
+}
+
+// ---------- Náš tým: karty jako v testovací verzi (avatar, 6 čísel, odznaky) ----------
+const RC={'Koš':['#38bdf8','#0ea5e9'],'Savice':['#a78bfa','#7c3aed'],'Stroj':['#f87171','#dc2626'],'Béčka':['#fb923c','#ea580c'],'Rozdělovač':['#facc15','#ca8a04'],'Levý proud':['#4ade80','#16a34a'],'Pravý proud':['#f472b6','#db2777'],'Náhradník':['#94a3b8','#475569']};
+function restyleTeam(){
+ const year=today.slice(0,4);
+ document.querySelectorAll('article.card[id^="clen-"]:not([data-fxm])').forEach(a=>{
+  const h=a.querySelector('h2');const tb=a.querySelector('table');if(!h||!tb)return;
+  a.dataset.fxm='1';
+  const img=h.querySelector('img'),nickEl=h.querySelector('.mut'),nick=nickEl?nickEl.textContent.trim():'';
+  const name=[...h.childNodes].filter(n=>n!==img&&n!==nickEl).map(n=>n.textContent).join('').replace(/^[^\p{L}]+/u,'').trim();
+  const badge=a.querySelector('.badge'),role=badge?badge.textContent.trim():'',meta=badge?badge.parentElement:null;
+  const age=meta?(meta.textContent.replace(role,'').trim()):'';
+  const rows=[...tb.querySelectorAll('tr')].map(tr=>[...tr.children].map(c=>c.textContent.trim()));
+  const head=rows[0]||[],ci=TM.mode==='season'?(head.indexOf(year)>0?head.indexOf(year):1):head.indexOf('Kariéra'),col=ci>0?ci:1;
+  const g=l=>{const r=rows.find(x=>x[0].replace('🔥','').trim()===l);return r?r[col]:'–'};
+  const c=RC[role]||RC['Náhradník'],ini=name.split(/\s+/).map(x=>x[0]||'').join('').slice(0,2).toUpperCase();
+  const imp=g('Impact'),cls=/^\+/.test(imp)?'up':/^[−-]/.test(imp)&&imp.length>1?'down':'';
+  const ava='<span class="fx-ava" style="--c1:'+c[0]+';--c2:'+c[1]+'"><span>'+(img?'<img src="'+esc(img.getAttribute('src'))+'" alt="">':esc(ini))+'</span></span>';
+  const top='<div class="fx-mtop">'+ava+'<div><div class="fx-nm">'+esc(name)+'</div>'+(nick?'<span class="fx-nk">'+esc(nick)+'</span> ':'')+(role?'<span class="badge" style="--c:'+c[0]+'">'+esc(role)+'</span>':'')+(age?' <span class="tiny mut">'+esc(age)+'</span>':'')+'</div></div>';
+  const kv='<div class="fx-kv fx-kv3">'+[['Starty',g('Starty')],['Bedny',g('Bedny')],['Winrate',g('Winrate')],['🔥 Impact',imp,cls],['Chyběl',g('Chyběl')],['Chyby',g('Chyby')]].map(([l,v,k])=>'<div class="'+(k?'imp '+k:'')+'"><span>'+l+'</span><b>'+esc(v)+'</b></div>').join('')+'</div>';
+  const keep=[...a.children].filter(x=>x!==h&&x!==meta&&x!==tb.parentElement&&!(x.matches('p.small.mut')&&!x.textContent.trim()));
+  const det='<details class="fx-all"><summary>Všechna čísla</summary>'+tb.parentElement.outerHTML+'</details>';
+  a.innerHTML=top+kv;
+  keep.forEach(x=>a.appendChild(x));
+  a.insertAdjacentHTML('beforeend',det);
+  a.classList.add('fx-mem');
+ });
 }
 
 // ---------- Tréninkový deník ----------
@@ -350,5 +385,5 @@ document.addEventListener('click',e=>{
  else if(b=q('[data-fxdelrow]')){const rs=$('#fx-rows');if(rs&&rs.children.length>1)b.closest('.fx-arow').remove();else b.closest('.fx-arow').querySelectorAll('input').forEach(i=>i.value='')}
 });
 
-window.Fx={raceHero,chart,podium,teamTop,impactHtml,surfBtn,detailBtns,farthest,mapExtras,diary};
+window.Fx={restyleTeam,mapBars,raceHero,chart,podium,teamTop,impactHtml,surfBtn,detailBtns,farthest,mapExtras,diary};
 })();

@@ -131,3 +131,9 @@ h1 .fun-edit{font-size:.9rem}
 /* nový vzhled Zábavy: jednoduché dlaždice, žebříček se ukáže po kliknutí na Hrát */
 .fx-gc{gap:2px}.fx-gc .fx-gi{font-size:2rem;line-height:1;margin-bottom:6px}.fx-gc h2{font-size:1.35rem}
 .fx-gc .fx-lb{display:none;margin-top:10px;border-top:1px solid var(--line);padding-top:6px}.fx-gc.fx-lbopen .fx-lb{display:block}
+
+.koule{display:flex;gap:14px;align-items:center;margin:10px 0 0}
+.koule .ball{flex:none;display:grid;place-items:center;width:46px;height:46px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#c4b5fd 30%,#7c3aed 70%,#3b0764);box-shadow:0 0 24px #8b5cf6aa;animation:fx-glow 3s ease-in-out infinite alternate;font-size:1.3rem}
+.koule.sleep .ball{background:radial-gradient(circle at 35% 30%,#fff,#bae6fd 30%,#0284c7 70%,#082f49);box-shadow:0 0 24px #38bdf8aa}
+@keyframes fx-glow{to{box-shadow:0 0 40px #a78bfa;transform:scale(1.05)}}
+.koule .lbl{font-size:.72rem;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:var(--mut)}

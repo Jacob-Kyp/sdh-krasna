@@ -17,7 +17,8 @@ const KEYS=[
  ['f_komentator','📻 Komentátor závodů'],['f_vestirna','🎱 Zeptej se Smrčka'],['f_prezdivka','🏷️ Hasičská přezdívka'],['f_znelka','🎵 Znělka týmu'],
  ['f_popisek','✍️ Popisek na Instagram'],['f_pf','🎆 Generátor PF'],['f_zed','🧱 Zeď hlášek']];
 try{VIS[0][1].push(KEYS[0]);VIS.push(['Zábava',KEYS.slice(1)])}catch{}
-const on=k=>see('f_'+k);
+const OFF=new Set(['maskot','fandim','bingo','sestav']);
+const on=k=>!OFF.has(k)&&see('f_'+k);
 
 // ---------- pomocné ----------
 const hash=s=>{let h=2166136261;for(const c of String(s)){h^=c.codePointAt(0);h=Math.imul(h,16777619)}return h>>>0};
@@ -142,12 +143,12 @@ function nextExtra(n){
  if(on('koule')&&inWeek){
   const valid=ranAll().filter(r=>counted(r)&&catOf(r)===catOf(n)).slice(-6).map(time);
   if(valid.length>=2){const r0=rng('koule'+n.id),avg=valid.reduce((a,b)=>a+b,0)/valid.length,best=Math.min(...valid),pred=Math.max(best-.3,avg-(avg-best)*.6+(r0()-.5)*1.2),rk=1+Math.floor(r0()*6);
-   out+='<p class="fun-line">🔮 <b>Křišťálová koule</b> vidí <b>'+fmt(pred)+' s</b> a '+rk+'. místo. <span class="mut small">(napůl statistika, napůl kouzla)</span></p>'}
+   out+='<div class="card koule"><span class="ball" aria-hidden="true"></span><div><div class="lbl">Křišťálová koule</div><p class="fun-line" style="margin:2px 0 0">Vidí <b>'+fmt(pred)+' s</b> a <b>'+rk+'. místo</b>. <span class="mut small">(napůl statistika, napůl kouzla)</span></p></div></div>'}
  }
  if(on('spanek')&&inWeek){
   const m=String(n.start||'').match(/(\d{1,2})[:.](\d{2})/),km=+n.km||(+n.kmTam||0);
   if(m){const start=+m[1]*60+ +m[2],drive=km?Math.round(km/60*60):30,wake=start-drive-60-45,hh=x=>{x=(x+1440)%1440;return Math.floor(x/60)+':'+String(x%60).padStart(2,'0')};
-   out+='<p class="fun-line">💤 <b>Spánkový index:</b> budíček v <b>'+hh(wake)+'</b>'+(wake<360?' 😵':wake<480?' 🥱':' 😎')+' <span class="mut small">(start '+esc(n.start)+(km?', ≈ '+km+' km':'')+', hodina na rozcvičku a 45 minut na snídani)</span></p>'}
+   out+='<div class="card koule sleep"><span class="ball" aria-hidden="true">💤</span><div><div class="lbl">Spánkový index</div><p class="fun-line" style="margin:2px 0 0"> budíček v <b>'+hh(wake)+'</b>'+(wake<360?' 😵':wake<480?' 🥱':' 😎')+' <span class="mut small">(start '+esc(n.start)+(km?', ≈ '+km+' km':'')+', hodina na rozcvičku a 45 minut na snídani)</span></p></div></div>'}
  }
  if(on('fandim')){
   const d=Math.round((Date.parse(n.date)-Date.parse(today))/864e5);
@@ -192,7 +193,7 @@ function timeMachine(){
  return '<section class="card fun-tm"><h2>⌛ Stroj času</h2>'+hits.slice(0,4).map(([b,t])=>'<p><b>Přesně před '+(b===1?'rokem':b+' lety')+':</b> '+esc(t)+'</p>').join('')+'</section>';
 }
 function dash(){
- return (on('maskot')?mascot():'')+(on('zed')?zedDay():'')+(on('strojcasu')?timeMachine():'');
+ return (on('zed')?zedDay():'')+(on('strojcasu')?timeMachine():'');
 }
 
 // ---------- 🃏 kartičky ----------
@@ -1208,7 +1209,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-fxlb]');if
 function page(){
  if(on('hra')&&board===null)loadBoard();
  let h='<h1>'+esc(T('uvod','nadpis'))+editBtn('uvod')+'</h1><p class="mut">'+esc(T('uvod','popis'))+' '+(on('tajny')?'<span class="small">Psst… zkus na webu napsat <b>krasna</b>, nebo 5× ťukni na nápis SDH Krásná nahoře.</span>':'')+'</p>'+
- '<div class="row"><button data-fun="sound" aria-pressed="'+soundOn()+'">'+(soundOn()?'🔊 Zvuky zapnuté':'🔇 Zvuky vypnuté')+'</button></div>'+((on('maskot')||on('zed')||on('strojcasu'))?'<div class="fun-top">'+dash()+'</div>':'')+'<div class="fun-grid">';
+ '<div class="fun-grid">';
  if(on('hra'))h+=card('hra','⏱️','game',(board&&board.length?'<h3>Žebříček</h3><ol class="fun-board">'+board.map(x=>'<li><b>'+esc(x.jmeno)+'</b> '+x.ms+' ms</li>').join('')+'</ol>':'<p class="small mut">Žebříček je zatím prázdný. Buď první!</p>')+bEditBtn('hra'));
  if(on('kviz'))h+=card('kviz','🧯','quiz');
  if(on('post'))h+=card('post','🧑‍🚒','post');
@@ -1227,6 +1228,7 @@ function page(){
  if(on('zvuky'))h+='<section class="card fun-card"><h2>🔊 '+esc(T('zvuky','nadpis'))+editBtn('zvuky')+'</h2><div class="fun-snd"><button data-fun="snd" data-s="shot">🔫 Výstřel</button><button data-fun="snd" data-s="siren">🚨 Siréna</button><button data-fun="snd" data-s="engine">⚙️ Mašina</button><button data-fun="snd" data-s="water">💦 Voda</button><button data-fun="snd" data-s="jedem">📣 '+esc(T('zvuky','jedem'))+'</button>'+(on('znelka')?'<button data-fun="snd" data-s="znelka">🎵 Znělka</button>':'')+'</div></section>';
  if(on('stribni')||on('trailer'))h+='<section class="card fun-card"><h2>🎬 '+esc(T('show','nadpis'))+editBtn('show')+'</h2>'+(on('stribni')?'<p class="small">Stříkni! udělá pokaždé něco jiného: buď paprsek vody na terč, nebo čákanec přímo na displej.</p>':'')+'<div class="row">'+(on('stribni')?'<button class="pri" data-fun="squirt">💦 Stříkni!</button>':'')+(on('trailer')?'<button data-fun="trailer">▶️ Trailer na sezónu</button>':'')+'</div></section>';
  h+='</div>';
+ h+='<div class="row" style="margin-top:14px"><button data-fun="sound" aria-pressed="'+soundOn()+'">'+(soundOn()?'🔊 Zvuky zapnuté':'🔇 Zvuky vypnuté')+'</button></div>'+((on('zed')||on('strojcasu'))?'<div class="fun-top">'+dash()+'</div>':'');
  const cr=crew();
  if(on('karticky')&&cr.length)h+=section('🃏 '+esc(T('karticky','nadpis'))+editBtn('karticky'),'<p class="small mut">'+esc(T('karticky','popis'))+'</p><div class="fun-cards">'+cr.map(miniCard).join('')+'</div>');
  h+=funStats();

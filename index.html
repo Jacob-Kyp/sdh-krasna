@@ -240,7 +240,7 @@ body.upr-txt :is(#view,#dlg,#menu) :is(h1,h2,h3,h4,p,li,td,th,span,b,a,button,la
 <div id="shade" hidden></div>
 <nav id="menu" aria-label="Menu">
 <div class="brand">SDH Krásná</div>
-<a href="#dashboard">📊 Dashboard</a><a href="#aktuality">📰 Aktuality</a><a href="#galerie">🖼️ Galerie</a><a href="#tipovacka">🎯 Tipovačka</a><a href="#zabava">🎉 Zábava</a><a href="#kalendar">📅 Kalendář</a><a href="#statistiky">📈 Detailní statistiky</a><a href="#denik">📓 Tréninkový deník</a><a href="#trener">🤖 AI Trenér</a><a href="#tym">👥 Náš Tým</a><a href="#mapa">🗺️ Mapa závodů</a><a href="#onas">🚒 O nás</a><a href="#partneri">🤝 Partneři</a>
+<a href="#dashboard">📊 Dashboard</a><a class="subm" href="#tipovacka">🎯 Tipovačka</a><a href="#aktuality">📰 Aktuality</a><a href="#galerie">🖼️ Galerie</a><a href="#zabava">🎉 Zábava</a><a href="#kalendar">📅 Kalendář</a><a href="#statistiky">📈 Detailní statistiky</a><a href="#denik">📓 Tréninkový deník</a><a href="#trener">🤖 AI Trenér</a><a href="#tym">👥 Náš Tým</a><a href="#mapa">🗺️ Mapa závodů</a><a href="#onas">🚒 O nás</a><a href="#partneri">🤝 Partneři</a>
 <a class="insta" href="https://www.instagram.com/sdh_krasna" target="_blank" rel="noopener">📷 Náš Instagram</a>
 </nav>
 <div class="wrap">
@@ -395,6 +395,7 @@ function mapa(){
  return '<h1>Mapa závodů</h1><p class="mut">Sezóna '+esc(y)+' · '+list.length+' závodů na '+places.size+' místech. Klepněte na tečku.</p>'+filters(false)+
  (window.Fx?Fx.farthest(list):'')+'<div id="map" class="card" style="height:min(70vh,640px);padding:0;overflow:hidden"><p class="mut" style="padding:16px">Načítám mapu…</p></div>'+
  (see('map_legenda')?'<div class="legend"><span style="--c:var(--accent)"><i style="border-radius:50%"></i>Naše hasičárna</span>'+Object.keys(LEAGUES).filter(l=>l!=='Trénink'&&list.some(r=>r.league===l)).map(l=>'<span '+col({league:l})+'><i style="border-radius:50%"></i>'+l+'</span>').join('')+'</div>':'')+
+ (window.Fx?Fx.mapBars(list):'')+
  (see('map_chybi')&&missing.filter(n=>!geoCache[n]).length?'<p class="mut small" style="margin-top:8px">Na mapě zatím chybí: '+missing.filter(n=>!geoCache[n]).map(esc).join(', ')+'. Souřadnice doplníte u závodu přes Upravit.</p>':'');
 }
 async function drawMap(list){
@@ -448,7 +449,7 @@ function dashboard(){
  (see('birthdays')?birthdays():'')+
  (see('goal')?goalCard():'')+
  (nw&&see('news')&&see('tab_aktuality')?newsCard(nw,true):'')+
- (ot&&tipsOk&&see('tab_tipovacka')?'<a class="tipcta" href="#tipovacka">🎯 Tipni si náš čas '+esc(kdeZav(ot))+' →</a>':'')+
+ (ot&&tipsOk&&see('tab_tipovacka')?'<a class="tipcta" href="#tipovacka"><span>🎯 Tipni si náš čas '+esc(kdeZav(ot))+'</span><span>→</span></a>':'')+
  wrButtons()+
  (canWrite?'<div class="row"><button class="pri" data-quick>⚡ Rychlý zápis</button><button data-fullpick>+ Zapsat útok (vše)</button></div>':'')+
  (see('stats')?'<div class="hero"'+CH('pb')+'><div><span>🏆 OSOBÁK</span><b>'+fmt(best)+'</b></div><span>'+(best==null?'':esc(done.find(r=>counted(r)&&time(r)===best).name)+', '+day(done.find(r=>counted(r)&&time(r)===best).date))+'</span></div><div class="tiles">'+tile('⏱️','Průměr',fmt(mean(t)),'',CH('avg'))+tile('🏅','Na bedně',medals+'×','',CH('pod'))+
@@ -958,7 +959,7 @@ async function seedPartners(){if(data.partneri.length)return;for(const p of P_DE
 // ---------- Tipovačka ----------
 let tipRace=null,tipsOk=true,tipMsg='';
 const tipsFor=id=>data.tipy.filter(t=>t.zavod===id).sort((a,b)=>+a.cas-+b.cas);
-const openTipRaces=()=>races().filter(r=>!ran(r)&&r.date>=today);
+const openTipRaces=()=>races().filter(r=>!ran(r)&&r.date>=today&&(Date.parse(r.date)-Date.parse(today))/864e5<=7);
 function tipRank(r){const t=time(r);if(t==null)return [];return tipsFor(r.id).map(x=>({...x,diff:Math.abs(+x.cas-t)})).sort((a,b)=>a.diff-b.diff||String(a.created_at).localeCompare(String(b.created_at)))}
 function tipBoard(y){
  const m={};
@@ -978,7 +979,7 @@ function tipovacka(){
   '<form id="tipf" class="tipf"><label>Tvoje jméno nebo přezdívka<input name="jmeno" maxlength="30" required autocomplete="nickname" value="'+esc(name)+'"></label><label>Čas v sekundách<input name="cas" inputmode="decimal" required placeholder="např. 17,45"></label><button class="pri">Odeslat tip</button></form>'+
   '<p id="tipmsg" role="status" class="small">'+esc(tipMsg)+'</p>'+(typeof Fun!=='undefined'?Fun.tipShare(r):'')+'<p class="mut small">Tipovat jde do dne závodu. Na jeden závod má každé jméno jen jeden tip. Do tipovačky se počítá čas, který se zapíše jako náš výsledek.</p>'+
   (!see('tip_tipy')?'':'<h3>Tipy na tenhle závod ('+tipsFor(r.id).length+')'+hidTag('tip_tipy')+'</h3>'+(tipsFor(r.id).length?'<div class="badges">'+tipsFor(r.id).map(t=>'<span>'+esc(t.jmeno)+' · <b>'+fmt(t.cas)+'</b>'+del(t)+'</span>').join('')+'</div>':'<p class="mut">Zatím nikdo netipoval. Buď první!</p>'))+'</section>'
- :'<section class="card"><h2>🎯 Teď se netipuje</h2><p>Zatím není naplánovaný žádný další závod. Jakmile ho zapíšeme do kalendáře, můžeš tipovat.</p></section>')+
+ :'<section class="card"><h2>🎯 Teď se netipuje</h2><p>Tipování se otevře týden před dalším závodem. Pak se tu i na Dashboardu objeví výzva k tipu.</p></section>')+
  (see('tip_poradi')?section('🏆 Nejlepší tipéři '+esc(y)+hidTag('tip_poradi'),board.length?tbl(['#','Jméno','Body','Výhry','Tipů'],board.slice(0,20).map((b,i)=>[(i<3?['🥇','🥈','🥉'][i]:i+1+'.'),esc(b.name),'<b>'+b.pts+'</b>',b.wins,b.n])):'<p class="mut">Až proběhne první závod s tipy, objeví se tu pořadí.</p>'):'')+
  (past.length&&see('tip_vysledky')?section('Vyhodnocené závody'+hidTag('tip_vysledky'),past.map(x=>{const rk=tipRank(x);return '<div style="margin-bottom:14px"><b>'+esc(x.name)+'</b> <span class="mut small">'+day(x.date)+' · náš čas '+result(x)+'</span><br>'+
   (rk.length?'<div class="badges">'+rk.slice(0,5).map((t,i)=>'<span>'+(i<3?['🥇','🥈','🥉'][i]+' ':'')+esc(t.jmeno)+' · '+fmt(t.cas)+' <small class="mut">('+(t.diff<0.005?'přesně!':'±'+fmt(t.diff))+')</small>'+del(t)+'</span>').join('')+'</div>':'<span class="mut small">'+(x.np?'Neplatný pokus, tentokrát nikdo nebodoval.':'Bez platného času se nebodovalo.')+'</span>')+'</div>'}).join('')):'');
