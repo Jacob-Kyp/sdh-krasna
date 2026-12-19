@@ -183,3 +183,8 @@ html.vz .v-fade{animation:v-fade .35s ease}
   html.vz .race,html.vz .tile,html.vz .hero,html.vz .card,html.vz nav a,html.vz button{transition-duration:.01ms!important;transition-delay:0s!important}
   html.vz :is(.race,.tile,a.card,button.card,.hov):hover{transform:none}
 }
+/* Když je otevřené okno (hlavně hry), vypnout drahé efekty, ať hry běží plynule i na slabších mobilech */
+html.vz:has(dialog[open]) .v-orbs{display:none}
+html.vz:has(dialog[open]) *,html.vz:has(dialog[open]) dialog::backdrop{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html.vz:has(dialog[open]) dialog::backdrop{background:rgba(5,6,4,.78)}
+html.vz:has(dialog[open]) .hero::after{animation:none}
