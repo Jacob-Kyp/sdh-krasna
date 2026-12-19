@@ -252,3 +252,10 @@ html.vz .tiles:not(:has(>:nth-child(6))){grid-template-columns:repeat(auto-fit,m
 html.vz .fx-next{display:flex;flex-direction:column;gap:3px;margin:12px 0}
 html.vz .fx-next>span.small{font-size:.68rem;font-weight:800;letter-spacing:.09em}
 html.vz .fx-next>b{font-size:1.5rem;text-transform:uppercase}
+
+/* mapa: postupné načítání bodů */
+.leaflet-overlay-pane path.m-pop{transform-box:fill-box;transform-origin:center;animation:mpop .5s cubic-bezier(.2,.9,.3,1.3) backwards}
+.leaflet-overlay-pane path.m-in{animation:min .9s ease backwards}
+@keyframes mpop{from{opacity:0;transform:scale(0)}}
+@keyframes min{from{opacity:0}}
+@media (prefers-reduced-motion:reduce){.leaflet-overlay-pane path{animation:none!important}}

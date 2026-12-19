@@ -402,16 +402,19 @@ async function drawMap(list){
  const el=$('#map');if(!el)return;
  try{await loadLeaflet()}catch{el.innerHTML='<p class="mut" style="padding:16px">Mapu se nepodařilo načíst. Zkontrolujte připojení a obnovte stránku.</p>';return}
  if(!document.body.contains(el))return;el.innerHTML='';
- const L=window.L,m=L.map(el,{scrollWheelZoom:false,attributionControl:true}).setView(HOME,10);
+ const L=window.L,m=L.map(el,{scrollWheelZoom:true,wheelPxPerZoomLevel:90,attributionControl:true}).setView(HOME,10);
  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(m);
  const cs=getComputedStyle(document.documentElement),cv=v=>cs.getPropertyValue(v).trim()||'#888',bounds=[HOME];
  const groups={};list.forEach(r=>{const c=coordsOf(r);if(!c)return;const k=c.map(v=>v.toFixed(3)).join();(groups[k]=groups[k]||{c,rs:[]}).rs.push(r)});
- Object.values(groups).forEach(({c,rs})=>{
-  bounds.push(c);const last=rs[rs.length-1],color=cv(LEAGUES[last.league]||'--poh');
-  L.polyline([HOME,c],{color:'#facc15',weight:1,opacity:.25,dashArray:'4 6',interactive:false}).addTo(m);
+ const dist=c=>Math.hypot(c[0]-HOME[0],c[1]-HOME[1]),reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
+ Object.values(groups).sort((x,y)=>dist(x.c)-dist(y.c)).forEach(({c,rs},gi)=>{
+  bounds.push(c);const add=()=>{const last=rs[rs.length-1],color=cv(LEAGUES[last.league]||'--poh');
+  const ln=L.polyline([HOME,c],{color:'#facc15',weight:1,opacity:.25,dashArray:'4 6',interactive:false}).addTo(m);if(!reduce){const p=ln._path;p&&p.classList.add('m-in')}
   const km=rs.reduce((a,r)=>a+(+r.km||0),0);
   const pop='<div class="mpop"><b>'+esc(rs[0].name)+'</b><table>'+rs.map(r=>'<tr><td>'+day(r.date)+(r.cat==='dorost'?' <i>dorost</i>':'')+'</td><td><b>'+result(r)+'</b></td><td>'+(+r.rank>0?esc(r.rank)+'. místo':ran(r)?'–':'plánováno')+'</td></tr>').join('')+'</table><div class="mut">'+esc(last.league||'')+(km?' · ≈ '+km+' km (tam + zpět)':'')+'</div><button class="linkish" data-open="'+esc(last.id)+'">Detail závodu →</button></div>';
-  L.circleMarker(c,{radius:6+Math.min(rs.length,9)*2.2,color:'#121311',weight:2,fillColor:color,fillOpacity:.95}).addTo(m).bindPopup(pop,{maxWidth:300}).bindTooltip(esc(rs[0].name),{direction:'top'});
+  const dot=L.circleMarker(c,{radius:6+Math.min(rs.length,9)*2.2,color:'#121311',weight:2,fillColor:color,fillOpacity:.95}).addTo(m);dot.bindPopup(pop,{maxWidth:300}).bindTooltip(esc(rs[0].name),{direction:'top'});if(!reduce&&dot._path)dot._path.classList.add('m-pop');
+ };
+  if(reduce)add();else setTimeout(()=>{if(document.body.contains(el))add()},250+gi*90);
  });
  if(window.Fx)Fx.mapExtras(L,m,Object.values(groups));
  const home=L.divIcon({className:'homeicon',html:'<div class="hi"><img src="obrazky/erb.png" alt=""></div>',iconSize:[46,46],iconAnchor:[23,23]});

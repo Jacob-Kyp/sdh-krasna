@@ -34,8 +34,17 @@ const IC={
  dumb:'<path d="M6 7v10M18 7v10M3 10v4M21 10v4M6 12h12"/>',chart:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',users:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><circle cx="17" cy="9" r="2.5"/><path d="M16.5 14c2.8 0 5 2 5 5"/>',
  map:'<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/>',img:'<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-8 8"/>',truck:'<path d="M3 7h11v9H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/>',
  heart:'<path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/>',search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',chev:'<path d="m6 9 6 6 6-6"/>',pin:'<path d="M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>',ig:'<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1"/>'};
-const NAVIC={dashboard:'home',aktuality:'news',tipovacka:'target',zabava:'game',kalendar:'cal',denik:'dumb',statistiky:'chart',trener:'chart',tym:'users',mapa:'map',galerie:'img',onas:'truck',partneri:'heart'};
+const NAVIC={dashboard:'home',aktuality:'news',tipovacka:'target',zabava:'game',kalendar:'cal',denik:'dumb',statistiky:'chart',trener:'search',tym:'users',mapa:'map',galerie:'img',onas:'truck',partneri:'heart'};
 function iconize(n){return '<svg width="'+n[1]+'" height="'+n[1]+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+IC[n[0]]+'</svg>'}
+const MENU_ORDER=['dashboard','aktuality','tipovacka','galerie','zabava','kalendar','statistiky','denik','trener','mapa','onas','tym','partneri'],MENU_SUB=new Set(['tipovacka','galerie','denik','trener','tym','partneri']);
+function menuOrder(){
+  const nav=$('#menu');if(!nav)return;const key=a=>(a.getAttribute('href')||'').replace('#','');
+  const links=$$('a[href^="#"]',nav).filter(a=>a.parentElement===nav);if(!links.length)return;
+  links.forEach(a=>a.classList.toggle('subm',MENU_SUB.has(key(a))));
+  const want=[...links].sort((a,b)=>{const x=MENU_ORDER.indexOf(key(a)),y=MENU_ORDER.indexOf(key(b));return (x<0?99:x)-(y<0?99:y)});
+  if(want.every((a,i)=>a===links[i]))return;
+  const anchor=$('a.insta',nav);want.forEach(a=>nav.insertBefore(a,anchor||null));
+}
 function menuIcons(){
   const nav=$('#menu');if(!nav||nav.dataset.vzi)return;nav.dataset.vzi='1';
   const br=$('.brand',nav);if(br&&!$('.vz-logo',nav))br.insertAdjacentHTML('beforebegin','<img class="vz-logo" src="obrazky/erb.png" alt="" width="52" height="52">');
@@ -214,7 +223,7 @@ function enhance(){
     const ready=!status||status.hidden;
     const pageChanged=pk!==lastPage;
     if(pageChanged){lastPage=pk;setOrbs(pk)}
-    menuIcons();
+    menuIcons();menuOrder();
     $$('#view table:not([data-vzn])').forEach(t=>{t.dataset.vzn='1';const rows=[...t.rows];if(rows.length<2)return;const n=Math.max(...rows.map(r=>r.cells.length));for(let c=1;c<n;c++){const cells=rows.slice(1).map(r=>r.cells[c]).filter(Boolean);if(cells.length&&cells.every(x=>/^[\s\d,.:%×–\-+≈/skmb]*$/i.test(x.textContent))){rows.forEach(r=>r.cells[c]&&r.cells[c].classList.add('vz-num'))}}});
     if(pk==='dashboard'&&!$('.vz-dgrid')){const cd=[...view.children].find(e=>e.matches?.('button.race')&&/DALŠÍ ZÁVOD/i.test(e.textContent)),lr=$('.lastres',view);if(cd&&lr&&lr.parentNode===view){const g=document.createElement('div');g.className='vz-dgrid';view.insertBefore(g,cd);g.appendChild(cd);g.appendChild(lr)}}
     if(pk==='tym'&&window.Fx&&Fx.restyleTeam)Fx.restyleTeam();
