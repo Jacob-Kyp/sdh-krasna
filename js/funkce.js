@@ -127,5 +127,34 @@ document.addEventListener('click',e=>{
  TM.mode=b.dataset.fxtm;render();
 });
 
-window.Fx={chart,podium,teamTop,impactHtml};
+// ---------- Statistiky: povrchy a mezičasy ----------
+const INT={kos:['Koš v kádi','#facc15'],voda:['Voda z mašiny','#38bdf8'],rozd:['Voda na rozdělovači','#4ade80'],vystrik:['Výstřik z proudnic','#f472b6']};
+const surfBtn=(f,v)=>'<button type="button" class="fx-link" data-fxsurf="'+f+'" data-v="'+esc(v)+'" title="Ukázat závody na tomto povrchu">'+esc(v)+' <span aria-hidden="true">›</span></button>';
+function surface(f,v){
+ const done=filt(races()).filter(ran).filter(r=>r[f]===v),ok=done.filter(counted),t=ok.map(time),all=filt(races()).filter(ran).filter(counted).map(time);
+ const nm=f==='surface'?'trati':'náběhu';
+ let h='<h2>🧱 '+esc(v)+' <span class="mut" style="font-size:.6em">povrch '+nm+'</span></h2>';
+ if(!done.length)return h+'<p class="mut">Na tomhle povrchu zatím nic není.</p>';
+ h+='<div class="fx-kpis"><div><b>'+done.length+'</b><span>startů</span></div><div><b>'+cz(mean(t))+'</b><span>průměr (s)</span></div><div><b>'+(t.length?cz(Math.min(...t)):'–')+'</b><span>nejlepší (s)</span></div></div>';
+ if(t.length>=2)h+=lineChart(ok,[{v:t,c:'#38bdf8',area:true,hl:i=>t[i]===Math.min(...t)}],{avg:mean(all),label:'Časy na povrchu '+v})+
+  what('Čas každého platného útoku na povrchu '+esc(v)+'. Žlutá čára je průměr všech platných útoků ('+cz(mean(all))+' s), takže vidíš, jestli se tu běhá nad nebo pod ním.');
+ return h+'<h3>Závody</h3>'+raceList(done.slice().reverse());
+}
+function splits(){
+ const done=filt(races()).filter(ran).filter(r=>Object.keys(INT).some(k=>+r[k]>0));
+ let h='<h2>⏱️ Všechny mezičasy</h2>';
+ if(done.length<2)return h+'<p class="mut">Mezičasy jsou zapsané u méně než dvou závodů.</p>';
+ const ser=Object.entries(INT).map(([k,[n,c]])=>({k,n,c,v:done.map(r=>+r[k]>0?+r[k]:null)})).filter(z=>z.v.some(v=>v!=null));
+ h+='<div class="fx-legend">'+ser.map(z=>'<span><i style="background:'+z.c+'"></i>'+z.n+'</span>').join('')+'</div>'+lineChart(done,ser.map(z=>({v:z.v,c:z.c,w:2,dots:false})),{label:'Mezičasy'});
+ h+='<h3>Průměry a nejlepší</h3><div class="fx-bars">'+ser.map(z=>{const a=z.v.filter(v=>v!=null);return '<div class="fx-br"><span>'+z.n+'</span><span class="fx-tr"><i style="width:'+Math.min(100,mean(a)/Math.max(...ser.map(q=>mean(q.v.filter(v=>v!=null))))*100)+'%;background:'+z.c+'"></i></span><b>'+cz(mean(a))+' s</b></div>'}).join('')+'</div>'+
+  what('Každá čára je jeden mezičas útoku od startu. Výš znamená rychleji. Nejlepší hodnoty: '+ser.map(z=>z.n.toLowerCase()+' '+cz(Math.min(...z.v.filter(v=>v!=null)))+' s').join(', ')+'.');
+ return h;
+}
+document.addEventListener('click',e=>{
+ if(document.body.classList.contains('upr-txt'))return;
+ const a=e.target.closest('[data-fxsurf]');if(a){open(surface(a.dataset.fxsurf,a.dataset.v));return}
+ if(e.target.closest('[data-fxsplit]'))open(splits());
+});
+
+window.Fx={chart,podium,teamTop,impactHtml,surfBtn};
 })();
