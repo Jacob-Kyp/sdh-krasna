@@ -195,6 +195,7 @@ function enhance(){
     const ready=!status||status.hidden;
     const pageChanged=pk!==lastPage;
     if(pageChanged){lastPage=pk;setOrbs(pk)}
+    if(pk==='statistiky')$$('details.fold>summary>h2').forEach(h=>{if(h.dataset.ic)return;h.dataset.ic='1';const t=h.textContent.trim().toLowerCase();const m=[['docházka','📋'],['tréninky','🏋️'],['porovnání sezón','🗓️'],['průběh','📈'],['podíl','🥧'],['vývoj časů','📈'],['ztráta','📉'],['rekordy','📍'],['síň slávy','🏛️'],['lig','🏆'],['mezičas','⏱️'],['povrch','🧱'],['denní','🌓'],['variant','🔀'],['proud','⚔️'],['karty','🃏'],['absent','🚫'],['hříchů','📕'],['zdržení','⚠️'],['náklady','💰'],['záloha','💾']].find(x=>t.includes(x[0]));if(m&&!/^\p{Extended_Pictographic}/u.test(h.textContent.trim()))h.insertAdjacentHTML('afterbegin','<span class="vz-ic" aria-hidden="true">'+m[1]+'</span> ')});
     const intro=ready&&(pageChanged||!introduced);
     const userDriven=performance.now()-lastInput<700;
     if(ready)introduced=true;

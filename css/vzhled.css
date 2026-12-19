@@ -188,3 +188,5 @@ html.vz:has(dialog[open]) .v-orbs{display:none}
 html.vz:has(dialog[open]) *,html.vz:has(dialog[open]) dialog::backdrop{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 html.vz:has(dialog[open]) dialog::backdrop{background:rgba(5,6,4,.78)}
 html.vz:has(dialog[open]) .hero::after{animation:none}
+
+html.vz .vz-ic{margin-right:6px}

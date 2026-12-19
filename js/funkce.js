@@ -42,6 +42,55 @@ function open(html,back){
 }
 document.addEventListener('click',e=>{if(e.target.closest('[data-fxclose]'))$('#dlg')?.close()});
 
+
+// ---------- Zisk medailí a úspěšnost (dlaždice "Na bedně" a "Úspěšnost") ----------
+const rowsWithDetail=L=>L.length?'<div class="stack">'+L.map(r=>'<div class="fx-rr"><span><b>'+esc(r.name)+'</b><br><span class="tiny mut">'+day(r.date)+' · '+esc(result(r))+'</span></span><button type="button" data-open="'+esc(r.id)+'">Detail závodu</button></div>').join('')+'</div>':'<p class="mut">Zatím nic.</p>';
+function medalsHtml(done,sel){
+ const by=n=>done.filter(r=>+r.rank===n),c=[by(1),by(2),by(3)];
+ const it=(n,i)=>'<button type="button" class="fx-pd p'+n+(sel===n?' fx-sel':'')+'" data-fxmedal="'+n+'"><div class="fx-who"><span>'+['🥇','🥈','🥉'][n-1]+'</span><small>'+c[n-1].length+'×</small></div><div class="fx-blk">'+n+'</div></button>';
+ const sh=sel?c[sel-1]:[];
+ return '<h2>🏅 Zisk medailí</h2><div class="fx-podium">'+it(2)+it(1)+it(3)+'</div><p class="tiny mut" style="text-align:center">Klikni nebo najeď myší na stupínek pro zobrazení závodů.</p><div id="fx-medals">'+(sel?'<h3>'+['🥇 První místa','🥈 Druhá místa','🥉 Třetí místa'][sel-1]+'</h3>'+rowsWithDetail(sh.slice().reverse()):'')+'</div>';
+}
+function successHtml(done,sel){
+ const okL=done.filter(r=>!r.np),npL=done.filter(r=>r.np),n=done.length||1;
+ const card=(k,l,L,c)=>'<button type="button" class="card fx-sc'+(sel===k?' fx-sel':'')+'" data-fxsucc="'+k+'" style="--c:'+c+'"><span class="lbl">'+l+'</span><b>'+L.length+'×</b><span class="tiny mut">('+Math.round(L.length/n*100)+' %)</span></button>';
+ return '<h2>📊 Úspěšnost pokusů</h2><div class="grid2">'+card('ok','Platné pokusy',okL,'#4ade80')+card('np','Nedokončeno (DNF)',npL,'#f87171')+'</div><p class="tiny mut">Klikni na kartu pro zobrazení závodů.</p><div id="fx-succ"></div>';
+}
+document.addEventListener('click',e=>{
+ const m=e.target.closest('[data-fxmedal]'),s=e.target.closest('[data-fxsucc]');
+ if(!m&&!s)return;
+ const done=filt(races()).filter(ran);
+ if(m){const n=+m.dataset.fxmedal,box=$('#fx-medals');document.querySelectorAll('[data-fxmedal]').forEach(b=>b.classList.toggle('fx-sel',b===m));box.innerHTML='<h3>'+['🥇 První místa','🥈 Druhá místa','🥉 Třetí místa'][n-1]+'</h3>'+rowsWithDetail(done.filter(r=>+r.rank===n).reverse())}
+ if(s){const k=s.dataset.fxsucc;document.querySelectorAll('[data-fxsucc]').forEach(b=>b.classList.toggle('fx-sel',b===s));$('#fx-succ').innerHTML=rowsWithDetail(done.filter(r=>k==='np'?r.np:!r.np).reverse())}
+});
+document.addEventListener('mouseover',e=>{const m=e.target.closest?.('[data-fxmedal]');if(m&&matchMedia('(hover:hover)').matches&&!m.classList.contains('fx-sel'))m.click()});
+
+
+// ---------- Detail závodu: nový vzhled (velký čas, proudy, mezičasy, chyby, sestava, podmínky) ----------
+function raceHero(r){
+ const t=time(r),L=parseFloat(String(r.left??'').replace(',','.')),R=parseFloat(String(r.right??'').replace(',','.'));
+ let h='<div class="fx-hero">';
+ h+='<div class="fx-big"><b>'+(r.np?'NP':t!=null?cz(t,2)+' s':esc(result(r)))+'</b>'+(+r.rank>0?'<span class="fx-chip">🏁 '+(+r.rank)+'. místo</span>':'')+'</div>';
+ const w=parseFloat(String(r.winTime??'').replace(',','.'));
+ if(w>0)h+='<p class="mut small" style="margin:2px 0 0">Vítěz '+esc(r.winner||'?')+' '+cz(w,2)+' s'+(t!=null?' · ztráta '+(t-w<=0?'žádná':'+'+cz(t-w,2)+' s'):'')+'</p>';
+ h+='</div>';
+ if(L>0||R>0){
+  const mx=Math.max(L||0,R||0,.1),slow=Math.max(L||0,R||0);
+  const bar=(n,v)=>'<div class="fx-br"><span>'+n+'</span><span class="fx-tr"><i style="width:'+Math.max(4,(v||0)/mx*100)+'%;background:'+(v===slow&&L!==R?'#facc15':'#38bdf8')+'"></i></span><b>'+(v>0?cz(v,2)+' s':'NP')+'</b></div>';
+  h+='<h3>Proudy</h3><div class="fx-bars">'+bar('Levý proud',L)+bar('Pravý proud',R)+'</div><p class="tiny mut">Výsledný čas útoku dělá pomalejší proud (žlutě).</p>';
+ }
+ const sp=[['Koš v kádi',r.kos],['Voda ze stroje',r.voda],['Voda na rozdělovači',r.rozd],['Výstřik z proudnic',r.vystrik]].filter(x=>x[1]!==''&&x[1]!=null&&x[1]!==undefined);
+ if(sp.length)h+='<h3>Mezičasy</h3><div class="fx-kv">'+sp.map(([k,v])=>'<div><span>'+k+'</span><b>'+esc(String(v).replace('.',','))+' s</b></div>').join('')+'</div>';
+ const ep=errPosts(r),ew=errWhos(r).map(id=>data.tym.find(m=>m.id===id)?.name).filter(Boolean);
+ if(ep.length||ew.length)h+='<h3>Co se pokazilo</h3><div class="fx-chips">'+ep.map(x=>'<span class="fx-chip warn">⚠️ '+esc(x)+'</span>').join('')+(ew.length?'<span class="fx-chip">Kdo: '+esc(ew.join(', '))+'</span>':'')+'</div>';
+ if(r.note)h+='<h3>Poznámka</h3><p>'+esc(r.note)+'</p>';
+ const ms=lineup(r).map(i=>data.tym.find(m=>m.id===i)).filter(Boolean);
+ h+='<h3>Sestava</h3>'+(ms.length?'<div class="fx-chips">'+ms.map(m=>'<span class="fx-chip">'+esc(m.nick||m.name)+(m.role?' <small class="mut">· '+esc(m.role)+'</small>':'')+'</span>').join('')+'</div>':'<p class="mut">Nezapsána</p>');
+ const km=[+r.kmTam>0?['Tam',r.kmTam+' km']:null,(+r.kmTam>0||+r.kmZpet>0)?['Celkem ujeto',((+r.kmTam||0)+(+r.kmZpet||0))+' km']:null,r.surface?['Dráha',r.surface]:null,r.surfaceRun?['Náběh',r.surfaceRun]:null,r.daytime?['Den/noc',r.daytime]:null,r.variant?['Varianta',r.variant]:null,r.points?['Body',r.points]:null].filter(Boolean);
+ if(km.length)h+='<h3>Podmínky a místo</h3><div class="fx-kv">'+km.map(([k,v])=>'<div><span>'+k+'</span><b>'+esc(v)+'</b></div>').join('')+'</div>';
+ return h;
+}
+
 // ---------- grafy z dlaždic na dashboardu ----------
 function chart(k){
  const all=filt(races()),done=all.filter(ran),ok=done.filter(counted),t=ok.map(time),best=t.length?Math.min(...t):null;
@@ -55,19 +104,29 @@ function chart(k){
  }else if(k==='avg'){
   h='<h2>⏱️ Časy závod po závodu</h2>'+lineChart(ok,[{v:t,c:'#38bdf8',area:true,hl:i=>t[i]===best}],{avg:mean(t),label:'Časy'})+
    what('Každý bod je jeden platný útok. Žlutá přerušovaná čára je průměr '+cz(mean(t))+' s, žlutý bod je osobák.');
- }else if(k==='pod'||k==='faz'){
-  const L=k==='pod'?medalR:done.slice(-5);
-  h='<h2>'+(k==='pod'?'🏅 Všechny bedny':'🔥 Posledních 5 závodů')+'</h2><div id="fx-list">'+(L.length?raceList(L.slice().reverse()):'<p class="mut">Zatím nic.</p>')+'</div>';
+ }else if(k==='pod'){
+  h=medalsHtml(done,null);
+ }else if(k==='faz'){
+  const L=done.slice(-5);
+  h='<h2>🔥 Posledních 5 závodů</h2><div id="fx-list">'+(L.length?raceList(L.slice().reverse()):'<p class="mut">Zatím nic.</p>')+'</div>';
  }else if(k==='ok'){
+  h=successHtml(done,null)+'<h3 style="margin-top:18px">Po měsících</h3>'+'';
   const m={};done.forEach(r=>{const x=m[r.date.slice(0,7)]||(m[r.date.slice(0,7)]={ok:0,np:0});r.np?x.np++:x.ok++});
   const rows=Object.entries(m).sort();
-  h='<h2>📊 Platné a neplatné útoky po měsících</h2>'+(rows.length?bars(rows.map(([mm,x])=>({l:MONTHS[+mm.slice(5)-1]+(F.y?'':' '+mm.slice(2,4)),v:x.ok+x.np,t:x.ok+' ✓ · '+x.np+' NP',
+  h+=(rows.length?bars(rows.map(([mm,x])=>({l:MONTHS[+mm.slice(5)-1]+(F.y?'':' '+mm.slice(2,4)),v:x.ok+x.np,t:x.ok+' ✓ · '+x.np+' NP',
     c:x.np>x.ok?'#f87171':x.np?'linear-gradient(90deg,#4ade80 '+Math.round(x.ok/(x.ok+x.np)*100)+'%,#f87171 0)':'#4ade80'})))+what('Délka pruhu je počet závodů v měsíci. Zelená část jsou platné útoky, červená neplatné (NP).'):'<p class="mut">Zatím nic.</p>');
  }else if(k==='km'){
   const rows=data.zavody.filter(r=>r.date<=today&&(!F.y||r.date.startsWith(F.y))),m={};
   rows.forEach(r=>{const mm=r.date.slice(0,7);m[mm]=(m[mm]||0)+(+r.km||0)});
   const list=Object.entries(m).sort().filter(([,v])=>v>0);
   h='<h2>🗺️ Kilometry po měsících</h2>'+(list.length?bars(list.map(([mm,v])=>({l:MONTHS[+mm.slice(5)-1]+(F.y?'':' '+mm.slice(2,4)),v,t:Math.round(v).toLocaleString('cs-CZ')+' km',c:'#14b8a6'})))+what('Kilometry jsou odhad od naší hasičárny a jsou započítané muži i dorost.')+'<p><a href="#mapa">🗺️ Otevřít mapu závodů</a></p>':'<p class="mut">Zatím nic.</p>');
+ }else if(k==='body'){
+  const P=r=>{const x=parseFloat(String(r.points??'').replace(',','.'));return x>0?x:0};
+  const wp=done.filter(r=>P(r)>0).sort(byDate),by={};
+  wp.forEach(r=>{const l=r.league||'Jiné';by[l]=(by[l]||0)+P(r)});
+  h='<h2>🎯 Body z lig</h2>'+(wp.length?(wp.length>1?lineChart(wp,[{v:wp.map(P),c:'#a78bfa',area:true}],{label:'Body po závodech'}):'')+
+   '<h3>Součet podle lig</h3>'+bars(Object.entries(by).sort((a,b)=>b[1]-a[1]).map(([l,v])=>({l:esc(l),v,t:String(Math.round(v*100)/100).replace('.',',')+' b',c:'#a78bfa'})))+
+   '<h3>Závody s body</h3><div id="fx-list">'+raceList(wp.slice().reverse())+'</div>'+what('Čára ukazuje body za jednotlivé závody, pruhy jejich součet v každé lize.'):'<p class="mut">Body zatím nejsou u závodů zapsané. Doplňte je v úpravě závodu a objeví se tu graf.</p>');
  }else return;
  open(h);
 }
@@ -291,5 +350,5 @@ document.addEventListener('click',e=>{
  else if(b=q('[data-fxdelrow]')){const rs=$('#fx-rows');if(rs&&rs.children.length>1)b.closest('.fx-arow').remove();else b.closest('.fx-arow').querySelectorAll('input').forEach(i=>i.value='')}
 });
 
-window.Fx={chart,podium,teamTop,impactHtml,surfBtn,detailBtns,farthest,mapExtras,diary};
+window.Fx={raceHero,chart,podium,teamTop,impactHtml,surfBtn,detailBtns,farthest,mapExtras,diary};
 })();

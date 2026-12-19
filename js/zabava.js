@@ -138,12 +138,13 @@ async function loadFans(id){
 }
 function nextExtra(n){
  let out='';
- if(on('koule')){
+ const inWeek=(Date.parse(n.date)-Date.parse(today))/864e5<=7;
+ if(on('koule')&&inWeek){
   const valid=ranAll().filter(r=>counted(r)&&catOf(r)===catOf(n)).slice(-6).map(time);
   if(valid.length>=2){const r0=rng('koule'+n.id),avg=valid.reduce((a,b)=>a+b,0)/valid.length,best=Math.min(...valid),pred=Math.max(best-.3,avg-(avg-best)*.6+(r0()-.5)*1.2),rk=1+Math.floor(r0()*6);
    out+='<p class="fun-line">🔮 <b>Křišťálová koule</b> vidí <b>'+fmt(pred)+' s</b> a '+rk+'. místo. <span class="mut small">(napůl statistika, napůl kouzla)</span></p>'}
  }
- if(on('spanek')){
+ if(on('spanek')&&inWeek){
   const m=String(n.start||'').match(/(\d{1,2})[:.](\d{2})/),km=+n.km||(+n.kmTam||0);
   if(m){const start=+m[1]*60+ +m[2],drive=km?Math.round(km/60*60):30,wake=start-drive-60-45,hh=x=>{x=(x+1440)%1440;return Math.floor(x/60)+':'+String(x%60).padStart(2,'0')};
    out+='<p class="fun-line">💤 <b>Spánkový index:</b> budíček v <b>'+hh(wake)+'</b>'+(wake<360?' 😵':wake<480?' 🥱':' 😎')+' <span class="mut small">(start '+esc(n.start)+(km?', ≈ '+km+' km':'')+', hodina na rozcvičku a 45 minut na snídani)</span></p>'}
@@ -1201,7 +1202,9 @@ async function resetCfg(s,b){
 }
 
 // ---------- stránka Zábava ----------
-function card(k,icon,fn,extra=''){return '<section class="card fun-card"><h2>'+icon+' '+esc(T(k,'nadpis'))+editBtn(k)+'</h2><p class="small">'+esc(T(k,'popis'))+'</p><div class="row"><button class="pri" data-fun="'+fn+'">'+esc(T(k,'tlacitko'))+'</button></div>'+extra+'</section>'}
+const lbOpen=new Set();
+function card(k,icon,fn,extra=''){return '<section class="card fun-card fx-gc'+(lbOpen.has(k)?' fx-lbopen':'')+'" data-gk="'+k+'"><span class="fx-gi">'+icon+'</span><h2>'+esc(T(k,'nadpis'))+editBtn(k)+'</h2><p class="small">'+esc(T(k,'popis'))+'</p><div class="row"><button class="pri" data-fun="'+fn+'">'+esc(T(k,'tlacitko'))+' →</button></div>'+(extra?'<div class="fx-lb">'+extra+'</div>':'')+'</section>'}
+document.addEventListener('click',e=>{const b=e.target.closest('.fx-gc .row [data-fun]');if(!b)return;const c=b.closest('.fx-gc');lbOpen.add(c.dataset.gk);c.classList.add('fx-lbopen')},true);
 function page(){
  if(on('hra')&&board===null)loadBoard();
  let h='<h1>'+esc(T('uvod','nadpis'))+editBtn('uvod')+'</h1><p class="mut">'+esc(T('uvod','popis'))+' '+(on('tajny')?'<span class="small">Psst… zkus na webu napsat <b>krasna</b>, nebo 5× ťukni na nápis SDH Krásná nahoře.</span>':'')+'</p>'+
