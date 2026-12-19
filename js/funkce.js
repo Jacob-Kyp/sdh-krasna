@@ -328,6 +328,18 @@ function restyleTeam(){
  });
 }
 
+// ---------- Detailní statistiky: Průběh sezóny (graf) a Podíl útoků (pruhy) jako v testovací verzi ----------
+function seasonChart(ok,tableHtml){
+ const t=ok.map(time),best=t.length?Math.min(...t):null;
+ return lineChart(ok,[{v:t,c:'#38bdf8',area:true,hl:i=>t[i]===best}],{avg:mean(t),label:'Průběh sezóny'})+
+  what('Čára vede od jara k podzimu. Čím výš, tím rychlejší útok. Žlutá tečka je osobák.')+
+  '<details class="fx-all" style="margin-top:10px"><summary>Tabulka po měsících</summary>'+tableHtml+'</details>';
+}
+function shareBars(done){
+ const ok=done.filter(counted).length,np=done.filter(r=>r.np).length,rest=Math.max(0,done.length-ok-np);
+ return bars([{l:'Platné s časem',v:ok,t:String(ok),c:'#4ade80'},{l:'Neplatné (NP)',v:np,t:String(np),c:'#f87171'},{l:'Bez času / netradiční',v:rest,t:String(rest),c:'#a3a3a3'}])+what('Z '+done.length+' závodů jich '+ok+' mělo platný čas.');
+}
+
 // ---------- Tréninkový deník ----------
 const TYPY=['Plný útok','Koš','Náběr','Sestřik','Jiné'];
 const stars=n=>n>0?'<span class="fx-stars" role="img" aria-label="'+n+' z 5">'+'★'.repeat(n)+'<i>'+'★'.repeat(5-n)+'</i></span>':'';
@@ -385,5 +397,5 @@ document.addEventListener('click',e=>{
  else if(b=q('[data-fxdelrow]')){const rs=$('#fx-rows');if(rs&&rs.children.length>1)b.closest('.fx-arow').remove();else b.closest('.fx-arow').querySelectorAll('input').forEach(i=>i.value='')}
 });
 
-window.Fx={restyleTeam,mapBars,raceHero,chart,podium,teamTop,impactHtml,surfBtn,detailBtns,farthest,mapExtras,diary};
+window.Fx={seasonChart,shareBars,restyleTeam,mapBars,raceHero,chart,podium,teamTop,impactHtml,surfBtn,detailBtns,farthest,mapExtras,diary};
 })();

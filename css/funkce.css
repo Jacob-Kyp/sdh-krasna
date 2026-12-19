@@ -124,5 +124,5 @@ button.fx-mt{text-align:left;cursor:pointer;width:100%}
 .fx-kv3 .imp.up b{color:#4ade80}.fx-kv3 .imp.down b{color:#f87171}
 .fx-all summary{cursor:pointer;color:var(--mut);font-size:.85rem}
 
-#menu a.subm{margin-left:26px;padding-top:8px;padding-bottom:8px;font-size:1rem}
+#menu a.subm{margin-left:0;padding-left:34px;padding-top:8px;padding-bottom:8px;font-size:1rem}
 a.tipcta{display:flex;justify-content:space-between;align-items:center;border:2px dashed rgba(250,204,21,.7);background:rgba(250,204,21,.05);color:var(--acc,#facc15);font-weight:700;border-radius:12px;padding:14px 18px;text-decoration:none;margin:10px 0}

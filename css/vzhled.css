@@ -200,3 +200,38 @@ html.vz header #lock,html.vz header #burger{flex:none;white-space:nowrap;overflo
 html.vz header #lock{padding-inline:14px}
 html.vz .vz-ic{margin-right:10px;vertical-align:-4px;color:var(--accent,#facc15);flex:none}
 html.vz svg.vz-ic{width:22px!important;height:22px!important;max-width:none!important;display:inline-block}
+
+/* menu jako v testovací verzi: čárové ikony, znak, tenčí řádky */
+html.vz nav .vz-logo{display:block;margin:0 auto 6px;width:52px;height:52px;object-fit:contain}
+html.vz nav .brand{margin-bottom:18px;font-size:1.7rem;letter-spacing:.02em}
+html.vz nav{gap:2px;padding-top:calc(env(safe-area-inset-top,0px) + 22px)}
+html.vz nav a:not(.insta){display:flex;align-items:center;gap:11px;padding:9px 13px;font-size:1rem;border-radius:12px}
+html.vz nav a:not(.insta) svg{flex:none;opacity:.85}
+html.vz nav a.subm{margin-left:0;padding:9px 13px;font-size:1rem}
+html.vz nav .vz-new{margin-left:auto;font-style:normal;font-size:.62rem;font-weight:800;letter-spacing:.06em;background:var(--accent);color:var(--on,#1a1400);border-radius:99px;padding:1px 6px}
+html.vz nav a.insta{display:flex;justify-content:center;align-items:center;gap:8px;padding:12px;font-size:1rem;font-weight:700;margin-top:auto}
+@media (min-width:1100px){
+  html.vz nav{width:236px;padding-left:14px;padding-right:14px}
+  html.vz body{padding-left:236px}
+  html.vz header{position:absolute;top:10px;right:20px;left:auto;margin:0;padding:0;background:none;backdrop-filter:none;-webkit-backdrop-filter:none;width:auto;z-index:6}
+  html.vz header b,html.vz header::after,html.vz header #burger{display:none}
+}
+
+/* dlaždice a seznam jako v testovací verzi */
+html.vz .tile{position:relative;display:flex;flex-direction:column;gap:4px;padding:14px 15px;text-align:left}
+html.vz .tile>i{position:absolute;top:12px;right:12px;font-style:normal;font-size:1.1rem}
+html.vz .tile>span{font-size:.72rem;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:var(--mut);padding-right:26px}
+html.vz .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:12px}
+html.vz .hero>div>span,html.vz .hero>span:first-child{font-size:.72rem;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:#4a3a00}
+html.vz .race .res{text-align:right}
+html.vz .race .res .medalx{color:var(--accent);font-weight:700}
+html.vz .race .res .lp{font-size:.76rem;color:var(--blue)}
+.vz-dgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px;margin-top:12px}
+.vz-dgrid>*{margin-top:0!important}
+html.vz nav svg{width:20px!important;height:20px!important;max-width:none!important;flex:none}
+html.vz nav a.insta svg{width:18px!important;height:18px!important}
+html.vz nav .vz-logo{width:52px!important;height:52px!important}
+html.vz .tiles{grid-template-columns:repeat(3,1fr)}
+@media (min-width:1000px){html.vz .tiles{grid-template-columns:repeat(6,1fr)}}
+html.vz .tile{min-width:0}
+html.vz .tile>b,html.vz .tile .v{font-size:clamp(1.15rem,2vw,1.6rem)}
