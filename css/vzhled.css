@@ -238,3 +238,17 @@ html.vz .tile>b,html.vz .tile .v{font-size:clamp(1.15rem,2vw,1.6rem)}
 html.vz nav a.subm{padding:7px 13px 7px 38px;font-size:.95rem}
 html.vz nav a.subm svg{width:17px!important;height:17px!important}
 @media (min-width:1000px){html.vz .tile>b,html.vz .tile .v{font-size:1.3rem;white-space:nowrap;overflow:hidden;text-overflow:clip}}
+
+html.vz td.vz-num,html.vz th.vz-num{text-align:right;font-variant-numeric:tabular-nums}
+html.vz .hof table td:first-child{color:var(--mut);width:34px}
+
+/* Aktuality jako v testu */
+html.vz article.card.news{padding:16px 20px;margin-bottom:14px}
+html.vz article.card.news .mut.small{display:block;font-size:.68rem;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:var(--mut)}
+html.vz article.card.news :is(h2,h3){text-transform:uppercase;font-size:1.35rem;line-height:1.15;letter-spacing:.01em;margin:4px 0 6px!important}
+html.vz article.card.news p{color:var(--mut)}
+html.vz .tiles:not(:has(>:nth-child(6))){grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr))}
+
+html.vz .fx-next{display:flex;flex-direction:column;gap:3px;margin:12px 0}
+html.vz .fx-next>span.small{font-size:.68rem;font-weight:800;letter-spacing:.09em}
+html.vz .fx-next>b{font-size:1.5rem;text-transform:uppercase}

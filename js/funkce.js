@@ -359,6 +359,8 @@ function denCard(r){
 function diary(){
  const t=data.zavody.filter(r=>training(r)&&r.date<=today).sort(byDate).reverse();
  let h='<h1>📓 Tréninkový deník</h1><p class="mut">Útok po útoku: co se trénovalo, jak to šlo a co řekl trenér.</p>';
+ const nx=data.zavody.filter(r=>training(r)&&r.date>today).sort(byDate)[0];
+ if(nx)h+='<div class="card fx-next"><span class="mut small">PŘÍŠTÍ TRÉNINK</span><b>'+esc(nx.name)+'</b><span class="mut">'+day(nx.date)+(nx.place?' · '+esc(nx.place):'')+'</span></div>';
  if(!t.length)return h+'<section class="card"><p class="mut">Zatím žádný odtrénovaný trénink. Přidejte ho v Kalendáři jako akci typu Trénink.</p></section>';
  const nAt=t.reduce((a,r)=>a+(Array.isArray(r.utoky_list)?r.utoky_list.length:attacks(r).length),0),rt=t.map(r=>+r.hodnoceni).filter(v=>v>0);
  h+='<div class="tiles">'+tile('🏋️','Tréninků',t.length)+tile('🔁','Útoků',nAt)+tile('⭐','Hodnocení',rt.length?cz(mean(rt),1)+' / 5':'–')+tile('🌭','Grilů',t.filter(r=>r.gril).length)+'</div>';
@@ -397,5 +399,5 @@ document.addEventListener('click',e=>{
  else if(b=q('[data-fxdelrow]')){const rs=$('#fx-rows');if(rs&&rs.children.length>1)b.closest('.fx-arow').remove();else b.closest('.fx-arow').querySelectorAll('input').forEach(i=>i.value='')}
 });
 
-window.Fx={seasonChart,shareBars,restyleTeam,mapBars,raceHero,chart,podium,teamTop,impactHtml,surfBtn,detailBtns,farthest,mapExtras,diary};
+window.Fx={what,seasonChart,shareBars,restyleTeam,mapBars,raceHero,chart,podium,teamTop,impactHtml,surfBtn,detailBtns,farthest,mapExtras,diary};
 })();
