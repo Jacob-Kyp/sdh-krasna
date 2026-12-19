@@ -1410,6 +1410,11 @@ function openForm(k,rec={},quick=false){
  (isRace?'<div class="full"><p class="mut small" data-lineuplbl>Sestava na startu</p><div class="checks">'+(data.tym.map(m=>'<label><input type="checkbox" name="lineup" value="'+esc(m.id)+'"'+(lineup(rec).includes(m.id)?' checked':'')+'>'+esc(m.name)+'</label>').join('')||'<span class="mut small">Nejdřív přidejte členy v záložce Náš tým.</span>')+'</div></div>':'')+
  '<div class="row full"><button class="pri">Uložit</button><button type="button" data-close>Zrušit</button>'+(!isRace&&k!=='nastaveni'&&rec.id?'<button type="button" data-del="'+k+'/'+esc(rec.id)+'">'+(k==='tym'?'Smazat člena':k==='aktuality'?'Smazat aktualitu':k==='partneri'?'Smazat partnera':k==='galerie'?'Smazat z galerie':'Smazat odznak')+'</button>':'')+'</div><p id="err" class="full" role="alert"></p></form>';
  if(!$('#dlg').open)$('#dlg').showModal();
+ if(isRace){const npS=$('#f select[name=np]'),et=$('#f input[name=errText]');
+  if(npS&&et){const lab=npS.closest('label,[data-f]');const w=document.createElement('label');w.className='full';w.id='npwhy2';w.innerHTML='❌ Důvod NP<input maxlength="300" autocomplete="off" placeholder="např. levý proud nedostřikl, rozpojená spojka">';const wi=w.querySelector('input');wi.value=et.value;(lab||npS).after(w);
+   const sync=()=>{w.hidden=npS.value!=='ano'||npS.disabled};sync();npS.addEventListener('change',()=>{sync();if(npS.value==='ano')wi.focus()});
+   wi.addEventListener('input',()=>{et.value=wi.value});et.addEventListener('input',()=>{wi.value=et.value});
+   $('#f').addEventListener('change',e=>{if(e.target.name==='league')setTimeout(sync)})}}
  if(isRace){const lg=$('#f select[name=league]');
   if(lg){const apply=()=>{const h=RACE_HIDE(lg.value);document.querySelectorAll('#f [data-f]').forEach(l=>{const on=!h.has(l.dataset.f);l.hidden=!on;l.querySelectorAll('input,select,textarea').forEach(i=>i.disabled=!on)});
     const oth=$('#f input[name=leagueOther]');if(oth)oth.required=lg.value==='Jiné';
