@@ -1,0 +1,185 @@
+/* ============================================================================
+   SDH Krásná – NOVÝ VZHLED (část 1)
+   Skleněné karty, plynulé rozbalování, okna zespodu, záře v pozadí, přepínače.
+   Všechno platí jen pod html.vz (třídu přidává js/vzhled.js).
+   VYPNUTÍ: smazat z index.html řádek s css/vzhled.css a řádek s js/vzhled.js,
+   nebo jednorázově na zařízení otevřít web s ?vzhled=off (zpět ?vzhled=on).
+   ========================================================================== */
+
+html.vz{
+  --card:rgba(31,33,28,.55);--card2:rgba(48,51,43,.62);
+  --line:rgba(255,255,255,.1);--line2:rgba(255,255,255,.17);
+  --vglass:rgba(31,33,28,.55);--vglass2:rgba(48,51,43,.62);
+  --vr:18px;--ease:cubic-bezier(.2,.8,.2,1);
+  --o1:#facc15;--o2:#f97316;
+}
+
+/* ---------- pozadí: pomalu plující barevná záře ---------- */
+html.vz body{background:var(--bg);overflow-x:hidden;font-family:Outfit,system-ui,-apple-system,"Segoe UI",sans-serif}
+html.vz .wrap{position:relative;z-index:1}
+.v-orbs{display:none}
+html.vz .v-orbs{display:block;position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.v-orbs i{position:absolute;border-radius:50%;filter:blur(90px);opacity:.26;transition:background 1.4s ease;will-change:transform}
+.v-orbs .o1{width:520px;height:520px;top:-170px;left:14%;background:var(--o1);animation:v-float 14s ease-in-out infinite alternate}
+.v-orbs .o2{width:620px;height:620px;bottom:-240px;right:-160px;background:var(--o2);animation:v-float 18s ease-in-out -7s infinite alternate}
+@keyframes v-float{to{transform:translate(70px,80px) scale(1.14)}}
+@media (max-width:699px){.v-orbs .o1{width:340px;height:340px;filter:blur(70px)}.v-orbs .o2{width:380px;height:380px;filter:blur(70px)}}
+
+/* ---------- menu a hlavička ---------- */
+html.vz header{backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);background:rgba(13,14,11,.72)}
+html.vz nav{background:rgba(13,14,11,.6);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px)}
+html.vz nav a:not(.insta){border-radius:12px;transition:background .25s,color .25s,transform .25s var(--ease)}
+@media (hover:hover){html.vz nav a:not(.insta):not([aria-current]):hover{background:var(--vglass2);color:var(--fg);transform:translateX(3px)}}
+html.vz nav a[aria-current]{background:linear-gradient(90deg,rgba(250,204,21,.2),rgba(250,204,21,.03));color:var(--accent);box-shadow:inset 3px 0 0 var(--accent)}
+html.vz nav a.insta{border-radius:14px;transition:transform .3s var(--ease),box-shadow .3s}
+@media (hover:hover){html.vz nav a.insta:hover{transform:translateY(-2px);box-shadow:0 14px 30px -8px #dc2743}}
+
+/* ---------- skleněné povrchy ---------- */
+html.vz .card,html.vz .tile{
+  background:var(--vglass);border:1px solid var(--line);border-radius:var(--vr);
+  backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+}
+/* vnořené karty bez dalšího rozmazání (šetří výkon a nevypadá jako kaše) */
+html.vz .card .card,html.vz .card .tile,html.vz .tile .tile,html.vz dialog .card,html.vz dialog .tile{
+  backdrop-filter:none;-webkit-backdrop-filter:none;background:rgba(0,0,0,.22)}
+html.vz .race{background:var(--vglass);border-radius:14px;border-top-color:var(--line);border-right-color:var(--line);border-bottom-color:var(--line)}
+html.vz .hov,html.vz .race,html.vz .tile,html.vz .hero,html.vz a.card,html.vz button.card,html.vz .partner,html.vz .tipcta,html.vz .lastres{
+  transition:transform .35s var(--ease),border-color .35s,box-shadow .35s,background .35s}
+@media (hover:hover){
+  html.vz :is(.race,.tile,a.card,button.card,.partner,.lastres,.hov):hover{
+    transform:translateY(-5px);border-color:rgba(250,204,21,.5);box-shadow:0 16px 34px -14px rgba(250,204,21,.45);background:var(--vglass2)}
+  html.vz .race:hover{border-left-color:var(--c)}
+  html.vz .hero:hover{transform:translateY(-4px);box-shadow:0 24px 50px -18px rgba(250,204,21,.95)}
+  html.vz .card .tile:hover{background:rgba(255,255,255,.07)}
+}
+html.vz .race:active,html.vz .tile:active,html.vz a.card:active,html.vz button.card:active{transform:translateY(-1px) scale(.99)}
+html.vz .day{margin-top:18px}
+html.vz .badge{padding:0 9px}
+html.vz table tbody tr,html.vz tr{transition:background .2s}
+@media (hover:hover){html.vz tr:hover td{background:rgba(255,255,255,.04)}}
+
+/* hlavní žlutá dlaždice s osobákem */
+html.vz .hero{
+  position:relative;overflow:hidden;border-radius:22px;
+  background:linear-gradient(135deg,#fde047,#facc15 45%,#f59e0b);
+  box-shadow:0 18px 40px -18px rgba(250,204,21,.8)}
+html.vz .hero::after{content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(110deg,transparent 35%,rgba(255,255,255,.45) 50%,transparent 65%);
+  transform:translateX(-120%);animation:v-shine 4.5s ease-in-out 1.2s infinite}
+@keyframes v-shine{0%,60%{transform:translateX(-120%)}85%,100%{transform:translateX(120%)}}
+html.vz .hero>*{position:relative;z-index:1}
+
+/* ---------- tlačítka a ovládací prvky ---------- */
+html.vz :is(button,input,select,textarea){border-radius:12px}
+html.vz button{transition:transform .25s var(--ease),background .25s,border-color .25s,box-shadow .25s,color .25s}
+@media (hover:hover){
+  html.vz :is(.row,.foldbar)>:is(button,.btn):not(.v-sw):hover,html.vz .btn:hover{
+    background:var(--vglass2);border-color:rgba(250,204,21,.45);transform:translateY(-2px)}
+  html.vz :is(.row,.foldbar)>:is(button,.btn).pri:hover,html.vz .btn.pri:hover,html.vz button.pri:hover{
+    background:var(--accent);box-shadow:0 12px 28px -8px rgba(250,204,21,.9)}
+}
+html.vz .pri,html.vz .btn.pri{box-shadow:0 8px 22px -8px rgba(250,204,21,.7)}
+html.vz input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=color]),
+html.vz textarea{background:rgba(0,0,0,.3);border-color:var(--line2);transition:border-color .3s,box-shadow .3s,background .3s}
+html.vz input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=color]):focus,
+html.vz textarea:focus,html.vz select:focus{outline:none;border-color:var(--accent);
+  box-shadow:0 0 0 4px rgba(250,204,21,.16),0 8px 26px -10px rgba(250,204,21,.6);background:rgba(0,0,0,.45)}
+html.vz select:not([multiple]){
+  appearance:none;-webkit-appearance:none;cursor:pointer;padding-right:34px;background-color:rgba(0,0,0,.3);border-color:var(--line2);
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23b3b6a7' stroke-width='3'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 12px center}
+html.vz select option{background:#1c1e1a;color:var(--fg)}
+
+/* posuvný přepínač (Muži | Dorost | Obojí) – staví ho js/vzhled.js z původního výběru */
+.v-hid{display:none!important}
+.v-seg{position:relative;display:inline-flex;max-width:100%;background:rgba(0,0,0,.36);border:1px solid var(--line2);border-radius:14px;padding:3px}
+html.vz .v-seg button{position:relative;z-index:1;border:0;background:none;color:var(--mut);font-weight:700;font-size:.92rem;
+  padding:8px 15px;min-height:38px;border-radius:11px;white-space:nowrap;box-shadow:none;transform:none;transition:color .3s}
+html.vz .v-seg button[aria-pressed=true]{color:var(--on)}
+.v-seg .v-pill{position:absolute;top:3px;bottom:3px;left:3px;width:0;border-radius:11px;background:var(--accent);
+  box-shadow:0 6px 18px -6px rgba(250,204,21,.8);transition:left .4s var(--ease),width .4s var(--ease)}
+.v-seg .v-pill.v-now{transition:none}
+
+/* vypínač jako v mobilu (tlačítko „Zobrazit plánované“ a zaškrtávátka správce) */
+html.vz button.v-sw{display:inline-flex;align-items:center;gap:10px;background:none;border:0;padding:6px 2px;min-height:44px;
+  color:var(--mut);font-weight:600;font-size:.9rem;box-shadow:none;transform:none}
+html.vz button.v-sw:hover{background:none;transform:none;box-shadow:none;color:var(--fg)}
+.v-trk{flex:none;width:46px;height:27px;border-radius:99px;background:rgba(255,255,255,.16);position:relative;transition:background .3s}
+.v-trk i{position:absolute;top:3px;left:3px;width:21px;height:21px;border-radius:50%;background:#fff;box-shadow:0 2px 6px #0007;transition:transform .35s var(--ease)}
+.v-sw.v-on .v-trk{background:var(--accent)}
+.v-sw.v-on .v-trk i{transform:translateX(19px)}
+.v-trk.v-now,.v-trk.v-now i{transition:none}
+html.vz label.npl input[type=checkbox]{
+  appearance:none;-webkit-appearance:none;position:relative;cursor:pointer;flex:none;
+  width:46px!important;min-width:46px!important;height:27px!important;margin:0;padding:0;border:0;border-radius:99px;
+  background:rgba(255,255,255,.16);transition:background .3s}
+html.vz label.npl input[type=checkbox]::after{content:"";position:absolute;top:3px;left:3px;width:21px;height:21px;border-radius:50%;
+  background:#fff;box-shadow:0 2px 6px #0007;transition:transform .35s var(--ease)}
+html.vz label.npl input[type=checkbox]:checked{background:var(--accent)}
+html.vz label.npl input[type=checkbox]:checked::after{transform:translateX(19px)}
+
+/* ---------- plynulé rozbalování kolonek ve Statistikách ---------- */
+html.vz details.fold>summary{transition:background .3s;gap:12px}
+html.vz details.fold>summary::after{
+  content:"";flex:none;width:30px;height:30px;border-radius:50%;font-size:0;
+  background:rgba(250,204,21,.12) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%23facc15' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") center/18px no-repeat;
+  transition:transform .45s var(--ease),background-color .3s}
+html.vz details.fold:not([open])>summary::after,html.vz details.fold.v-closing>summary::after{transform:none;background-color:rgba(250,204,21,.12)}
+html.vz details.fold[open]:not(.v-closing)>summary::after{
+  transform:rotate(180deg);
+  background:var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%231a1400' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") center/18px no-repeat}
+html.vz details.fold>summary{margin-bottom:0}
+html.vz details.fold[open]>summary{margin-bottom:0}
+@media (hover:hover){html.vz details.fold.v-fold>summary:hover{background:rgba(255,255,255,.04)}}
+/* po zabalení JSem: karta bez vlastního odsazení, odsazení má hlavička a obsah */
+html.vz details.fold.v-fold{padding:0;overflow:hidden}
+html.vz details.fold.v-fold>summary{padding:16px 18px;border-radius:var(--vr)}
+html.vz details.fold:not(.v-fold)[open]>summary{margin-bottom:10px}
+.v-fb{display:grid;grid-template-rows:0fr;transition:grid-template-rows .5s var(--ease)}
+html.vz details.fold[open]>.v-fb{grid-template-rows:1fr}
+html.vz details.fold.v-closing[open]>.v-fb,html.vz details.fold>.v-fb.v-pre{grid-template-rows:0fr}
+html.vz details.fold>.v-fb.v-pre{transition:none}
+.v-fc{overflow:hidden;min-height:0}
+.v-fi{padding:2px 18px 18px;opacity:0;transform:translateY(-10px);transition:opacity .35s ease .08s,transform .5s var(--ease)}
+html.vz details.fold[open]:not(.v-closing)>.v-fb:not(.v-pre) .v-fi{opacity:1;transform:none}
+html.vz details.fold.v-closing .v-fi{transition-delay:0s}
+html.vz details.fold>.v-fb.v-pre .v-fi{transition:none}
+
+/* ---------- okna (dialogy): vyjedou zespodu, pozadí se rozmaže ---------- */
+html.vz dialog{
+  width:min(720px,calc(100% - 24px));max-height:88%;padding:22px;border-radius:26px;border:1px solid var(--line2);
+  background:rgba(24,26,21,.94);box-shadow:0 40px 90px -20px #000;
+  opacity:0;transform:translateY(46px) scale(.95);
+  transition:opacity .35s,transform .5s var(--ease),overlay .5s allow-discrete,display .5s allow-discrete}
+html.vz dialog[open]{opacity:1;transform:none}
+@starting-style{html.vz dialog[open]{opacity:0;transform:translateY(46px) scale(.95)}}
+html.vz dialog::backdrop{background:rgba(5,6,4,.62);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);opacity:0;
+  transition:opacity .35s,overlay .5s allow-discrete,display .5s allow-discrete}
+html.vz dialog[open]::backdrop{opacity:1}
+@starting-style{html.vz dialog[open]::backdrop{opacity:0}}
+html.vz dialog [data-close]{border-radius:12px}
+html.vz .leaflet-popup-content-wrapper,html.vz .leaflet-popup-tip,html.vz .leaflet-tooltip{background:#1c1e1a}
+/* na mobilu spodní panel */
+@media (max-width:640px){
+  html.vz dialog{width:100%;max-width:100%;max-height:92%;margin:auto 0 0;border-radius:26px 26px 0 0;
+    padding:20px 18px calc(24px + env(safe-area-inset-bottom,0px));transform:translateY(100%) scale(1)}
+  html.vz dialog[open]{transform:none}
+  @starting-style{html.vz dialog[open]{opacity:1;transform:translateY(100%)}}
+}
+
+/* ---------- postupné objevování karet a vstup stránky ---------- */
+.v-in{animation:v-up .65s var(--ease) backwards}
+@keyframes v-up{from{opacity:0;transform:translateY(24px)}}
+@keyframes v-fade{from{opacity:.25}}
+html.vz .v-fade{animation:v-fade .35s ease}
+
+/* ---------- respektovat „omezit pohyb“ ---------- */
+@media (prefers-reduced-motion:reduce){
+  html.vz .v-orbs i,html.vz .hero::after,html.vz .v-in,html.vz .v-fade{animation:none!important}
+  html.vz .v-orbs i{transition:none}
+  html.vz .v-fb,html.vz .v-fi,html.vz details.fold>summary::after,
+  html.vz dialog,html.vz dialog::backdrop,.v-seg .v-pill,.v-trk,.v-trk i,
+  html.vz label.npl input[type=checkbox],html.vz label.npl input[type=checkbox]::after,
+  html.vz .race,html.vz .tile,html.vz .hero,html.vz .card,html.vz nav a,html.vz button{transition-duration:.01ms!important;transition-delay:0s!important}
+  html.vz :is(.race,.tile,a.card,button.card,.hov):hover{transform:none}
+}
