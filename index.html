@@ -890,14 +890,14 @@ function badgeList(){
 function team(){
  const season=races().filter(r=>ran(r)),year=today.slice(0,4);
  const card=m=>{
-  const s=playerStats(m,season.filter(r=>r.date.startsWith(year))),c=playerStats(m,season),cols=[...['2026','2027'].map(y=>playerStats(m,season.filter(r=>r.date.startsWith(y)))),c];
+  const s=playerStats(m,season.filter(r=>r.date.startsWith(year))),c=playerStats(m,season),cols=[...['2026','2027'].map(y=>({...playerStats(m,season.filter(r=>r.date.startsWith(y))),y})),{...c,y:''}];
   const age=m.birth?Math.floor((new Date(today)-new Date(m.birth))/31557600000):null;
   const years=[...new Set(season.map(r=>r.date.slice(0,4)))].sort(),perYear=years.map(y=>[y,playerStats(m,season.filter(r=>r.date.startsWith(y)))]);
   const badges=memberBadges(m).map(badgeLabel);
   const insta=/^https:\/\//.test(m.instagram||'')?'<a href="'+esc(m.instagram)+'" target="_blank" rel="noopener">Instagram</a>':'';
   return '<article class="card" id="clen-'+esc(m.id)+'"><h2>'+(isImg(m.photo)&&see('tm_fotky')?'<img data-zoom="'+esc(m.id)+'" role="button" tabindex="0" title="Zvětšit fotku" src="'+m.photo+'" alt="Fotka: '+esc(m.name)+'" style="cursor:zoom-in;width:44px;height:44px;object-fit:cover;border-radius:50%;vertical-align:middle;margin-right:8px">':'👨‍🚒 ')+esc(m.name)+(m.nick?' <span class="mut">„'+esc(m.nick)+'“</span>':'')+'</h2><p><span class="badge" style="--c:var(--blue)">'+esc(m.role||'Bez postu')+'</span> '+(age!=null&&see('tm_vek')?age+' let':'')+'</p>'+
   (see('tm_osobni')?'<p class="small mut">'+[m.status,m.drink&&'🍺 '+m.drink,m.power&&'⚡ '+m.power].filter(Boolean).map(esc).join(' · ')+'</p>':'')+(see('tm_bio')?(m.bio?'<p>'+esc(m.bio)+'</p>':'')+insta:'')+
-  (!see('tm_tabulka')?'':tbl(['','2026','2027','Kariéra'],[['Starty',x=>x.starts],['Bedny',x=>x.medals],['Winrate',x=>x.starts?Math.round(x.wins/x.starts*100)+' %':'–'],['Docházka',x=>x.att==null?'–':x.att+' %'],['Chyběl',x=>x.att==null?'–':x.absent+'×'],['🔥 Impact',x=>window.Fx?Fx.impactHtml(x):'–'],['Chyby',x=>x.err],['Km',x=>x.km]].map(([n,f])=>[n,...cols.map(f)])))+
+  (!see('tm_tabulka')?'':tbl(['','2026','2027','Kariéra'],[['Starty',x=>x.starts],['Bedny',x=>x.medals],['Winrate',x=>x.starts?Math.round(x.wins/x.starts*100)+' %':'–'],['Docházka závody',x=>x.att==null?'–':x.att+' %'],['Chyběl',x=>x.att==null?'–':x.absent+'×'],['🔥 Impact',x=>window.Fx?Fx.impactHtml(x):'–'],['Docházka tréninky',x=>{const t=trainAtt(x);return t==null?'–':t.pct+' % <span class="mut small">('+t.n+'/'+t.of+')</span>'}],['Tréninky chyběl',x=>{const t=trainAtt(x);return t==null?'–':(t.of-t.n)+'×'}],['Chyby',x=>x.err],['Km',x=>x.km]].map(([n,f])=>[n,...cols.map(f)])))+
   (!see('tm_odznaky')?'':!badgesOn(m)?'<p class="small mut">Odznaky má vypnuté.</p>':badges.length?'<div class="badges">'+badges.map(b=>'<span>'+b+'</span>').join('')+'</div>':'<p class="small mut">Zatím bez odznaků.</p>')+(see('tm_postup')?badgeProgress(m):'')+
   '<div class="row">'+(typeof Fun!=='undefined'?Fun.memberExtra(m):'')+'<button class="small" data-share="clen-'+esc(m.id)+'" data-title="'+esc(m.name)+'">🔗 Sdílet</button>'+(canWrite?'<button data-member="'+esc(m.id)+'">✏️ Upravit</button>':'')+'</div></article>';
  };
@@ -1126,6 +1126,7 @@ function attendanceSec(){
  return foldSec('Docházka na tréninky','<p class="mut small">'+t.length+' '+(t.length===1?'trénink':t.length<5?'tréninky':'tréninků')+' se zapsanou docházkou'+(y?' v roce '+esc(y):'')+'.</p>'+tbl(['Jméno','Tréninky','Docházka'],rows.map(x=>[esc(x.m.name),x.n+' / '+x.of,attBar(x.pct)])));
 }
 METRICS.trainings='Odtrénované tréninky';
+const trainAtt=x=>{if(skipAbs(x.m))return null;const t=pastTrainings(x.y||'').filter(r=>attendees(r).length);if(!t.length)return null;const n=t.filter(r=>attendees(r).includes(x.m.id)).length;return {n,of:t.length,pct:Math.round(n/t.length*100)}};
 metric.trainings=x=>{const ys=[...new Set((x.list||[]).map(r=>String(r.date).slice(0,4)))];return pastTrainings(ys.length===1?ys[0]:'').filter(r=>attendees(r).includes(x.m.id)).length};
 NEW_BADGES.push(['b_dric','🏋️','Dříč','Byl aspoň na 20 trénincích za sezónu.','trainings',20,'sezona']);
 const badgeWord=n=>n===1?'nový odznak':n<5?'nové odznaky':'nových odznaků';
