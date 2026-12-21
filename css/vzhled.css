@@ -290,3 +290,10 @@ html.vz .dn{display:flex;flex-direction:column;align-items:center;gap:2px;paddin
 .lrhead b{font-family:"Barlow Condensed",sans-serif;font-size:clamp(1.9rem,6vw,2.8rem);line-height:1.05}.lrhead small{color:var(--mut)}
 .lrhead i{font-style:normal;font-weight:800;color:var(--accent);font-family:"Barlow Condensed",sans-serif;font-size:1.5rem}
 .tiles4{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr))!important;gap:12px}
+
+/* staré grafy se kreslí jako v testu */
+.fx-dl{stroke-dasharray:1;animation:fx-draw 1.4s cubic-bezier(.2,.8,.2,1) backwards}
+.fx-dd{transform-box:fill-box;transform-origin:center;animation:fx-pop .45s cubic-bezier(.2,.8,.2,1) backwards}
+html.vz .dn{transition:transform .35s var(--ease),border-color .35s,box-shadow .35s,background .35s}
+@media (hover:hover){html.vz .dn:hover{transform:translateY(-5px);border-color:rgba(250,204,21,.5);box-shadow:0 16px 34px -14px rgba(250,204,21,.45)}}
+@media (prefers-reduced-motion:reduce){.fx-dl,.fx-dd{animation:none}}

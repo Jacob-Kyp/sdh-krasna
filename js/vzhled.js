@@ -93,7 +93,11 @@ function countUp(el){
   };
   requestAnimationFrame(step);
 }
-const COUNTABLE='.tile b,.hero b,.goalbig,.lrv';
+const COUNTABLE='.tile b,.hero b,.goalbig,.lrv,.dn>b,.lrhead b';
+function replay(root){
+  $$('*',root).forEach(e=>{if(getComputedStyle(e).animationName!=='none'){e.style.animation='none';void e.offsetWidth;e.style.animation=''}});
+}
+document.addEventListener('toggle',e=>{const d=e.target;if(d&&d.matches&&d.matches('details.fold')&&d.open){replay(d);countAll(d)}},true);
 function countAll(root){$$(COUNTABLE,root).forEach(countUp)}
 
 // ---------- postupné objevování karet ----------

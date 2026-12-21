@@ -709,7 +709,7 @@ function lines(labels,series){
  const lo=Math.min(...all)-.5,hi=Math.max(...all)+.5,n=labels.length,x=i=>48+i*(540/Math.max(1,n-1)),y=v=>15+(hi-v)/(hi-lo)*180;
  let s='<svg viewBox="0 0 610 230" role="img" aria-label="Graf časů">';
  for(let i=0;i<5;i++){const v=lo+(hi-lo)*i/4;s+='<line x1="42" x2="595" y1="'+y(v)+'" y2="'+y(v)+'" style="stroke:var(--line)"/><text x="0" y="'+(y(v)+4)+'">'+v.toFixed(1)+'</text>'}
- series.forEach(se=>{const pts=se.v.map((v,i)=>v==null?null:[x(i),y(v),i]).filter(Boolean);s+='<polyline fill="none" style="stroke:var('+se.c+');stroke-width:2" points="'+pts.map(p=>p[0]+','+p[1]).join(' ')+'"/>'+pts.map(p=>'<circle cx="'+p[0]+'" cy="'+p[1]+'" r="3.5" style="fill:var('+se.c+')"><title>'+esc(labels[p[2]])+': '+fmt(se.v[p[2]])+'</title></circle>').join('')});
+ series.forEach(se=>{const pts=se.v.map((v,i)=>v==null?null:[x(i),y(v),i]).filter(Boolean);s+='<polyline class="fx-dl" pathLength="1" fill="none" style="stroke:var('+se.c+');stroke-width:2" points="'+pts.map(p=>p[0]+','+p[1]).join(' ')+'"/>'+pts.map((p,k)=>'<circle class="fx-dd" cx="'+p[0]+'" cy="'+p[1]+'" r="3.5" style="fill:var('+se.c+');animation-delay:'+(.35+Math.min(k,40)*.03)+'s"><title>'+esc(labels[p[2]])+': '+fmt(se.v[p[2]])+'</title></circle>').join('')});
  return s+'<text x="48" y="225">'+esc(labels[0])+'</text><text x="595" y="225" text-anchor="end">'+esc(labels[n-1])+'</text></svg>';
 }
 const group=(list)=>{const t=list.filter(counted).map(time);return [list.length,fmt(mean(t)),fmt(t.length?Math.min(...t):null)]};
