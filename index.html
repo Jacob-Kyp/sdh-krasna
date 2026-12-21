@@ -232,6 +232,7 @@ body.upr-txt :is(#view,#dlg,#menu) :is(h1,h2,h3,h4,p,li,td,th,span,b,a,button,la
 </style>
 <link rel="stylesheet" href="css/vzhled.css">
 <link rel="stylesheet" href="css/funkce.css">
+<link rel="stylesheet" href="css/pokuty.css">
 <script src="js/vzhled.js"></script>
 <script>window.va=window.va||function(){(window.vaq=window.vaq||[]).push(arguments)};</script>
 <script defer src="/_vercel/insights/script.js"></script>
@@ -240,7 +241,7 @@ body.upr-txt :is(#view,#dlg,#menu) :is(h1,h2,h3,h4,p,li,td,th,span,b,a,button,la
 <div id="shade" hidden></div>
 <nav id="menu" aria-label="Menu">
 <div class="brand">SDH Krásná</div>
-<a href="#dashboard">📊 Dashboard</a><a href="#aktuality">📰 Aktuality</a><a class="subm" href="#tipovacka">🎯 Tipovačka</a><a class="subm" href="#galerie">🖼️ Galerie</a><a href="#zabava">🎉 Zábava</a><a href="#kalendar">📅 Kalendář</a><a href="#statistiky">📈 Detailní statistiky</a><a class="subm" href="#denik">📓 Tréninkový deník</a><a class="subm" href="#trener">🤖 AI Trenér</a><a href="#mapa">🗺️ Mapa závodů</a><a href="#onas">🚒 O nás</a><a class="subm" href="#tym">👥 Náš Tým</a><a class="subm" href="#partneri">🤝 Partneři</a>
+<a href="#dashboard">📊 Dashboard</a><a href="#aktuality">📰 Aktuality</a><a class="subm" href="#tipovacka">🎯 Tipovačka</a><a class="subm" href="#galerie">🖼️ Galerie</a><a href="#zabava">🎉 Zábava</a><a href="#kalendar">📅 Kalendář</a><a href="#statistiky">📈 Detailní statistiky</a><a class="subm" href="#denik">📓 Tréninkový deník</a><a class="subm" href="#trener">🤖 AI Trenér</a><a href="#mapa">🗺️ Mapa závodů</a><a href="#onas">🚒 O nás</a><a class="subm" href="#tym">👥 Náš Tým</a><a href="#pokuty" hidden>💰 Pokuty</a><a class="subm" href="#partneri">🤝 Partneři</a>
 <a class="insta" href="https://www.instagram.com/sdh_krasna" target="_blank" rel="noopener">📷 Náš Instagram</a>
 </nav>
 <div class="wrap">
@@ -301,7 +302,7 @@ const gap=r=>winT(r)!=null&&time(r)!=null?Math.round((time(r)-winT(r))*1000)/100
 const skipAbs=m=>m.skipAbsence==='ano'||(!m.skipAbsence&&m.role==='Náhradník');
 const going=r=>Array.isArray(r.going)?r.going:[];
 const page=()=>{const p=pageRaw();return p==='dashboard'||see('tab_'+p)?p:'dashboard'};
-const pageRaw=()=>{const h=location.hash.slice(1);if(h.startsWith('clen-'))return 'tym';if(h.startsWith('aktualita-'))return 'aktuality';return ['kalendar','statistiky','tym','galerie','onas','mapa','aktuality','tipovacka','partneri','zprava','zabava','trener','denik'].includes(h)?h:'dashboard'};
+const pageRaw=()=>{const h=location.hash.slice(1);if(h.startsWith('clen-'))return 'tym';if(h.startsWith('aktualita-'))return 'aktuality';return ['kalendar','statistiky','tym','galerie','onas','mapa','aktuality','tipovacka','partneri','zprava','zabava','trener','denik','pokuty'].includes(h)?h:'dashboard'};
 const CH=k=>' data-chart="'+k+'" role="button" tabindex="0" title="Ukázat graf"';
 const tile=(i,l,v,extra='',attr='')=>'<div class="tile"'+attr+'><i>'+i+'</i><span>'+l+'</span><b>'+v+'</b>'+extra+'</div>';
 const opt=(vals,sel)=>vals.map(([v,t])=>'<option value="'+esc(v)+'"'+(v===sel?' selected':'')+'>'+esc(t)+'</option>').join('');
@@ -637,7 +638,7 @@ function visCard(){
 }
 function applyMenu(){
  document.querySelectorAll('#menu a').forEach(a=>{const h=a.getAttribute('href')||'';const k=h==='#dashboard'?null:h.startsWith('#')?'tab_'+h.slice(1):a.classList.contains('insta')?'insta':null;if(!k)return;
-  a.hidden=!see(k);a.classList.toggle('hid',canWrite&&!asVisitor&&!isOn(k))});
+  a.hidden=!see(k)||(k==='tab_pokuty'&&!(window.Pokuty&&Pokuty.access()));a.classList.toggle('hid',canWrite&&!asVisitor&&!isOn(k))});
 }
 document.addEventListener('change',e=>{if(e.target.matches('[data-asvis]')){asVisitor=e.target.checked;render()}});
 document.addEventListener('change',async e=>{const c=e.target.closest('[data-vis]');if(!c||!canWrite)return;
@@ -1320,9 +1321,9 @@ function render(){
  if(!yearInit&&data.zavody.length){yearInit=true;const yy=today.slice(0,4);if(data.zavody.some(r=>!training(r)&&String(r.date).startsWith(yy)))F.y=yy}
  const pg=page(),focus=document.activeElement?.id,pos=document.activeElement?.selectionStart;
  document.querySelectorAll('#menu a[href^="#"]').forEach(a=>a.hash==='#'+pg?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
- $('#view').innerHTML=({dashboard,kalendar:calendar,statistiky:stats,tym:team,galerie:gallery,onas:about,mapa,aktuality:news,tipovacka,partneri,zprava:report,zabava:()=>(typeof Fun!=='undefined'?Fun.page():'<p>Zábava se nenačetla, obnov stránku.</p>'),trener,denik:()=>window.Fx?Fx.diary():''})[pg]();
+ $('#view').innerHTML=({dashboard,kalendar:calendar,statistiky:stats,tym:team,galerie:gallery,onas:about,mapa,aktuality:news,tipovacka,partneri,zprava:report,zabava:()=>(typeof Fun!=='undefined'?Fun.page():'<p>Zábava se nenačetla, obnov stránku.</p>'),trener,denik:()=>window.Fx?Fx.diary():'',pokuty:()=>window.Pokuty?Pokuty.page():''})[pg]();
  $('#live').innerHTML=see('live')?liveBar():'';applyMenu();if(window.Upravy)Upravy.after();
- $('#lock').textContent=canWrite?'🔓 Odhlásit':session?'⚠️ Bez práv · Odhlásit':'🔒 Přihlásit';
+ $('#lock').textContent=canWrite?'🔓 Odhlásit':session?'👤 Odhlásit':'🔒 Přihlásit';
  if(focus==='q'){$('#q').focus();try{$('#q').setSelectionRange(pos,pos)}catch{}}
 }
 // ---------- 🤖 AI Trenér (samostatná stránka v Claudovi, běží přes předplatné toho, kdo ji otevře) ----------
@@ -1560,13 +1561,16 @@ downloads={save:async({filename,data:d})=>{const blob=d instanceof Blob?d:new Bl
 async function checkAdmin(){
  canWrite=false;
  if(session){const {data:rows}=await sb.from('admins').select('email').eq('email',session.user.email);canWrite=!!rows?.length}
+ if(window.Pokuty){try{await Pokuty.init()}catch{}}else render();
  render();
 }
 function openLogin(){
  if(session){sb.auth.signOut();return}
- $('#dlg').innerHTML='<h2>Přihlášení</h2><form id="lf"><label>E-mail<input id="le" type="email" autocomplete="username" required></label><label>Heslo<input id="lp" type="password" autocomplete="current-password" required></label><div class="row full"><button class="pri">Přihlásit</button><button type="button" data-close>Zrušit</button></div><p id="err" class="full" role="alert"></p></form>';
+ $('#dlg').innerHTML='<h2>Přihlášení</h2><form id="lf"><label>E-mail<input id="le" type="email" autocomplete="username" required></label><label>Heslo<input id="lp" type="password" autocomplete="current-password" required></label><div class="row full"><button class="pri" id="lgo">Přihlásit</button><button type="button" data-close>Zrušit</button></div><p class="full small"><a href="#" id="regl">Nemáš účet? Registrace (členové týmu)</a></p><p id="err" class="full" role="alert"></p></form>';
  $('#dlg').showModal();
- $('#lf').onsubmit=async e=>{e.preventDefault();const {error}=await sb.auth.signInWithPassword({email:$('#le').value,password:$('#lp').value});if(error){const m=String(error.message||'');$('#err').textContent=/confirm/i.test(m)?'E-mail není potvrzený. V Supabase → Authentication → Users u účtu potvrďte e-mail (Confirm), nebo účet založte znovu se zaškrtnutým Auto Confirm User.':/invalid/i.test(m)?'Špatný e-mail nebo heslo. Heslo můžete změnit v Supabase → Authentication → Users → u účtu „…“ → Reset/Update password.':'Přihlášení se nepovedlo: '+m;return}$('#dlg').close()};
+ let regMode=false;$('#regl').onclick=ev=>{ev.preventDefault();regMode=!regMode;$('#dlg h2').textContent=regMode?'Registrace člena':'Přihlášení';$('#lgo').textContent=regMode?'Vytvořit účet':'Přihlásit';$('#regl').textContent=regMode?'Už máš účet? Přihlášení':'Nemáš účet? Registrace (členové týmu)';$('#lp').autocomplete=regMode?'new-password':'current-password';$('#err').textContent=regMode?'Zvol si heslo (aspoň 8 znaků). Po registraci tě správce propojí s tvým jménem v týmu.':''};
+ $('#lf').onsubmit=async e=>{e.preventDefault();if(regMode){if($('#lp').value.length<8){$('#err').textContent='Heslo musí mít aspoň 8 znaků.';return}const {data:su,error:se}=await sb.auth.signUp({email:$('#le').value.trim(),password:$('#lp').value});if(se){$('#err').textContent='Registrace se nepovedla: '+String(se.message||se);return}$('#err').textContent=su?.session?'Účet vytvořen a jsi přihlášený. Správce tě teď propojí s tvým jménem.':'Účet vytvořen. Pokud ti přišel e-mail, potvrď ho a pak se přihlas. Správce tě poté propojí s tvým jménem.';return}
+ const {error}=await sb.auth.signInWithPassword({email:$('#le').value,password:$('#lp').value});if(error){const m=String(error.message||'');$('#err').textContent=/confirm/i.test(m)?'E-mail není potvrzený. V Supabase → Authentication → Users u účtu potvrďte e-mail (Confirm), nebo účet založte znovu se zaškrtnutým Auto Confirm User.':/invalid/i.test(m)?'Špatný e-mail nebo heslo. Heslo můžete změnit v Supabase → Authentication → Users → u účtu „…“ → Reset/Update password.':'Přihlášení se nepovedlo: '+m;return}$('#dlg').close()};
 }
 document.addEventListener('click',e=>{if(e.target.closest('[data-login]'))openLogin()});
 (async()=>{
@@ -1593,6 +1597,7 @@ document.addEventListener('click',e=>{if(e.target.closest('[data-login]'))openLo
 <script src="js/zabava.js"></script>
 <script src="js/trener.js"></script>
 <script src="js/logy.js"></script>
+<script src="js/pokuty.js"></script>
 <script src="js/funkce.js"></script>
 <script src="js/upravy.js"></script>
 

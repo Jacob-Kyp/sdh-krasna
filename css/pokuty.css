@@ -1,0 +1,12 @@
+/* Pokuty */
+.pk-tabs{margin-top:10px}.pk-tabs button.on,.row button.on{background:var(--accent,#facc15);color:#1a1405;font-weight:700}
+.pk-n{display:inline-block;min-width:1.4em;padding:0 5px;margin-left:4px;border-radius:999px;background:#ef4444;color:#fff;font-size:.75rem;text-align:center}
+.pk-row{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid var(--line,#ffffff1a)}
+.pk-row:last-child{border-bottom:0}.pk-row>.row,.pk-act{display:flex;gap:6px;flex-wrap:wrap;margin:0}
+.pk-act button{padding:6px 10px}
+.pk-red{color:#f87171}.pk-ok-t{color:#4ade80}
+.badge.pk-ok{--c:#4ade80}.badge.pk-due{--c:#f87171}
+.pk-msg{color:#f87171;font-weight:600}
+.pk-who{border:1px solid var(--line,#ffffff1a);border-radius:12px;padding:8px 12px;display:flex;flex-wrap:wrap;gap:6px 16px}
+.pk-who legend{padding:0 6px;font-weight:700}.pk-who label{display:inline-flex!important;flex-direction:row!important;align-items:center;gap:6px;width:auto}.pk-who input{width:auto;flex:none}
+#pku{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}

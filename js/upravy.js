@@ -62,7 +62,7 @@ function applyOne(c,saved){
  const marks=items.map(el=>{const m=document.createComment('ord');el.before(m);return m});
  sorted.forEach((el,i)=>marks[i].replaceWith(el));c.items=sorted;
 }
-const MENU_DEF=['dashboard','aktuality','tipovacka','galerie','zabava','kalendar','statistiky','denik','trener','mapa','onas','tym','partneri'].map(k=>'a:#'+k),MENU_SUB=['tipovacka','galerie','denik','trener','tym','partneri'];
+const MENU_DEF=['dashboard','aktuality','tipovacka','galerie','zabava','kalendar','statistiky','denik','trener','mapa','pokuty','onas','tym','partneri'].map(k=>'a:#'+k),MENU_SUB=['tipovacka','galerie','denik','trener','tym','partneri'];
 const menuSub=o=>Array.isArray(o.menusub)?o.menusub:MENU_SUB;
 function applyOrder(){const o=omap();for(const c of containers()){const s=o[c.key]||(c.key==='menu2'?MENU_DEF:null);if(s)applyOne(c,s)}
  const m=document.getElementById('menu');if(m){const sub=menuSub(o);m.querySelectorAll('a[href^="#"]').forEach(a=>a.classList.toggle('subm',sub.includes(a.getAttribute('href').slice(1))))}}
