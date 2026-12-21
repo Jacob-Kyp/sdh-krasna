@@ -13,11 +13,12 @@ const memb=id=>(data.tym||[]).find(m=>m.id===id);
 const nm=id=>memb(id)?memb(id).name:'(smazaný člen)';
 const access=()=>!!(sess()&&(isA()||P.me));
 const DEFAULTS=[
- ['Pozdní příchod','do 10 min 50 Kč, nad 10 min 100 Kč',50,'za_jednotku','min',''],
+ ['Pozdní příchod do 10 min','',50,'jednorazova','',''],
+ ['Pozdní příchod nad 10 min','',100,'jednorazova','',''],
  ['Úrok z úroků','',10,'jednorazova','',''],
  ['Blbost','prodloužení výsledného času útoku vlastní chybou nebo blbostí',50,'jednorazova','','chyba'],
  ['Červený praporek','',250,'jednorazova','',''],
- ['Prostřik za každou jednu sekundu','',50,'za_jednotku','s',''],
+ ['Prostřik za každou jednu sekundu','',50,'jednorazova','',''],
  ['Dřívější odchod','Předem nenahlášený dřívější odchod z tréninku (4 h předem)',50,'jednorazova','',''],
  ['Pozdní omluvení tréninku','min. 2 dny předem',50,'jednorazova','',''],
  ['Týdenní úrok','Za každý započatý týden dluhu',20,'jednorazova','','']
@@ -54,7 +55,7 @@ async function run(fn,keep){
 const dluh=id=>sumOf(P.pokuty.filter(p=>p.clen===id&&p.stav==='potvrzena'));
 const zapl=id=>sumOf(P.pokuty.filter(p=>p.clen===id&&p.stav==='zaplacena'));
 const bal=()=>P.pokladna.reduce((a,x)=>a+(x.typ==='vydaj'?-1:1)*(+x.castka||0),0);
-const label=p=>esc(p.nazev||'Pokuta')+(p.mnozstvi>1&&p.jednotka?' <span class="mut small">('+p.mnozstvi+' '+esc(p.jednotka)+')</span>':'');
+const label=p=>esc(p.nazev||'Pokuta');
 function suggestions(){
  const od=P.cfg.od;if(!od)return [];
  const kChyba=P.katalog.filter(k=>k.auto==='chyba'),kAbs=P.katalog.filter(k=>k.auto==='absence');
@@ -68,7 +69,7 @@ function suggestions(){
  }
  return out.sort((a,b)=>String(b.r.date).localeCompare(String(a.r.date)));
 }
-const mkFine=(o)=>({clen:o.clen,katalogId:o.katalogId||'',nazev:o.nazev,castka:+o.castka,mnozstvi:+o.mnozstvi||1,jednotka:o.jednotka||'',datum:o.datum||today,zavod:o.zavod||'',poznamka:o.poznamka||'',stav:o.stav||'potvrzena',zdroj:o.zdroj||'rucne',vytvoril:(sess()?.user?.email)||''});
+const mkFine=(o)=>({clen:o.clen,katalogId:o.katalogId||'',nazev:o.nazev,castka:+o.castka,datum:o.datum||today,zavod:o.zavod||'',poznamka:o.poznamka||'',stav:o.stav||'potvrzena',zdroj:o.zdroj||'rucne',vytvoril:(sess()?.user?.email)||''});
 
 // ----- stránka -----
 function msgHtml(){return (P.msg?'<p class="pk-msg" role="alert">'+esc(P.msg)+'</p>':'')+(P.err?'<p class="pk-msg" role="alert">'+esc(P.err)+'</p>':'')}
@@ -87,7 +88,7 @@ function memberPage(){
  const mine=P.pokuty.filter(p=>p.clen===P.me&&(p.stav==='potvrzena'||p.stav==='zaplacena')),d=sumOf(mine.filter(p=>p.stav==='potvrzena')),z=sumOf(mine.filter(p=>p.stav==='zaplacena'));
  return '<p class="mut">'+esc(nm(P.me))+'</p><div class="tiles"><div class="tile"><i>⏳</i><span>MÁŠ DLUH</span><b>'+kc(d)+'</b></div><div class="tile"><i>✅</i><span>UŽ ZAPLACENO</span><b>'+kc(z)+'</b></div><div class="tile"><i>🧾</i><span>POKUT CELKEM</span><b>'+mine.length+'</b></div></div>'+
   '<section class="card"><h2>Moje pokuty</h2>'+(mine.length?listRows(mine):'<p class="mut">Zatím žádná pokuta. 👏</p>')+'<p class="mut small">Platbu předej správci. Až ji zaznamená, pokuta se přepne na Zaplaceno.</p></section>'+
-  (P.katalog.length?'<section class="card"><h2>Sazebník</h2>'+tbl(['Pokuta','Částka'],P.katalog.map(k=>[esc(k.nazev)+(k.popis?'<br><span class="mut small">'+esc(k.popis)+'</span>':''),'<b>'+kc(k.castka)+'</b>'+(k.typ==='za_jednotku'?' <span class="mut small">/ '+esc(k.jednotka||'ks')+'</span>':'')]))+'</section>':'');
+  (P.katalog.length?'<section class="card"><h2>Sazebník</h2>'+tbl(['Pokuta','Částka'],P.katalog.map(k=>[esc(k.nazev)+(k.popis?'<br><span class="mut small">'+esc(k.popis)+'</span>':''),'<b>'+kc(k.castka)+'</b>']))+'</section>':'');
 }
 const TABS=[['prehled','👥 Hráči'],['navrhy','💡 Návrhy'],['pokuty','🧾 Pokuty'],['pokladna','🏦 Pokladna'],['katalog','📋 Sazebník'],['ucty','🔑 Účty']];
 function adminPage(){
@@ -130,7 +131,7 @@ function tabPokladna(){
 function tabKatalog(){
  const l=P.katalog;
  return '<div class="row"><button class="pri" data-pk-knew>+ Nová pokuta v sazebníku</button>'+(l.length?'':'<button data-pk-seed>Naplnit výchozím sazebníkem</button>')+'</div>'+
-  '<section class="card">'+(l.length?l.map((k,i)=>'<div class="pk-row"><div><b>'+esc(k.nazev)+'</b> <b class="pk-ok-t">'+kc(k.castka)+'</b>'+(k.typ==='za_jednotku'?' <span class="mut small">/ '+esc(k.jednotka||'ks')+'</span>':'')+(k.auto?' <span class="badge">'+(k.auto==='chyba'?'navrhuje se z chyby v závodě':'navrhuje se z absence')+'</span>':'')+(k.popis?'<br><span class="mut small">'+esc(k.popis)+'</span>':'')+'</div><div class="pk-act"><button data-pk-kup="'+i+'" aria-label="Nahoru" '+(i?'':'disabled')+'>▲</button><button data-pk-kdn="'+i+'" aria-label="Dolů" '+(i<l.length-1?'':'disabled')+'>▼</button><button data-pk-kedit="'+esc(k.id)+'">Upravit</button><button data-pk-kdel="'+esc(k.id)+'" aria-label="Smazat">🗑️</button></div></div>').join(''):'<p class="mut">Sazebník je prázdný.</p>')+'</section>';
+  '<section class="card">'+(l.length?l.map((k,i)=>'<div class="pk-row"><div><b>'+esc(k.nazev)+'</b> <b class="pk-ok-t">'+kc(k.castka)+'</b>'+(k.auto?' <span class="badge">'+(k.auto==='chyba'?'navrhuje se z chyby v závodě':'navrhuje se z absence')+'</span>':'')+(k.popis?'<br><span class="mut small">'+esc(k.popis)+'</span>':'')+'</div><div class="pk-act"><button data-pk-kup="'+i+'" aria-label="Nahoru" '+(i?'':'disabled')+'>▲</button><button data-pk-kdn="'+i+'" aria-label="Dolů" '+(i<l.length-1?'':'disabled')+'>▼</button><button data-pk-kedit="'+esc(k.id)+'">Upravit</button><button data-pk-kdel="'+esc(k.id)+'" aria-label="Smazat">🗑️</button></div></div>').join(''):'<p class="mut">Sazebník je prázdný.</p>')+'</section>';
 }
 function tabUcty(){
  const free=(data.tym||[]);
@@ -144,15 +145,15 @@ const dlg=(h,c='')=>{$('#dlg').innerHTML=h;$('#dlg').dataset.pkc=c;if(!$('#dlg')
 function fineForm(pre={}){
  const mem=(data.tym||[]),rs=races().filter(r=>String(r.date)<=today).slice(-30).reverse();
  dlg('<h2>Nová pokuta</h2><form id="pkf"><fieldset class="full pk-who"><legend>Komu</legend>'+mem.map(m=>'<label><input type="checkbox" name="clen" value="'+esc(m.id)+'"'+(pre.clen===m.id?' checked':'')+'> '+esc(m.name)+'</label>').join('')+'</fieldset>'+
-  '<label>Pokuta ze sazebníku<select name="kat"><option value="">Vlastní</option>'+P.katalog.map(k=>'<option value="'+esc(k.id)+'">'+esc(k.nazev)+' ('+kc(k.castka)+(k.typ==='za_jednotku'?' / '+esc(k.jednotka||'ks'):'')+')</option>').join('')+'</select></label>'+
-  '<label>Název<input name="nazev" required maxlength="80"></label><label data-mn hidden>Množství<input type="number" name="mn" min="1" step="1" value="1"></label><label>Částka (Kč)<input type="number" name="castka" min="0" step="1" required></label>'+
+  '<label>Pokuta ze sazebníku<select name="kat"><option value="">Vlastní</option>'+P.katalog.map(k=>'<option value="'+esc(k.id)+'">'+esc(k.nazev)+' ('+kc(k.castka)+')</option>').join('')+'</select></label>'+
+  '<label>Název<input name="nazev" required maxlength="80"></label><label>Částka (Kč)<input type="number" name="castka" min="0" step="1" required></label>'+
   '<label>Datum<input type="date" name="datum" value="'+today+'" required></label><label>K závodu<select name="zavod"><option value="">–</option>'+rs.map(r=>'<option value="'+esc(r.id)+'">'+esc(r.name)+' · '+day(r.date)+'</option>').join('')+'</select></label><label class="full">Poznámka<input name="poznamka" maxlength="200"></label>'+
   '<div class="row full"><button class="pri">Uložit</button><button type="button" data-close>Zrušit</button></div><p id="pkerr" class="full" role="alert"></p></form>');
 }
 function katForm(k={}){
  dlg('<h2>'+(k.id?'Upravit pokutu':'Nová pokuta v sazebníku')+'</h2><form id="pkk"><input type="hidden" name="id" value="'+esc(k.id||'')+'"><label>Název<input name="nazev" required maxlength="80" value="'+esc(k.nazev||'')+'"></label><label>Částka (Kč)<input type="number" name="castka" min="0" step="1" required value="'+esc(k.castka??'')+'"></label>'+
-  '<label>Typ<select name="typ"><option value="jednorazova"'+(k.typ!=='za_jednotku'?' selected':'')+'>Jednorázová</option><option value="za_jednotku"'+(k.typ==='za_jednotku'?' selected':'')+'>Za jednotku (minuta, sekunda…)</option></select></label><label>Jednotka<input name="jednotka" maxlength="10" placeholder="min" value="'+esc(k.jednotka||'')+'"></label>'+
-  '<label class="full">Popis<input name="popis" maxlength="200" value="'+esc(k.popis||'')+'"></label><label class="full">Navrhovat automaticky<select name="auto"><option value="">Ne, jen ručně</option><option value="chyba"'+(k.auto==='chyba'?' selected':'')+'>Z chyby zapsané u závodu</option><option value="absence"'+(k.auto==='absence'?' selected':'')+'>Z absence na závodě</option></select></label>'+
+  '<label class="full">Popis (nepovinné)<input name="popis" maxlength="200" value="'+esc(k.popis||'')+'"></label>'+
+  '<label class="full">Navrhovat automaticky<select name="auto"><option value="">Ne, jen ručně</option><option value="chyba"'+(k.auto==='chyba'?' selected':'')+'>Z chyby zapsané u závodu</option><option value="absence"'+(k.auto==='absence'?' selected':'')+'>Z absence na závodě</option></select></label>'+
   '<div class="row full"><button class="pri">Uložit</button><button type="button" data-close>Zrušit</button></div></form>');
 }
 function bForm(typ){
@@ -199,11 +200,7 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('change',e=>{
  const f=e.target.closest('#pkf');if(!f)return;
- if(e.target.name==='kat'||e.target.name==='mn'){
-  const k=P.katalog.find(x=>x.id===f.kat.value),mn=Math.max(1,+f.mn.value||1);
-  f.querySelector('[data-mn]').hidden=!(k&&k.typ==='za_jednotku');
-  if(k){if(e.target.name==='kat')f.nazev.value=k.nazev;f.castka.value=k.typ==='za_jednotku'?k.castka*mn:k.castka}
- }
+ if(e.target.name==='kat'){const k=P.katalog.find(x=>x.id===f.kat.value);if(k){f.nazev.value=k.nazev;f.castka.value=k.castka}}
 });
 document.addEventListener('submit',async e=>{
  const f=e.target;if(!f.id||!/^pk/.test(f.id)||!isA())return;
@@ -212,10 +209,10 @@ document.addEventListener('submit',async e=>{
  if(f.id==='pkf'){
   const ids=[...f.querySelectorAll('[name=clen]:checked')].map(x=>x.value);if(!ids.length){$('#pkerr').textContent='Vyber aspoň jednoho člena.';return}
   const k=P.katalog.find(x=>x.id===v.kat);close();
-  run(async()=>{for(const clen of ids)await put('pokuty',rid(),mkFine({clen,katalogId:k?k.id:'',nazev:v.nazev.trim(),castka:v.castka,mnozstvi:k&&k.typ==='za_jednotku'?v.mn:1,jednotka:k&&k.typ==='za_jednotku'?k.jednotka:'',datum:v.datum,zavod:v.zavod,poznamka:v.poznamka.trim()}))});
+  run(async()=>{for(const clen of ids)await put('pokuty',rid(),mkFine({clen,katalogId:k?k.id:'',nazev:v.nazev.trim(),castka:v.castka,datum:v.datum,zavod:v.zavod,poznamka:v.poznamka.trim()}))});
  }else if(f.id==='pkk'){
   const id=v.id||rid(),old=P.katalog.find(x=>x.id===id)||{};close();
-  run(()=>put('pokuty_katalog',id,{nazev:v.nazev.trim(),popis:v.popis.trim(),castka:+v.castka,typ:v.typ,jednotka:v.typ==='za_jednotku'?(v.jednotka.trim()||'ks'):'',auto:v.auto,poradi:old.poradi??P.katalog.length}));
+  run(()=>put('pokuty_katalog',id,{nazev:v.nazev.trim(),popis:v.popis.trim(),castka:+v.castka,typ:'jednorazova',jednotka:'',auto:v.auto,poradi:old.poradi??P.katalog.length}));
  }else if(f.id==='pkb'){
   close();run(()=>put('pokladna',rid(),{typ:v.typ,castka:+v.castka,datum:v.datum,popis:v.popis.trim()}));
  }else if(f.id==='pku'){
