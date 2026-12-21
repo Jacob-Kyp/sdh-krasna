@@ -456,7 +456,7 @@ function dashboard(){
  tile('📊','Úspěšnost',(done.length?Math.round(done.filter(r=>!r.np).length/done.length*100):0)+' %','',CH('ok'))+pointsTile(done)+
  tile('🗺️','Najeto celkem','≈ '+km+' km','<div class="small mut">muži i dorost</div>',CH('km'))+'</div>':'')+
  (see('goal')?goalCard():'')+
- (see('list')?'<h2 style="margin-top:22px">'+(planned?'Plánované akce':'Poslední závody')+'</h2><div class="row"><button data-planned class="'+(planned?'on':'')+'">Zobrazit plánované</button></div>'+
+ (see('list')?'<div class="lhead"><h2 style="margin-top:22px">'+(planned?'Plánované akce':'Poslední závody')+'</h2><div class="row"><button data-planned class="'+(planned?'on':'')+'">Zobrazit plánované</button></div></div>'+
  '<div id="list">'+raceList(shown.slice(0,limit))+(shown.length>limit?'<button data-more>Zobrazit dalších '+Math.min(10,shown.length-limit)+' starších závodů</button>':'')+'</div><p class="mut small">Kilometry jsou odhad od naší hasičárny a nejsou přesné.</p>':'')+
  (see('newbadges')?newBadgesCard():'')+
  (see('birthdays')?birthdays():'')+
