@@ -154,14 +154,16 @@ function podium(items){
 
 // ---------- Impact: o kolik je průměr mužů lepší, když hráč běží ----------
 function impactOf(m,list){
- const rows=list.filter(r=>counted(r)&&catOf(r)==='muzi'&&lineup(r).length);
- const w=rows.filter(r=>lineup(r).includes(m.id)).map(time),wo=rows.filter(r=>!lineup(r).includes(m.id)).map(time);
+ const rows=list.filter(r=>counted(r)&&lineup(r).length),cm={};
+ for(const c of new Set(rows.map(catOf)))cm[c]=mean(rows.filter(r=>catOf(r)===c).map(time));
+ const rel=r=>time(r)-cm[catOf(r)],has=r=>lineup(r).includes(m.id);
+ const w=rows.filter(has),wo=rows.filter(r=>!has(r));
  if(w.length<3||wo.length<2)return {none:1,wn:w.length,won:wo.length};
- return {imp:mean(wo)-mean(w),w:mean(w),wo:mean(wo),wn:w.length,won:wo.length,low:wo.length<3};
+ return {imp:mean(wo.map(rel))-mean(w.map(rel)),w:mean(w.map(time)),wo:mean(wo.map(time)),wn:w.length,won:wo.length,low:wo.length<3};
 }
 function impactHtml(x){
  const i=impactOf(x.m,x.list);
- if(!i||i.none)return '<span class="mut" title="Impact se počítá z platných závodů mužů se zapsanou sestavou: aspoň 3 s ním a 2 bez něj.'+(i?' Teď: s ním '+i.wn+', bez něj '+i.won+'.':'')+'">–</span>';
+ if(!i||i.none)return '<span class="mut" title="Impact se počítá z platných závodů (muži i dorost, každá kategorie zvlášť) se zapsanou sestavou: aspoň 3 s ním a 2 bez něj.'+(i?' Teď: s ním '+i.wn+', bez něj '+i.won+'.':'')+'">–</span>';
  const up=i.imp>0.005,dn=i.imp<-0.005;
  return '<b class="'+(up?'fx-up':dn?'fx-down':'')+'" title="'+(i.low?'Málo dat (bez něj jen '+i.won+' závody). ':'')+'S ním '+cz(i.w)+' s ('+i.wn+' útoků), bez něj '+cz(i.wo)+' s ('+i.won+' útoků)">'+(up?'+':dn?'−':'')+cz(Math.abs(i.imp))+' s'+(i.low?'*':'')+'</b>';
 }
@@ -178,7 +180,7 @@ function teamTop(){
  h+=podium(rows.slice(0,3).map(o=>({n:nm(o.m),s:o.s.starts+' startů'+(o.s.att!=null?' · '+o.s.att+' %':''),href:'#clen-'+encodeURIComponent(o.m.id)})));
  const imp=rows.map(o=>({o,i:impactOf(o.m,list)})).filter(z=>z.i&&!z.i.none).sort((a,b)=>b.i.imp-a.i.imp);
  h+='<h3>🔥 Impact</h3>'+(imp.length?'<div class="scroll"><table><tr><th>Kdo</th><th>S ním</th><th>Bez něj</th><th>Rozdíl</th></tr>'+imp.map(z=>'<tr><td>'+nm(z.o.m)+'</td><td>'+cz(z.i.w)+' s <span class="mut small">('+z.i.wn+')</span></td><td>'+cz(z.i.wo)+' s <span class="mut small">('+z.i.won+')</span></td><td>'+impactHtml(z.o.x)+'</td></tr>').join('')+'</table></div>':'<p class="mut">Zatím málo dat.</p>')+
-  '<div class="fx-what"><b>Co je Impact?</b> O kolik sekund je průměrný čas mužů lepší, když dotyčný běží, oproti závodům bez něj. Zelené plus znamená, že s ním jsme rychlejší. Počítá se až od 3 platných závodů s ním i bez něj a nejsou v tom netradiční závody ani závody bez zapsané sestavy.</div></section>';
+  '<div class="fx-what"><b>Co je Impact?</b> O kolik sekund je průměrný čas týmu (muži a dorost se porovnávají každý ve své kategorii) lepší, když dotyčný běží, oproti závodům bez něj. Zelené plus znamená, že s ním jsme rychlejší. Počítá se až od 3 platných závodů s ním i bez něj a nejsou v tom netradiční závody ani závody bez zapsané sestavy.</div></section>';
  return h;
 }
 document.addEventListener('click',e=>{
