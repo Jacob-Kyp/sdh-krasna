@@ -414,5 +414,5 @@ document.addEventListener('click',e=>{
  else if(b=q('[data-fxdelrow]')){const rs=$('#fx-rows');if(rs&&rs.children.length>1)b.closest('.fx-arow').remove();else b.closest('.fx-arow').querySelectorAll('input').forEach(i=>i.value='')}
 });
 
-window.Fx={what,seasonChart,shareBars,restyleTeam,mapBars,raceHero,chart,podium,teamTop,impactHtml,surfBtn,detailBtns,farthest,mapExtras,diary};
+window.Fx={bars,what,seasonChart,shareBars,restyleTeam,mapBars,raceHero,chart,podium,teamTop,impactHtml,surfBtn,detailBtns,farthest,mapExtras,diary};
 })();

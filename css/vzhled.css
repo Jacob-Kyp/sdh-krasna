@@ -279,3 +279,14 @@ html.vz .ev.plan{background:color-mix(in srgb,var(--c) 22%,transparent);color:va
 html.vz svg[aria-label="Graf časů"]{max-width:680px;display:block;margin:0 auto}
 
 .lhead{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;flex-wrap:wrap;margin-top:6px}.lhead .row{margin:0 0 4px}
+
+/* statistiky: souboj světla a tmy, proudy, mezičasy */
+.dngrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+html.vz .dn{display:flex;flex-direction:column;align-items:center;gap:2px;padding:18px 10px;text-align:center;margin:0}
+.dn-i{font-size:2.2rem;line-height:1}.dn>span{font-size:.7rem;font-weight:800;letter-spacing:.09em;color:var(--mut)}
+.dn>b{font-family:"Barlow Condensed",sans-serif;font-size:clamp(2rem,6vw,3rem);line-height:1.05}.dn>small{color:var(--mut)}
+.lrhead{display:flex;justify-content:space-around;align-items:center;text-align:center;margin:4px 0 12px}
+.lrhead>div{display:flex;flex-direction:column}.lrhead span{font-size:.7rem;font-weight:800;letter-spacing:.09em;color:var(--mut)}
+.lrhead b{font-family:"Barlow Condensed",sans-serif;font-size:clamp(1.9rem,6vw,2.8rem);line-height:1.05}.lrhead small{color:var(--mut)}
+.lrhead i{font-style:normal;font-weight:800;color:var(--accent);font-family:"Barlow Condensed",sans-serif;font-size:1.5rem}
+.tiles4{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr))!important;gap:12px}
