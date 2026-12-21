@@ -1404,11 +1404,13 @@ function rememberRace(rec){
  if(!$('#zavnames')){const dl=document.createElement('datalist');dl.id='zavnames';document.body.appendChild(dl)}
  $('#zavnames').innerHTML=names.map(n=>'<option value="'+esc(n)+'">').join('');nm.setAttribute('list','zavnames');
  let hint=f.querySelector('#memhint');if(!hint){hint=document.createElement('p');hint.id='memhint';hint.className='small mut full';hint.hidden=true;(nm.closest('label')||nm).after(hint)}
+ const vEl=f.querySelector('[name=variant]');let autoV=false;
+ if(!rec.id&&vEl&&!vEl.value&&[...vEl.options].some(o=>o.value==='2B')){vEl.value='2B';autoV=true}
  const fill=()=>{
   const k=nkey(nm.value);if(!k)return;const prev=data.zavody.filter(r=>r.id!==rec.id&&nkey(r.name)===k&&r.league!=='Trénink').sort((a,b)=>String(b.date).localeCompare(String(a.date)))[0];
   if(!prev){hint.hidden=true;return}const done=[];
   for(const key of KEYS){const el=f.querySelector('[name='+key+']');if(!el||touched.has(key)||el.disabled&&key!=='leagueOther')continue;const pv=String(prev[key]??'').trim();if(!pv)continue;
-   const cur=String(el.value||'').trim(),isDefault=!cur||(key==='league'&&!rec.id&&!String(rec.league||'').trim());if(!isDefault)continue;
+   const cur=String(el.value||'').trim(),isDefault=!cur||(key==='variant'&&autoV&&cur==='2B')||(key==='league'&&!rec.id&&!String(rec.league||'').trim());if(!isDefault)continue;
    if(el.tagName==='SELECT'&&![...el.options].some(o=>o.value===pv))continue;el.value=pv;el.dispatchEvent(new Event('change',{bubbles:true}));done.push(key)}
   const st=f.querySelector('[name=start]'),dtm=f.querySelector('[name=daytime]');if(st&&dtm&&!dtm.value&&!touched.has('daytime')){const d=dayFromStart(st.value);if(d){dtm.value=d;done.push('daytime')}}
   hint.hidden=!done.length;if(done.length)hint.textContent='💾 Doplněno podle minulého ročníku ('+day(prev.date)+'). Klidně přepiš.';
