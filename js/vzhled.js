@@ -218,12 +218,12 @@ function enhance(){
   if(!view)return;
   busy=true;
   try{
-    const pk=pageKey();
+    const pk=pageKey();document.body.classList.toggle('vz-map',pk==='mapa');
     const status=$('#status');
     const ready=!status||status.hidden;
     const pageChanged=pk!==lastPage;
     if(pageChanged){lastPage=pk;setOrbs(pk)}
-    menuIcons();menuOrder();
+    menuIcons();
     $$('#view table:not([data-vzn])').forEach(t=>{t.dataset.vzn='1';const rows=[...t.rows];if(rows.length<2)return;const n=Math.max(...rows.map(r=>r.cells.length));for(let c=1;c<n;c++){const cells=rows.slice(1).map(r=>r.cells[c]).filter(Boolean);if(cells.length&&cells.every(x=>/^[\s\d,.:%×–\-+≈/skmb]*$/i.test(x.textContent))){rows.forEach(r=>r.cells[c]&&r.cells[c].classList.add('vz-num'))}}});
     if(pk==='dashboard'&&!$('.vz-dgrid')){const cd=[...view.children].find(e=>e.matches?.('button.race')&&/DALŠÍ ZÁVOD/i.test(e.textContent)),lr=$('.lastres',view);if(cd&&lr&&lr.parentNode===view){const g=document.createElement('div');g.className='vz-dgrid';view.insertBefore(g,cd);g.appendChild(cd);g.appendChild(lr)}}
     if(pk==='tym'&&window.Fx&&Fx.restyleTeam)Fx.restyleTeam();

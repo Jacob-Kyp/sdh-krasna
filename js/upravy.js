@@ -49,7 +49,7 @@ function containers(){
   let h=c.previousElementSibling;while(h&&!/^H[1-4]$/.test(h.tagName)&&h.previousElementSibling&&!h.matches(TOP.replace(':scope > ','')))h=h.previousElementSibling;
   const hn=h&&/^H[1-4]$/.test(h.tagName)?h.textContent.replace(/✏️/g,'').trim():'';
   out.push({key:pg+'|'+sel.slice(1)+'#'+i,name:nm+(hn?': '+hn:''),el:c,items})});
- const menu=document.getElementById('menu');if(menu){const links=[...menu.querySelectorAll('a[href^="#"]')].filter(a=>a.parentElement===links0(menu));if(links.length>1)out.push({key:'menu',name:'Záložky v menu',el:links[0].parentElement,items:links,menu:true})}
+ const menu=document.getElementById('menu');if(menu){const links=[...menu.querySelectorAll('a[href^="#"]')].filter(a=>a.parentElement===links0(menu));if(links.length>1)out.push({key:'menu2',name:'Záložky v menu (↳ = podkolonka)',el:links[0].parentElement,items:links,menu:true})}
  return out;
 }
 const links0=menu=>{const a=menu.querySelector('a[href^="#"]');return a?a.parentElement:null};
@@ -62,7 +62,10 @@ function applyOne(c,saved){
  const marks=items.map(el=>{const m=document.createComment('ord');el.before(m);return m});
  sorted.forEach((el,i)=>marks[i].replaceWith(el));c.items=sorted;
 }
-function applyOrder(){const o=omap();for(const c of containers()){const s=o[c.key];if(s)applyOne(c,s)}}
+const MENU_DEF=['dashboard','aktuality','tipovacka','galerie','zabava','kalendar','statistiky','denik','trener','mapa','onas','tym','partneri'].map(k=>'a:#'+k),MENU_SUB=['tipovacka','galerie','denik','trener','tym','partneri'];
+const menuSub=o=>Array.isArray(o.menusub)?o.menusub:MENU_SUB;
+function applyOrder(){const o=omap();for(const c of containers()){const s=o[c.key]||(c.key==='menu2'?MENU_DEF:null);if(s)applyOne(c,s)}
+ const m=document.getElementById('menu');if(m){const sub=menuSub(o);m.querySelectorAll('a[href^="#"]').forEach(a=>a.classList.toggle('subm',sub.includes(a.getAttribute('href').slice(1))))}}
 
 // ===== Ovládání pro správce =====
 let mode=null,saveT=null,pendingOrder=null;
@@ -98,7 +101,7 @@ function editText(node){
 }
 function orderDlg(){
  const d=document.getElementById('dlg'),cs=containers();armed=false;
- const html=cs.map((c,ci)=>'<section class="upr-grp"><h3>'+esc(c.name)+'</h3><ol class="upr-ord">'+c.items.map((el,i)=>'<li><span>'+esc(c.menu?el.textContent.trim():label(el))+'</span><span class="upr-arr"><button type="button" class="small" data-upr="up" data-c="'+ci+'" data-i="'+i+'" aria-label="Posunout nahoru"'+(i?'':' disabled')+'>⬆️</button><button type="button" class="small" data-upr="down" data-c="'+ci+'" data-i="'+i+'" aria-label="Posunout dolů"'+(i<c.items.length-1?'':' disabled')+'>⬇️</button></span></li>').join('')+'</ol>'+
+ const html=cs.map((c,ci)=>'<section class="upr-grp"><h3>'+esc(c.name)+'</h3><ol class="upr-ord">'+c.items.map((el,i)=>'<li><span>'+esc(c.menu?el.textContent.trim():label(el))+'</span><span class="upr-arr"><button type="button" class="small" data-upr="up" data-c="'+ci+'" data-i="'+i+'" aria-label="Posunout nahoru"'+(i?'':' disabled')+'>⬆️</button><button type="button" class="small" data-upr="down" data-c="'+ci+'" data-i="'+i+'" aria-label="Posunout dolů"'+(i<c.items.length-1?'':' disabled')+'>⬇️</button>'+(c.menu&&i>0?'<button type="button" class="small" data-upr="sub" data-k="'+esc(el.getAttribute('href').slice(1))+'" aria-label="Podkolonka">'+(el.classList.contains('subm')?'⬅️':'↳')+'</button>':'')+'</span></li>').join('')+'</ol>'+
   '<button type="button" class="small" data-upr="reset-ord" data-c="'+ci+'">↩ Výchozí pořadí</button></section>').join('');
  d.innerHTML='<div data-noxl><h2>↕️ Pořadí na stránce</h2><p class="small mut">Posuň bloky šipkami. Ukládá se to hned a platí pro všechny návštěvníky. Skryté bloky zapneš v „Co uvidí návštěvníci“.</p>'+(html||'<p class="mut">Na téhle stránce není co přeskládat.</p>')+
   '<p id="uprmsg" class="small" role="status"></p><div class="row"><button type="button" data-close>Hotovo</button></div></div>';
@@ -111,8 +114,14 @@ function moveItem(ci,i,dir){
  const msg=document.getElementById('uprmsg');if(msg)msg.textContent='Ukládám…';
  clearTimeout(saveT);saveT=setTimeout(async()=>{const map=pendingOrder;pendingOrder=null;try{await db.doc('nastaveni/poradi').set({map});const m2=document.getElementById('uprmsg');if(m2)m2.textContent='✓ Uloženo.'}catch{const m2=document.getElementById('uprmsg');if(m2)m2.textContent='Uložení se nepovedlo. Zkus to znovu.'}},500);
 }
+function toggleSub(k){
+ const d=document.getElementById('dlg'),o={...omap(),...(pendingOrder||{})},sub=[...menuSub(o)],i=sub.indexOf(k);if(i>=0)sub.splice(i,1);else sub.push(k);
+ o.menusub=sub;pendingOrder=o;applyOrder();const sc=d.scrollTop;orderDlg();d.scrollTop=sc;
+ const msg=document.getElementById('uprmsg');if(msg)msg.textContent='Ukládám…';
+ clearTimeout(saveT);saveT=setTimeout(async()=>{const map=pendingOrder;pendingOrder=null;try{await db.doc('nastaveni/poradi').set({map});const m2=document.getElementById('uprmsg');if(m2)m2.textContent='✓ Uloženo.'}catch{const m2=document.getElementById('uprmsg');if(m2)m2.textContent='Uložení se nepovedlo.'}},500);
+}
 async function resetOrder(ci){
- const d=document.getElementById('dlg'),c=(d._upr||containers())[ci];if(!c)return;const o={...omap(),...(pendingOrder||{})};delete o[c.key];pendingOrder=null;clearTimeout(saveT);
+ const d=document.getElementById('dlg'),c=(d._upr||containers())[ci];if(!c)return;const o={...omap(),...(pendingOrder||{})};delete o[c.key];if(c.menu)delete o.menusub;pendingOrder=null;clearTimeout(saveT);
  try{await db.doc('nastaveni/poradi').set({map:o});render();orderDlg()}catch{const m=document.getElementById('uprmsg');if(m)m.textContent='Uložení se nepovedlo.'}
 }
 document.addEventListener('click',e=>{
@@ -123,6 +132,7 @@ document.addEventListener('click',e=>{
   if(a==='ord'){document.querySelector('#upr-fab .upr-menu').hidden=true;setMode(null);orderDlg();return}
   if(a==='done'){setMode(null);return}
   if(a==='up'||a==='down'){moveItem(+u.dataset.c,+u.dataset.i,a==='up'?-1:1);return}
+  if(a==='sub'){toggleSub(u.dataset.k);return}
   if(a==='reset-ord'){resetOrder(+u.dataset.c);return}
   return}
  if(mode!=='txt'||!isAdm())return;

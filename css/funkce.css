@@ -126,3 +126,5 @@ button.fx-mt{text-align:left;cursor:pointer;width:100%}
 
 #menu a.subm{margin-left:0;padding-left:34px;padding-top:8px;padding-bottom:8px;font-size:1rem}
 a.tipcta{display:flex;justify-content:space-between;align-items:center;border:2px dashed rgba(250,204,21,.7);background:rgba(250,204,21,.05);color:var(--acc,#facc15);font-weight:700;border-radius:12px;padding:14px 18px;text-decoration:none;margin:10px 0}
+
+.fx-att{display:flex;flex-wrap:wrap;gap:4px 16px}.fx-att label{padding:2px 0}
