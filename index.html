@@ -315,7 +315,7 @@ const winT=r=>{const x=parseFloat(String(r.winTime??'').replace(',','.'));return
 const gap=r=>winT(r)!=null&&time(r)!=null?Math.round((time(r)-winT(r))*1000)/1000:null;
 const skipAbs=m=>m.skipAbsence==='ano'||(!m.skipAbsence&&m.role==='Náhradník');
 const going=r=>Array.isArray(r.going)?r.going:[];
-const page=()=>{const p=pageRaw();return p==='dashboard'||p==='sezona'||see('tab_'+p)?p:'dashboard'};
+const page=()=>{const p=pageRaw();return p==='dashboard'||(p==='sezona'?(canWrite&&!asVisitor):see('tab_'+p))?p:'dashboard'};
 const pageRaw=()=>{const h=location.hash.slice(1);if(h.startsWith('clen-'))return 'tym';if(h.startsWith('aktualita-'))return 'aktuality';if(/^sezona(-\d{4})?$/.test(h))return 'sezona';return ['kalendar','statistiky','tym','galerie','onas','mapa','aktuality','tipovacka','partneri','zprava','zabava','trener','denik','pokuty'].includes(h)?h:'dashboard'};
 const CH=k=>' data-chart="'+k+'" role="button" tabindex="0" title="Ukázat graf"';
 const tile=(i,l,v,extra='',attr='')=>'<div class="tile"'+attr+'><i>'+i+'</i><span>'+l+'</span><b>'+v+'</b>'+extra+'</div>';
@@ -437,6 +437,11 @@ async function drawMap(list){
  if(bounds.length>1)m.fitBounds(bounds,{padding:[30,30]});
  m.on('popupopen',e=>{const b=e.popup.getElement()?.querySelector('[data-open]');if(b)b.onclick=()=>openDetail(b.dataset.open)});
 }
+const startOf=r=>{const m=String(r.start||'').match(/(\d{1,2})[:.](\d{2})/),[h,mi]=m?[+m[1],+m[2]]:/noc/i.test(String(r.start||''))?[19,0]:[9,0];return new Date(r.date+'T'+String(h).padStart(2,'0')+':'+String(mi).padStart(2,'0')+':00')};
+const cdParts=ms=>{const s=Math.floor(Math.max(0,ms)/1000);return {d:Math.floor(s/86400),h:Math.floor(s%86400/3600),m:Math.floor(s%3600/60),s:s%60}};
+const cdBoxes=p=>[['d','dní'],['h','hodin'],['m','minut'],['s','sekund']].map(([k,l])=>'<span class="cdb"><b>'+(k==='d'?p[k]:String(p[k]).padStart(2,'0'))+'</b><i>'+l+'</i></span>').join('');
+const cdRow=r=>'<div class="cdrow" data-cd="'+startOf(r).getTime()+'">'+cdBoxes(cdParts(startOf(r)-Date.now()))+'</div>';
+setInterval(()=>{document.querySelectorAll('[data-cd]').forEach(el=>{el.innerHTML=cdBoxes(cdParts(+el.dataset.cd-Date.now()))})},1000);
 function countdown(){
  const n=data.zavody.filter(r=>!training(r)&&!ran(r)&&r.date>=today).sort(byDate)[0];
  if(!n)return '';
@@ -444,12 +449,12 @@ function countdown(){
  if(dd>7){
   const yy=String(n.date).slice(0,4);
   if(data.zavody.some(r=>!training(r)&&ran(r)&&String(r.date).startsWith(yy)))return '';
-  return '<button type="button" class="card hov cdbig" data-open="'+esc(n.id)+'"><span class="lbl">⏳ Do první soutěže sezóny '+esc(yy)+'</span><span class="cdn">'+dd+'<small> '+(dd===1?'den':dd<5?'dny':'dní')+'</small></span><b>'+esc(n.name)+'</b><span class="mut small">'+day(n.date)+' · '+esc(leagueLabel(n)||'')+'</span></button>';
+  return '<button type="button" class="card hov cdbig" data-open="'+esc(n.id)+'"><span class="lbl">⏳ Do první soutěže sezóny '+esc(yy)+'</span>'+cdRow(n)+'<b>'+esc(n.name)+'</b><span class="mut small">'+day(n.date)+' · '+esc(leagueLabel(n)||'')+(n.start?' · start '+(n.start==='noc'?'večer':esc(n.start)):'')+'</span></button>';
  }
  loadWx(n);
  const d=Math.round((new Date(n.date)-new Date(today))/864e5),g=going(n);
  if(d>7)return '';
- return '<button class="race" '+col(n)+' data-open="'+esc(n.id)+'" style="margin-top:12px"><div><span class="mut small">DALŠÍ ZÁVOD</span><br><b>'+esc(n.name)+'</b><br><span class="mut small">'+day(n.date)+' · '+esc(leagueLabel(n))+(g.length?' · jede '+g.length+' lidí':'')+'</span></div><div class="res"><b>'+(d===0?'Dnes!':d===1?'Zítra':'za '+d+' dní')+'</b></div>'+(wxLine(n)?'<div style="grid-column:1/-1">'+wxLine(n)+'</div>':'')+'</button>'+(typeof Fun!=='undefined'?Fun.nextExtra(n):'')+whereToSee(n);
+ return '<button class="race" '+col(n)+' data-open="'+esc(n.id)+'" style="margin-top:12px"><div><span class="mut small">DALŠÍ ZÁVOD</span><br><b>'+esc(n.name)+'</b><br><span class="mut small">'+day(n.date)+' · '+esc(leagueLabel(n))+(g.length?' · jede '+g.length+' lidí':'')+'</span></div><div class="res"><b>'+(d===0?'Dnes!':d===1?'Zítra':'za '+d+' dní')+'</b></div>'+'<div style="grid-column:1/-1">'+cdRow(n)+'</div>'+(wxLine(n)?'<div style="grid-column:1/-1">'+wxLine(n)+'</div>':'')+'</button>'+(typeof Fun!=='undefined'?Fun.nextExtra(n):'')+whereToSee(n);
 }
 const ptsF=v=>String(Math.round(v*100)/100).replace('.',',');
 const pts=r=>{const x=parseFloat(String(r.points??'').replace(',','.'));return x>0?x:0};
@@ -1336,7 +1341,7 @@ function about(){
  (see('on_text')?'<section class="card"><h2>O nás'+hidTag('on_text')+'</h2>'+aboutHtml(a.text)+'</section>':'')+
  (see('on_nabor')?'<section class="card" style="border:2px solid var(--accent)"><h2>🔥 Nábor'+hidTag('on_nabor')+'</h2>'+aboutHtml(a.nabor)+'<div style="display:grid;gap:6px;margin-top:8px">'+contact+'</div></section>':'')+
  (window.Sezona?Sezona.form()+Sezona.list():'')+
- '<section class="card"><h2>📊 Přehled sezóny</h2><p class="mut small">Výsledky, bedny a časy za celý rok na jedné stránce. Hodí se pro sponzory a obec, odkaz jde sdílet.</p><a class="btn" href="#sezona">Otevřít přehled sezóny</a></section>'+
+ (canWrite&&!asVisitor?'<section class="card"><h2>📊 Přehled sezóny (jen správci)</h2><p class="mut small">Výsledky, bedny a časy za celý rok na jedné stránce.</p><a class="btn" href="#sezona">Otevřít přehled sezóny</a></section>':'')+
  (canWrite?'<div class="row"><button class="pri" data-about>✏️ Upravit stránku O nás</button></div>':'');
 }
 function openAbout(){
