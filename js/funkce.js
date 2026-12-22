@@ -382,6 +382,29 @@ function denCard(r){
  if(isAdm())h+='<div class="row"><button type="button" data-fxden="'+esc(r.id)+'">✏️ '+(al.length||r.slovo_trenera||r.hodnoceni?'Upravit zápis':'Zapsat do deníku')+'</button></div>';
  return h+'</article>';
 }
+
+// ---------- počasí u tréninků (historická data Open-Meteo) ----------
+const WD=['neděle','pondělí','úterý','středa','čtvrtek','pátek','sobota'];
+function whenTxt(d){
+ const n=Math.round((new Date(d+'T12:00:00')-new Date(today+'T12:00:00'))/864e5),dt=new Date(d+'T12:00:00'),dd=dt.getDate()+'. '+(dt.getMonth()+1)+'.';
+ return n===0?'Dnes':n===1?'Zítra ('+WD[dt.getDay()]+' '+dd+')':n>1&&n<7?WD[dt.getDay()].charAt(0).toUpperCase()+WD[dt.getDay()].slice(1)+' '+dd:n>0?'Za '+n+' dní ('+day(d)+')':day(d);
+}
+const trWx={};
+function wxIcon(c){return typeof WMO==='function'?WMO(c)[0]:'🌡️'}
+async function loadTrWx(list){
+ let fresh=false;
+ await Promise.all(list.filter(r=>!(r.id in trWx)).map(async r=>{
+  trWx[r.id]=null;
+  try{
+   const c=(typeof coordsOf==='function'&&coordsOf(r))||HOME,past=r.date<=today;
+   const u=(past?'https://archive-api.open-meteo.com/v1/archive?':'https://api.open-meteo.com/v1/forecast?')+'latitude='+c[0]+'&longitude='+c[1]+'&daily=weather_code,temperature_2m_max,wind_speed_10m_max&timezone=Europe%2FPrague&start_date='+r.date+'&end_date='+r.date;
+   const j=await (await fetch(u)).json(),y=j.daily;
+   if(y&&y.weather_code&&y.weather_code[0]!=null){trWx[r.id]={code:y.weather_code[0],t:y.temperature_2m_max[0],w:y.wind_speed_10m_max[0]};fresh=true}
+  }catch{}
+ }));
+ if(fresh&&location.hash==='#denik'&&typeof render==='function'){const m=$('#dlg')?.open;if(!m)render()}
+}
+const wxTxt=r=>{const w=trWx[r.id];return w?wxIcon(w.code)+' '+Math.round(w.t)+' °C':(r.pocasi?esc(r.pocasi):'')};
 const alist=r=>Array.isArray(r.utoky_list)?r.utoky_list:[];
 const atime=a=>a.cas!==''&&a.cas!=null&&isFinite(+String(a.cas).replace(',','.'))&&+String(a.cas).replace(',','.')>0?+String(a.cas).replace(',','.'):null;
 function denRow(r){
@@ -390,8 +413,10 @@ function denRow(r){
 }
 function denModal(id){
  const r=data.zavody.find(x=>x.id===id);if(!r)return;
+ if(!(id in trWx))loadTrWx([r]).then(()=>{if($('#dlg')?.open&&$('#dlg').dataset.den===id)denModal(id)});
  const al=alist(r),old=attacks(r),n=attendees(r).length;
- const kvs=[['Počasí',r.pocasi||''],['Hodnocení',''],['Docházka',n?String(n):''],['Gril',r.gril?'🌭 ano':'ne'],['Útoků',al.length||old.length||'']].filter(x=>x[0]==='Hodnocení'?+r.hodnoceni>0:x[1]!=='');
+ const W=trWx[r.id],tot=data.tym.filter(m=>!skipAbs(m)).length;
+ const kvs=[['Počasí',W?wxIcon(W.code)+' '+Math.round(W.t)+' °C':(r.pocasi||'')],['Vítr',W?Math.round(W.w)+' km/h':''],['Hodnocení',''],['Docházka',n?n+(tot?' / '+tot:''):''],['Gril',r.gril?'🌭 ano':'ne'],['Útoků',al.length||old.length||'']].filter(x=>x[0]==='Hodnocení'?+r.hodnoceni>0:x[1]!=='');
  let h='<div class="row"><span class="mut small">'+day(r.date)+'</span></div><h2>Trénink · '+esc(r.name)+'</h2><div class="fx-kv">'+kvs.map(([k,v])=>'<div><span>'+k+'</span><b>'+(k==='Hodnocení'?stars(+r.hodnoceni):esc(v))+'</b></div>').join('')+'</div>';
  if(al.length)h+='<h3>Jednotlivé útoky</h3><div class="scroll"><table><tr><th>#</th><th>Typ</th><th>Výsledek</th><th>Chyba</th><th>Poznámka</th></tr>'+al.map((a,i)=>{
    const note=String(a.pozn||''),vid=/^https:\/\/\S+$/.test(note),t=atime(a);
@@ -399,13 +424,14 @@ function denModal(id){
  else if(old.length)h+='<h3>Jednotlivé útoky</h3><p class="small">'+old.map(a=>'<b>'+cz(a.t)+' s</b>').join(' · ')+'</p>';
  if(r.slovo_trenera)h+='<div class="card" style="margin-top:14px"><div class="mut small">🗣️ Slovo trenéra</div><p>'+esc(r.slovo_trenera)+'</p></div>';
  if(isAdm())h+='<div class="row"><button type="button" data-fxden="'+esc(r.id)+'">✏️ '+(al.length||r.slovo_trenera||r.hodnoceni?'Upravit zápis':'Zapsat do deníku')+'</button></div>';
- open(h);
+h+='';open(h);$('#dlg').dataset.den=id;
 }
 function diary(){
  const t=data.zavody.filter(r=>training(r)&&r.date<=today).sort(byDate).reverse();
+ loadTrWx(t.slice(0,30));
  let h='<h1>📓 Tréninkový deník</h1><p class="mut">Každý trénink útok po útoku: co se trénovalo, jak to šlo a co řekl trenér.</p>';
  const nx=data.zavody.filter(r=>training(r)&&r.date>today).sort(byDate)[0];
- if(nx)h+='<button type="button" class="card fx-next" data-open="'+esc(nx.id)+'"><span class="mut small">PŘÍŠTÍ TRÉNINK</span><b>'+esc(nx.name)+'</b><span class="mut">'+day(nx.date)+(nx.place?' · '+esc(nx.place):'')+'</span></button>';
+ if(nx)h+='<button type="button" class="card hov fx-next2" data-open="'+esc(nx.id)+'"><span class="lbl">Příští trénink</span><b>'+esc(nx.name)+'</b><span class="mut">'+whenTxt(nx.date)+(nx.place?' · '+esc(nx.place):'')+'</span></button>';
  const add=isAdm()?'<div class="row"><button class="pri" type="button" data-fxpick>📝 Zapsat trénink</button></div>':'';
  if(!t.length)return h+add+'<section class="card"><p class="mut">Zatím žádný odtrénovaný trénink. Přidejte ho v Kalendáři jako akci typu Trénink.</p></section>';
  const nAt=t.reduce((a,r)=>a+(alist(r).length||attacks(r).length),0),rt=t.map(r=>+r.hodnoceni).filter(v=>v>0);

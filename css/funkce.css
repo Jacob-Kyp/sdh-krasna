@@ -130,3 +130,10 @@ a.tipcta{display:flex;justify-content:space-between;align-items:center;border:2p
 .fx-att{display:flex;flex-wrap:wrap;gap:4px 16px}.fx-att label{padding:2px 0}
 
 .fx-ai{margin:12px 0;border-radius:16px;padding:14px 16px;background:linear-gradient(135deg,rgba(139,92,246,.18),rgba(56,189,248,.1));border:1px solid rgba(167,139,250,.35)}.fx-ai ul{margin:8px 0 0;padding-left:20px}.fx-ai li{margin:4px 0}.fx-demo{font-size:.7rem;font-weight:700;padding:2px 8px;border-radius:999px;background:rgba(56,189,248,.2);color:#7dd3fc;vertical-align:middle}.fx-ai p{margin:8px 0 0}
+
+.fx-next2{display:flex;flex-direction:column;gap:4px;margin:12px 0;border-left:4px solid #cbd5e1;text-align:left}
+.fx-next2 b{font-size:1.6rem;line-height:1.1;text-transform:uppercase;font-family:var(--hd,inherit)}
+/* jemné barevné pozadí podle ligy */
+.race[style*="--c"]{background-image:linear-gradient(90deg,color-mix(in srgb,var(--c) 16%,transparent),transparent 65%)}
+.race.pb{background-image:linear-gradient(90deg,rgba(250,204,21,.16),transparent 55%)}
+.news.auto[style*="--c"]{background-image:linear-gradient(90deg,color-mix(in srgb,var(--c) 14%,transparent),transparent 60%)}

@@ -525,7 +525,7 @@ function funStats(){
  if(on('hanba')){
   const val=yr.filter(counted),slow=val.length?val.reduce((a,r)=>time(r)>time(a)?r:a):null,nps=yr.filter(r=>r.np);
   parts.push(section('🐌 '+esc(T('hanba','nadpis'))+' '+esc(y)+editBtn('hanba'),(slow?'<p><b>Nejpomalejší útok:</b> '+esc(slow.name)+' · '+fmt(time(slow))+' s ('+day(slow.date)+'). Ale i tak jsme trefili! 💪</p>':'')+(nps.length?'<p><b>Neplatné pokusy ('+nps.length+'):</b></p><ul class="fun-list">'+nps.map(r=>'<li><a href="#zavod-'+esc(r.id)+'">'+esc(r.name)+'</a> · <i>„'+esc(excuseFor(r))+'“</i></li>').join('')+'</ul>':'<p>Žádné NP. Síň hanby je prázdná! 🎉</p>')))}
- return parts.map(h=>h.includes('<h2>🍺')?{k:'pivo',h}:h.includes('<h2>🐌')?{k:'hanba',h:asFold(h,'hanba')}:{k:'hadice',h});
+ return parts.map(h=>h.includes('<h2>🍺')?{k:'pivo',h:asFold(h,'pivo')}:h.includes('<h2>🐌')?{k:'hanba',h:asFold(h,'hanba')}:{k:'hadice',h});
 }
 
 // ---------- 🏆 Oscary ----------

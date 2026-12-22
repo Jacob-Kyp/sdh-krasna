@@ -158,10 +158,10 @@ textarea{font:inherit;color:var(--fg);background:var(--card2);border:1px solid v
 .homeicon .hi{width:46px;height:46px;border-radius:50%;background:#121311;border:3px solid #facc15;display:grid;place-items:center;box-shadow:0 0 0 6px #facc1544,0 0 24px #facc15aa}
 .homeicon{overflow:visible!important}
 .homeicon .hi{animation:homeGlow 2.2s ease-in-out infinite}
-.homeicon .hring{position:absolute;left:0;top:0;width:46px;height:46px;border-radius:50%;border:3px solid #facc15;pointer-events:none;opacity:0;animation:homeRing 2.4s ease-out infinite}
+.homeicon .hring{position:absolute;left:0;top:0;width:46px;height:46px;border-radius:50%;border:2px solid #facc15;pointer-events:none;opacity:0;animation:homeRing 2.4s ease-out infinite}
 .homeicon .hring.r2{animation-delay:1.2s}
-@keyframes homeRing{0%{transform:scale(1);opacity:.85}100%{transform:scale(3.2);opacity:0}}
-@keyframes homeGlow{0%,100%{box-shadow:0 0 0 6px #facc1544,0 0 22px #facc15aa}50%{box-shadow:0 0 0 10px #facc1566,0 0 42px #facc15}}
+@keyframes homeRing{0%{transform:scale(1);opacity:.7}100%{transform:scale(2);opacity:0}}
+@keyframes homeGlow{0%,100%{box-shadow:0 0 0 4px #facc1544,0 0 14px #facc15aa}50%{box-shadow:0 0 0 6px #facc1566,0 0 24px #facc15}}
 @media (prefers-reduced-motion:reduce){.homeicon .hi,.homeicon .hring{animation:none}.homeicon .hring{display:none}}
 .leaflet-container .leaflet-marker-pane .homeicon img{width:28px!important;height:auto!important}
 .leaflet-container svg{width:auto!important;height:auto!important;display:inline!important;max-width:none!important}
@@ -432,8 +432,10 @@ async function drawMap(list){
 }
 function countdown(){
  const n=data.zavody.filter(r=>!training(r)&&!ran(r)&&r.date>=today).sort(byDate)[0];
- if(!n)return '';loadWx(n);
+ if(!n)return '';
+ if((new Date(n.date)-new Date(today))/864e5>7)return '';loadWx(n);
  const d=Math.round((new Date(n.date)-new Date(today))/864e5),g=going(n);
+ if(d>7)return '';
  return '<button class="race" '+col(n)+' data-open="'+esc(n.id)+'" style="margin-top:12px"><div><span class="mut small">DALŠÍ ZÁVOD</span><br><b>'+esc(n.name)+'</b><br><span class="mut small">'+day(n.date)+' · '+esc(leagueLabel(n))+(g.length?' · jede '+g.length+' lidí':'')+'</span></div><div class="res"><b>'+(d===0?'Dnes!':d===1?'Zítra':'za '+d+' dní')+'</b></div>'+(wxLine(n)?'<div style="grid-column:1/-1">'+wxLine(n)+'</div>':'')+'</button>'+(typeof Fun!=='undefined'?Fun.nextExtra(n):'')+whereToSee(n);
 }
 const ptsF=v=>String(Math.round(v*100)/100).replace('.',',');
@@ -1194,12 +1196,16 @@ function lastResultCard(){
 // ---------- Automatické zprávy v Aktualitách ----------
 let newsF='';
 function autoNews(){
- return races().filter(r=>ran(r)).map(r=>({id:'auto-'+r.id,auto:true,date:r.date,r}));
+ return races().filter(r=>ran(r)&&!training(r)).map(r=>({id:'auto-'+r.id,auto:true,date:r.date,r}));
 }
 function autoHead(r){const rk=+r.rank;return r.np?'❌ Neplatný pokus':rk===1?'🥇 Vítězství!':rk===2?'🥈 2. místo':rk===3?'🥉 3. místo':rk?'🏁 '+rk+'. místo':'🏁 Výsledek'}
 function autoCard(n){
- const r=n.r,t=time(r);
- return '<article class="card news auto" id="aktualita-'+esc(n.id)+'"><div><span class="mut small">'+day(r.date)+' · výsledek závodu · '+esc(leagueLabel(r)||'Pohárová soutěž')+(catOf(r)==='dorost'?' · dorost':'')+'</span><h3 style="margin:2px 0 4px">'+esc(r.name)+': '+autoHead(r)+(t!=null&&!r.np?' · '+fmt(t)+' s':'')+'</h3>'+
+ const r=n.r,t=time(r),rk=+r.rank,kde=typeof kdeZav==='function'?kdeZav(r):'',cap=x=>x.charAt(0).toUpperCase()+x.slice(1);
+ const ep=typeof errPosts==='function'?errPosts(r):[];
+ const head=r.np?cap(kde)+' to nevyšlo':rk===1?'Vítězství '+kde+'!':rk>=2&&rk<=3?'Bedna '+kde+'!':cap(kde)+(t!=null?' za '+fmt(t)+' s':rk>0?' jsme skončili '+rk+'.':'');
+ const sub=r.np?'Neplatný pokus'+(ep[0]?', zdržel nás '+esc(String(ep[0]).toLowerCase()):'')+'.':(t!=null?'Čas '+fmt(t)+' s':'')+(rk>0?(t!=null?', ':'')+rk+'. místo':'')+(pts(r)>0?', '+ptsF(pts(r))+' b':'')+((t!=null||rk>0)?'.':'');
+ return '<article class="card news auto" id="aktualita-'+esc(n.id)+'" style="--c:var('+(LEAGUES[r.league]||'--poh')+');border-left:4px solid var(--c)"><div><span class="mut small">'+day(r.date)+' · '+esc(leagueLabel(r)||'Pohárová soutěž')+(catOf(r)==='dorost'?' · dorost':'')+'</span><h3 style="margin:4px 0;font-size:1.5rem;text-transform:uppercase">'+esc(head)+'</h3>'+
+ (sub?'<p class="mut">'+sub+'</p>':'')+
  (r.left||r.right?'<p class="small mut">Levý proud '+(r.left?sec(r.left):'–')+' · pravý '+(r.right?sec(r.right):'–')+(r.winner?' · vítěz '+esc(r.winner)+(winT(r)!=null?' ('+fmt(winT(r))+')':''):'')+'</p>':'')+
  '<a href="#zavod-'+esc(r.id)+'">Detail závodu →</a></div></article>';
 }
