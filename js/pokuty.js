@@ -233,6 +233,13 @@ function remind(id){
  else t='💰 Dluhy v týmu ('+day(today)+'):\n'+ms.sort((a,b)=>sumOf(b.l)-sumOf(a.l)).map(x=>'• '+x.m.name+' – '+kc(sumOf(x.l))).join('\n')+'\nCelkem '+kc(ms.reduce((a,x)=>a+sumOf(x.l),0))+'. Platbu předejte správci. 🙏';
  dlg('<h2>📣 Připomenutí dluhu</h2><p class="mut small">Zkopíruj text a pošli ho do skupiny nebo hráči.</p><textarea id="pkrt" rows="'+Math.min(14,t.split('\n').length+1)+'" style="width:100%">'+esc(t)+'</textarea><div class="row"><button class="pri" data-pk-rcopy>📋 Zkopírovat</button>'+(navigator.share?'<button data-pk-rshare>📤 Sdílet</button>':'')+'<button data-close>Zavřít</button></div>',one?id:'');
 }
+
+function dashCard(){
+ if(!isA()||!P.loaded)return '';
+ const D=sumOf(P.pokuty.filter(p=>p.stav==='potvrzena')),ns=suggestions().length;
+ const top=(data.tym||[]).map(m=>({m,d:dluh(m.id)})).sort((a,b)=>b.d-a.d)[0];
+ return '<a class="card pk-dash" href="#pokuty" aria-label="Pokuty a pokladna"><h2>💰 Pokuty a pokladna</h2><div class="tiles"><div class="tile"><i>🏦</i><span>V POKLADNĚ</span><b>'+kc(bal())+'</b></div><div class="tile"><i>⏳</i><span>DLUH</span><b>'+kc(D)+'</b>'+(top&&top.d?'<small>'+esc(top.m.name)+' '+kc(top.d)+'</small>':'')+'</div>'+(ns?'<div class="tile"><i>💡</i><span>ČEKÁ NA POTVRZENÍ</span><b>'+ns+'</b></div>':'')+'</div></a>';
+}
 function detail(id){
  const l=P.pokuty.filter(p=>p.clen===id&&(p.stav==='potvrzena'||p.stav==='zaplacena')),d=dluh(id);
  dlg('<h2>'+esc(nm(id))+'</h2><p>Dluh: <b class="'+(d?'pk-red':'pk-ok-t')+'">'+kc(d)+'</b> · zaplaceno: <b>'+kc(zapl(id))+'</b></p>'+
@@ -303,6 +310,6 @@ document.addEventListener('submit',async e=>{
   run(()=>put('pokuty_katalog','_nastaveni',{...P.cfg,od:v.od}));
  }
 });
-window.Pokuty={page,init,access,reset,isMember:()=>!!P.me,state:P};
+window.Pokuty={page,dashCard,init,access,reset,isMember:()=>!!P.me,state:P};
 if(location.hash==='#pokuty'){try{render()}catch{}}
 })();

@@ -15,9 +15,12 @@ const LBL=()=>LBLc||(LBLc={
  odznaky:{icon:'Ikona',name:'Název',desc:'Popis',metric:'Co se počítá',threshold:'Hranice',scope:'Rozsah',order:'Pořadí'},
  hlasky:{text:'Text',kdo:'Kdo to řekl',kdy:'Kdy',schvaleno:'Schváleno'},
  hra:{jmeno:'Jméno',ms:'Čas (ms)'},skore:{jmeno:'Jméno',ms:'Čas (ms)'},tipy:{jmeno:'Jméno',cas:'Čas (s)'},
+ pokuty:{clen:'Hráč',nazev:'Název',castka:'Částka',datum:'Datum',poznamka:'Poznámka',stav:'Stav',zaplaceno:'Zaplaceno dne',katalogId:'Položka sazebníku',zavod:'Závod',zdroj:'Původ'},
+ pokladna:{typ:'Typ',castka:'Částka',datum:'Datum',popis:'Popis'},
+ pokuty_katalog:{nazev:'Název',popis:'Popis',castka:'Částka',auto:'Navrhovat automaticky',poradi:'Pořadí',od:'Návrhy od data'},
  nastaveni:typeof VIS!=='undefined'?Object.fromEntries(VIS.flatMap(([,l])=>l)):{}
 });
-const CO={zavody:'závod',tym:'člena týmu',galerie:'položku v galerii',aktuality:'aktualitu',partneri:'partnera',odznaky:'odznak',nastaveni:'nastavení',hlasky:'hlášku',tipy:'tip',hra:'výsledek reakční hry',skore:'skóre ve hře',hlasy:'hlas v anketě'};
+const CO={zavody:'závod',tym:'člena týmu',galerie:'položku v galerii',aktuality:'aktualitu',partneri:'partnera',odznaky:'odznak',nastaveni:'nastavení',hlasky:'hlášku',tipy:'tip',hra:'výsledek reakční hry',skore:'skóre ve hře',hlasy:'hlas v anketě',pokuty:'pokutu',pokladna:'záznam v pokladně',pokuty_katalog:'položku sazebníku pokut',pokuty_ucty:'účet člena pro pokuty'};
 const NAST={zobrazeni:'Co uvidí návštěvníci',cil:'Cíl sezóny',onas:'O nás',memfoto:'Fotky do memů',oscary:'Hasičské Oscary',zabava:'Zábava',zaloha:'Záloha dat'};
 const UNDO=['zavody','tym','odznaky','nastaveni','galerie','aktuality','partneri'];
 const ICON={pridani:'➕',uprava:'✏️',smazani:'🗑️',prihlaseni:'🔑'};
@@ -45,6 +48,7 @@ function line(r){
  if(t==='tipy'&&a==='smazani')return who(r.kdo)+' smazal tip <b>'+esc(r.nazev)+'</b>'+onRace(r.zaznam);
  if(t==='hlasky'&&a==='pridani'&&r.kdo==null)return who(null)+' navrhl hlášku „'+esc(r.nazev)+'“';
  if(t==='hlasky'&&a==='uprava'&&Array.isArray(z.schvaleno)&&z.schvaleno[1]===true)return who(r.kdo)+' schválil hlášku „'+esc(r.nazev)+'“';
+ if(t==='pokuty'&&a==='uprava'&&Array.isArray(z.stav)){const to=z.stav[1];return who(r.kdo)+' '+(to==='zaplacena'?'označil jako zaplacenou':to==='zamitnuta'?'zamítl':to==='potvrzena'&&z.stav[0]==='zaplacena'?'vrátil platbu u':'změnil stav u')+' pokut'+(to==='zaplacena'?'u':to==='zamitnuta'?'u':'y')+' <b>'+esc(r.nazev||'')+'</b>'}
  const verb={pridani:'přidal',uprava:'upravil',smazani:'smazal'}[a]||a;
  return who(r.kdo)+' '+verb+' '+(CO[t]||esc(t))+' '+what(r);
 }
@@ -96,7 +100,7 @@ function body(){
  if(L.err)return '<p class="err">Logy se nenačetly ('+esc(L.err)+'). Zkus to za chvíli znovu.</p><button class="small" data-logref>↻ Zkusit znovu</button>';
  if(!L.rows)return '<p class="mut">Načítám…</p>';
  const q=L.q.trim().toLowerCase();
- const items=L.rows.map(r=>({r,h:line(r)})).filter(x=>!q||plain(x.h+' '+(x.r.kdo||'')+' '+(x.r.nazev||'')+' '+JSON.stringify(x.r.zmeny||'')).includes(q));
+ const items=L.rows.filter(r=>!(r.tabulka==='pokladna'&&String(r.zaznam||'').startsWith('p-'))).map(r=>({r,h:line(r)})).filter(x=>!q||plain(x.h+' '+(x.r.kdo||'')+' '+(x.r.nazev||'')+' '+JSON.stringify(x.r.zmeny||'')).includes(q));
  let out='',last='';
  for(const {r,h} of items){
   const k=dkey(r.cas);if(k!==last){out+='<h3 class="log-day">'+esc(dayHead(k))+'</h3>';last=k}
