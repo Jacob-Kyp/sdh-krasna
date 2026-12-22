@@ -121,6 +121,13 @@ details.fold[open]>summary{margin-bottom:10px}
 .checks{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
 .checks label{flex-direction:row;align-items:center;gap:8px;color:var(--fg);font-size:.9rem;background:var(--card2);border:1px solid var(--line);border-radius:4px;padding:8px 10px;cursor:pointer;min-width:0}
 .checks label>input{width:20px;height:20px;flex:none;margin:0;padding:0;accent-color:var(--accent)}
+
+/* přihlášení + křížek v dialogech */
+.lgf{display:flex;flex-direction:column;gap:12px}
+.lgf input{width:100%;min-height:50px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.06);padding:0 16px;font-size:1rem;color:var(--fg)}
+.lgf .lgo{min-height:52px;border-radius:999px;border:0;font-weight:800;font-size:1rem;color:#fff;background:linear-gradient(90deg,#22d3ee,#2563eb);box-shadow:0 10px 26px -8px #0ea5e9aa;margin-top:6px}
+.dlg-x{float:right;position:sticky;top:0;z-index:3;width:38px;height:38px;min-height:38px!important;padding:0!important;border:0;border-radius:50%;background:transparent;color:var(--mut,#a3a698);font-size:1.2rem;line-height:1;cursor:pointer;margin:-6px -6px 0 8px}
+.dlg-x:hover{background:rgba(255,255,255,.1);color:var(--fg)}
 dialog{overflow-x:hidden}dialog form>*{min-width:0}
 .wr{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;color:#fff;background:var(--wbg,#121311);transition:background .5s;padding:calc(env(safe-area-inset-top,0px) + 12px) max(18px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 18px) max(18px,env(safe-area-inset-left,0px));user-select:none}
 .wr-bars{display:flex;gap:4px}.wr-bars i{flex:1;height:4px;border-radius:2px;background:#ffffff40;overflow:hidden}.wr-bars i.done{background:#fff}.wr-bars i.now{background:linear-gradient(90deg,#fff 50%,#ffffff40 50%)}
@@ -1338,7 +1345,7 @@ function render(){
  document.querySelectorAll('#menu a[href^="#"]').forEach(a=>a.hash==='#'+pg?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
  $('#view').innerHTML=({dashboard,kalendar:calendar,statistiky:stats,tym:team,galerie:gallery,onas:about,mapa,aktuality:news,tipovacka,partneri,zprava:report,zabava:()=>(typeof Fun!=='undefined'?Fun.page():'<p>Zábava se nenačetla, obnov stránku.</p>'),trener,denik:()=>window.Fx?Fx.diary():'',pokuty:()=>window.Pokuty?Pokuty.page():''})[pg]();
  $('#live').innerHTML=see('live')?liveBar():'';applyMenu();if(window.Upravy)Upravy.after();
- $('#lock').textContent=canWrite?'🔓 Odhlásit':session?'👤 Odhlásit':'🔒 Přihlásit';
+ $('#lock').textContent=canWrite?'🔓 Odhlásit':session?'👤 Odhlásit':'🔒';$('#lock').setAttribute('aria-label',session?'Odhlásit':'Přihlásit');
  if(focus==='q'){$('#q').focus();try{$('#q').setSelectionRange(pos,pos)}catch{}}
 }
 // ---------- 🤖 AI Trenér (samostatná stránka v Claudovi, běží přes předplatné toho, kdo ji otevře) ----------
@@ -1588,9 +1595,9 @@ async function logout(){
 }
 function openLogin(){
  if(session){logout();return}
- $('#dlg').innerHTML='<h2>Přihlášení</h2><form id="lf"><label>E-mail<input id="le" type="email" autocomplete="username" required></label><label>Heslo<input id="lp" type="password" autocomplete="current-password" required></label><div class="row full"><button class="pri" id="lgo">Přihlásit</button><button type="button" data-close>Zrušit</button></div><p class="full small"><a href="#" id="regl">Nemáš účet? Registrace (členové týmu)</a></p><p id="err" class="full" role="alert"></p></form>';
+ $('#dlg').innerHTML='<h2 style="text-align:center;margin:6px 0 18px">Přihlášení</h2><form id="lf" class="lgf"><input id="le" type="email" autocomplete="username" required placeholder="E-mail" aria-label="E-mail"><input id="lp" type="password" autocomplete="current-password" required placeholder="Heslo" aria-label="Heslo"><button class="pri lgo" id="lgo">Přihlásit se</button><p class="small" style="text-align:center;margin:4px 0 0"><a href="#" id="regl">Nemáš účet? Registrace (členové týmu)</a></p><p id="err" role="alert" class="small" style="text-align:center;margin:0"></p></form>';
  $('#dlg').showModal();
- let regMode=false;$('#regl').onclick=ev=>{ev.preventDefault();regMode=!regMode;$('#dlg h2').textContent=regMode?'Registrace člena':'Přihlášení';$('#lgo').textContent=regMode?'Vytvořit účet':'Přihlásit';$('#regl').textContent=regMode?'Už máš účet? Přihlášení':'Nemáš účet? Registrace (členové týmu)';$('#lp').autocomplete=regMode?'new-password':'current-password';$('#err').textContent=regMode?'Zvol si heslo (aspoň 8 znaků). Po registraci tě správce propojí s tvým jménem v týmu.':''};
+ let regMode=false;$('#regl').onclick=ev=>{ev.preventDefault();regMode=!regMode;$('#dlg h2').textContent=regMode?'Registrace člena':'Přihlášení';$('#lgo').textContent=regMode?'Vytvořit účet':'Přihlásit se';$('#regl').textContent=regMode?'Už máš účet? Přihlášení':'Nemáš účet? Registrace (členové týmu)';$('#lp').autocomplete=regMode?'new-password':'current-password';$('#err').textContent=regMode?'Zvol si heslo (aspoň 8 znaků). Po registraci tě správce propojí s tvým jménem v týmu.':''};
  $('#lf').onsubmit=async e=>{e.preventDefault();if(regMode){if($('#lp').value.length<8){$('#err').textContent='Heslo musí mít aspoň 8 znaků.';return}const {data:su,error:se}=await sb.auth.signUp({email:$('#le').value.trim(),password:$('#lp').value});if(se){$('#err').textContent='Registrace se nepovedla: '+String(se.message||se);return}$('#err').textContent=su?.session?'Účet vytvořen a jsi přihlášený. Správce tě teď propojí s tvým jménem.':'Účet vytvořen. Pokud ti přišel e-mail, potvrď ho a pak se přihlas. Správce tě poté propojí s tvým jménem.';return}
  const {error}=await sb.auth.signInWithPassword({email:$('#le').value,password:$('#lp').value});if(error){const m=String(error.message||'');$('#err').textContent=/confirm/i.test(m)?'E-mail není potvrzený. V Supabase → Authentication → Users u účtu potvrďte e-mail (Confirm), nebo účet založte znovu se zaškrtnutým Auto Confirm User.':/invalid/i.test(m)?'Špatný e-mail nebo heslo. Heslo můžete změnit v Supabase → Authentication → Users → u účtu „…“ → Reset/Update password.':'Přihlášení se nepovedlo: '+m;return}$('#dlg').close()};
 }
@@ -1622,7 +1629,17 @@ document.addEventListener('click',e=>{if(e.target.closest('[data-login]'))openLo
 <script src="js/pokuty.js"></script>
 <script src="js/hromadne.js"></script>
 <script src="js/funkce.js"></script>
-<script src="js/upravy.js"></script>
+<script src="js/upravy.js">
+// křížek vpravo nahoře ve všech oknech a "Zavřít" dole u delších (bez formuláře)
+(()=>{const d=document.getElementById('dlg');if(!d)return;let t;
+ const fix=()=>{if(!d.open)return;
+  if(!d.querySelector('.dlg-x')){const x=document.createElement('button');x.type='button';x.className='dlg-x';x.setAttribute('aria-label','Zavřít');x.textContent='✕';x.onclick=()=>d.close();d.prepend(x)}
+  if(!d.querySelector('form,.pri,[data-close],[data-fxclose],.dlg-bot')&&d.scrollHeight>innerHeight*.55){const r=document.createElement('div');r.className='row dlg-bot';r.innerHTML='<button type="button">Zavřít</button>';r.firstChild.onclick=()=>d.close();d.append(r)}};
+ new MutationObserver(()=>{clearTimeout(t);t=setTimeout(fix,80)}).observe(d,{childList:true});
+ d.addEventListener('close',()=>{});
+ setInterval(()=>{if(d.open)fix()},700);
+})();
+</script>
 
 </body>
 </html>

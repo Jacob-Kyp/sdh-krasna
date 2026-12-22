@@ -146,3 +146,7 @@ html.vz .fx-next2,html.vz button.fx-next2{border-left:4px solid #cbd5e1}
 .fx-next2 .wx .wxi{font-size:1.2rem}
 .fx-next2 .wx br{display:none}
 .fx-next2 .wx .mut{margin-left:6px}
+.dlg-x{position:sticky;top:0;float:right;z-index:6;width:40px;height:40px;min-height:0;margin:0 0 4px 8px;padding:0;border-radius:50%;display:grid;place-items:center;font-size:1.05rem;line-height:1;background:rgba(255,255,255,.08);border:1px solid var(--line,rgba(255,255,255,.14));color:inherit;cursor:pointer}
+.dlg-x:hover{background:rgba(255,255,255,.16)}
+#dlg .dlg-bot{margin-top:14px}
+#lock{min-width:48px}

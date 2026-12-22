@@ -494,3 +494,14 @@ document.addEventListener('click',e=>{
 
 window.Fx={bars,what,seasonChart,shareBars,restyleTeam,mapBars,raceHero,chart,podium,teamTop,impactHtml,surfBtn,detailBtns,farthest,mapExtras,diary};
 })();
+
+// ---------- Všechna okna: křížek vpravo nahoře a dole tlačítko Zavřít ----------
+(function(){
+ const d=document.getElementById('dlg');if(!d||!window.MutationObserver)return;
+ const fix=()=>{
+  if(!d.querySelector(':scope>.dlg-x')){const x=document.createElement('button');x.type='button';x.className='dlg-x';x.setAttribute('aria-label','Zavřít');x.setAttribute('data-fxclose','');x.textContent='✕';d.prepend(x)}
+  const hasClose=[...d.querySelectorAll('button')].some(b=>!b.classList.contains('dlg-x')&&/^(zavřít|zrušit|zpět|storno)/i.test(b.textContent.trim()));
+  if(!hasClose&&!d.querySelector('form')&&!d.querySelector(':scope>.dlg-bot')){const r=document.createElement('div');r.className='row dlg-bot';r.innerHTML='<button type="button" data-fxclose>Zavřít</button>';d.append(r)}
+ };
+ new MutationObserver(fix).observe(d,{childList:true});
+})();

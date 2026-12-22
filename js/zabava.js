@@ -284,7 +284,7 @@ async function challenge(id,b){
 let game=null,board=null;
 async function loadBoard(){
  if(!sb)return;try{const {data:rows,error}=await sb.from('hra').select('jmeno,ms').order('ms',{ascending:true}).limit(200);if(error)throw error;
-  const best={};for(const x of rows){const k=x.jmeno.trim().toLowerCase();if(!best[k]||x.ms<best[k].ms)best[k]=x}board=Object.values(best).sort((a,b)=>a.ms-b.ms).slice(0,10)}catch{board=[]}
+  const best={};for(const x of rows){const k=x.jmeno.trim().toLowerCase();if(!best[k]||x.ms<best[k].ms)best[k]=x}board=Object.values(best).sort((a,b)=>a.ms-b.ms).slice(0,5)}catch{board=[]}
  if(location.hash==='#zabava')render();
 }
 function openGame(){
@@ -513,7 +513,7 @@ function funStats(){
  if(on('pivo')){
   const k=T('pivo','piva'),debt={};for(const r of yr)for(const id of errWhos(r))if(ids.has(id))debt[id]=(debt[id]||0)+k;
   const rows=Object.entries(debt).map(([id,n])=>[member(id),n]).filter(x=>x[0]).sort((a,b)=>b[1]-a[1]);
-  parts.push(section('🍺 '+esc(T('pivo','nadpis'))+' '+esc(y)+editBtn('pivo'),'<p class="small mut">Pravidlo: každá zapsaná chyba = '+nf(k)+' '+cz(k,'pivo','piva','piv')+' pro tým. Počítá se jen aktuální sestava.</p>'+(rows.length?tbl(['','Kdo','Dluží'],rows.map(([m,n],i)=>[i===0?'👑':'',esc(m.name)+(i===0?' <span class="small mut">(dlužník roku)</span>':''),'🍺'.repeat(Math.min(Math.round(n),8))+(n>8?' +'+nf(n-8):'')+' <b>'+nf(n)+'</b>'])):'<p>Nikdo nic nedluží. Buď jste bezchybní, nebo se chyby nezapisují. 🤔</p>')))}
+  parts.push(section('🍺 '+esc(T('pivo','nadpis'))+' '+esc(y)+editBtn('pivo'),'<p class="small mut">Pravidlo: každá zapsaná chyba = '+nf(k)+' '+cz(k,'pivo','piva','piv')+' pro tým. Počítá se jen aktuální sestava.</p>'+(rows.length?tbl(['','Kdo','Dluží'],rows.slice(0,5).map(([m,n],i)=>[i===0?'👑':'',esc(m.name)+(i===0?' <span class="small mut">(dlužník roku)</span>':''),'🍺'.repeat(Math.min(Math.round(n),8))+(n>8?' +'+nf(n-8):'')+' <b>'+nf(n)+'</b>']))+(rows.length>5?'<p class="small mut">Top 5 z '+rows.length+' lidí.</p>':''):'<p>Nikdo nic nedluží. Buď jste bezchybní, nebo se chyby nezapisují. 🤔</p>')))}
  const attacks=yr.length,people=yr.reduce((a,r)=>{const l=lineup(r);return a+(l.length?l.filter(id=>ids.has(id)).length:7)},0);
  const P=T('statistiky','parky'),M=T('statistiky','hadice'),L=T('statistiky','voda'),tiles=[];
  if(on('parky'))tiles.push(['🌭','Párkový index',nf(people*P)+' '+cz(Math.round(people*P),'párek','párky','párků'),nf(P)+' '+cz(P,'párek','párky','párků')+' na závodníka a závod. To je '+nf(people*P*.15)+' m párků v řadě.']);
@@ -739,7 +739,7 @@ function duelPick(k){
 // ---------- 🎯 sestřel terč a 🔗 spoj savice (žebříčky v tabulce skore) ----------
 const boards={};
 async function loadSkore(hra){if(!sb){boards[hra]=[];return}try{const {data:rows,error}=await sb.from('skore').select('jmeno,ms').eq('hra',hra).order('ms',{ascending:true}).limit(200);if(error)throw error;
- const best={};for(const x of rows){const k=x.jmeno.trim().toLowerCase();if(!best[k]||x.ms<best[k].ms)best[k]=x}boards[hra]=Object.values(best).sort((a,b)=>a.ms-b.ms).slice(0,10)}catch{boards[hra]=[]}
+ const best={};for(const x of rows){const k=x.jmeno.trim().toLowerCase();if(!best[k]||x.ms<best[k].ms)best[k]=x}boards[hra]=Object.values(best).sort((a,b)=>a.ms-b.ms).slice(0,5)}catch{boards[hra]=[]}
  if(location.hash==='#zabava')render()}
 const secs=ms=>(ms/1000).toFixed(2).replace('.',',')+' s';
 const boardHtml=hra=>boards[hra]&&boards[hra].length?'<h3>Žebříček</h3><ol class="fun-board">'+boards[hra].map(x=>'<li><b>'+esc(x.jmeno)+'</b> '+secs(x.ms)+'</li>').join('')+'</ol>'+bEditBtn(hra):'<p class="small mut">Žebříček je zatím prázdný. Buď první!</p>'+bEditBtn(hra);
@@ -763,7 +763,7 @@ function bPaint(){
 }
 function openBoardEdit(g){
  if(!admin()||!BRD[g]||!sb)return;const c=BRD[g],u=c.unit==='ms'?'ms':'s';armed=false;bed={g,rows:null,msg:''};
- dlg('<h2>✏️ Žebříček: '+esc(c.nm)+'</h2><p class="small mut">Na webu se ukazuje nejlepší čas každého jména (prvních 10). Tady jsou všechny zapsané pokusy, můžeš opravit jméno i čas ('+u+'), smazat nebo přidat ručně.</p>'+
+ dlg('<h2>✏️ Žebříček: '+esc(c.nm)+'</h2><p class="small mut">Na webu se ukazuje nejlepší čas každého jména (první 5). Tady jsou všechny zapsané pokusy, můžeš opravit jméno i čas ('+u+'), smazat nebo přidat ručně.</p>'+
   '<form id="badd" class="brd-row"><input name="j" maxlength="20" placeholder="Jméno" aria-label="Jméno" required><input name="t" inputmode="decimal" placeholder="Čas ('+u+')" aria-label="Čas ('+u+')" required><button class="small pri">➕ Přidat</button><span></span></form>'+
   '<div id="bedbox"></div><div class="row" style="margin-top:12px"><button type="button" data-close>Zavřít</button></div>');
  $('#badd').onsubmit=async e=>{e.preventDefault();const f=e.target,j=sanitizeName(f.j.value),ms=bParse(g,f.t.value);
