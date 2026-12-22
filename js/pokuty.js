@@ -2,7 +2,7 @@
 // Správce (tabulka admins) vidí a zapisuje vše. Člen se svým účtem vidí jen své potvrzené a zaplacené pokuty.
 // Soukromí hlídá databáze (RLS), web jen zobrazuje to, co databáze pošle.
 (()=>{
-const P={ucty:[],katalog:[],pokuty:[],pokladna:[],cfg:{},me:null,loaded:false,loading:false,tab:'prehled',f:'vse',dl:false,msg:'',err:''};
+const P={ucty:[],katalog:[],pokuty:[],pokladna:[],cfg:{},me:null,loaded:false,loading:false,tab:'prehled',rp:{m:'month',o:0},f:'vse',dl:false,msg:'',err:''};
 const client=()=>{try{return typeof sb!=='undefined'?sb:null}catch{return null}};
 const sess=()=>{try{return typeof session!=='undefined'?session:null}catch{return null}};
 const isA=()=>{try{return !!(canWrite&&sess())}catch{return false}};
@@ -56,15 +56,16 @@ const dluh=id=>sumOf(P.pokuty.filter(p=>p.clen===id&&p.stav==='potvrzena'));
 const zapl=id=>sumOf(P.pokuty.filter(p=>p.clen===id&&p.stav==='zaplacena'));
 const bal=()=>P.pokladna.reduce((a,x)=>a+(x.typ==='vydaj'?-1:1)*(+x.castka||0),0);
 const label=p=>esc(p.nazev||'Pokuta');
+const isSub=m=>!!m&&(m.squad?m.squad==='zalozni':m.role==='Náhradník');
 function suggestions(){
  const od=P.cfg.od;if(!od)return [];
  const kChyba=P.katalog.filter(k=>k.auto==='chyba'),kAbs=P.katalog.filter(k=>k.auto==='absence');
  const done=new Set(P.pokuty.map(p=>p.zdroj).filter(Boolean)),out=[];
  for(const r of races()){
   if(String(r.date)<od||String(r.date)>today)continue;
-  for(const k of kChyba)for(const m of errWhos(r)){const z='chyba:'+k.id+':'+r.id+':'+m;if(done.has(z))continue;
+  for(const k of kChyba)for(const m of errWhos(r)){if(isSub(memb(m)))continue;const z='chyba:'+k.id+':'+r.id+':'+m;if(done.has(z))continue;
    out.push({z,k,clen:m,r,note:(r.errNotes&&r.errNotes[m])||'',why:'Chyba v závodě'})}
-  if(kAbs.length&&lineup(r).length)for(const m of data.tym){if(skipAbs(m)||lineup(r).includes(m.id))continue;
+  if(kAbs.length&&lineup(r).length)for(const m of data.tym){if(isSub(m)||skipAbs(m)||lineup(r).includes(m.id))continue;
    for(const k of kAbs){const z='absence:'+k.id+':'+r.id+':'+m.id;if(!done.has(z))out.push({z,k,clen:m.id,r,note:'',why:'Chyběl na závodě'})}}
  }
  return out.sort((a,b)=>String(b.r.date).localeCompare(String(a.r.date)));
@@ -90,11 +91,11 @@ function memberPage(){
   '<section class="card"><h2>Moje pokuty</h2>'+(mine.length?listRows(mine):'<p class="mut">Zatím žádná pokuta. 👏</p>')+'<p class="mut small">Platbu předej správci. Až ji zaznamená, pokuta se přepne na Zaplaceno.</p></section>'+
   (P.katalog.length?'<section class="card"><h2>Sazebník</h2>'+tbl(['Pokuta','Částka'],P.katalog.map(k=>[esc(k.nazev)+(k.popis?'<br><span class="mut small">'+esc(k.popis)+'</span>':''),'<b>'+kc(k.castka)+'</b>']))+'</section>':'');
 }
-const TABS=[['prehled','👥 Hráči'],['navrhy','💡 Návrhy'],['pokuty','🧾 Pokuty'],['pokladna','🏦 Pokladna'],['katalog','📋 Sazebník'],['ucty','🔑 Účty']];
+const TABS=[['prehled','👥 Hráči'],['navrhy','💡 Návrhy'],['pokuty','🧾 Pokuty'],['report','📊 Report'],['pokladna','🏦 Pokladna'],['katalog','📋 Sazebník'],['ucty','🔑 Účty']];
 function adminPage(){
  const ns=suggestions().length;
  const bar='<div class="row pk-tabs">'+TABS.map(([k,t])=>'<button data-pk-tab="'+k+'" class="'+(P.tab===k?'on':'')+'">'+t+(k==='navrhy'&&ns?' <b class="pk-n">'+ns+'</b>':'')+'</button>').join('')+'<button class="pri" data-pk-new>+ Nová pokuta</button></div>';
- return bar+({prehled:tabPrehled,navrhy:tabNavrhy,pokuty:tabPokuty,pokladna:tabPokladna,katalog:tabKatalog,ucty:tabUcty}[P.tab]||tabPrehled)();
+ return bar+({prehled:tabPrehled,navrhy:tabNavrhy,pokuty:tabPokuty,report:tabReport,pokladna:tabPokladna,katalog:tabKatalog,ucty:tabUcty}[P.tab]||tabPrehled)();
 }
 function tabPrehled(){
  const rows=(data.tym||[]).map(m=>({m,d:dluh(m.id),z:zapl(m.id)})).filter(x=>x.d||x.z||!P.dl).filter(x=>!P.dl||x.d).sort((a,b)=>b.d-a.d||b.z-a.z||String(a.m.name).localeCompare(b.m.name,'cs'));
@@ -121,6 +122,55 @@ function tabPokuty(){
   '<section class="card">'+tbl(['Datum','Hráč','Za co','Částka','Stav',''],l.sort((a,b)=>String(b.datum).localeCompare(String(a.datum))).map(p=>[day(p.datum),esc(nm(p.clen)),label(p)+(p.poznamka?'<br><span class="mut small">'+esc(p.poznamka)+'</span>':''),'<b>'+kc(p.castka)+'</b>',p.stav==='zaplacena'?'<span class="badge pk-ok">Zaplaceno</span>':'<span class="badge pk-due">Dluh</span>',fineBtns(p)]))+'</section>';
 }
 const fineBtns=p=>'<div class="pk-act">'+(p.stav==='zaplacena'?'<button data-pk-unpay="'+esc(p.id)+'" title="Vrátit platbu">↩</button>':'<button class="pri" data-pk-pay="'+esc(p.id)+'">Zaplaceno</button>')+'<button data-pk-delf="'+esc(p.id)+'" title="Smazat" aria-label="Smazat">🗑️</button></div>';
+
+// ----- report -----
+const pad=n=>String(n).padStart(2,'0'),iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const MN=['leden','únor','březen','duben','květen','červen','červenec','srpen','září','říjen','listopad','prosinec'];
+function rpRange(){
+ const {m,o}=P.rp,t=new Date(today+'T12:00:00');
+ if(m==='week'){const d=new Date(t);d.setDate(d.getDate()-((d.getDay()+6)%7)+o*7);const e=new Date(d);e.setDate(e.getDate()+6);return{a:iso(d),b:iso(e),title:'Týden '+day(iso(d))+' – '+day(iso(e))}}
+ if(m==='month'){const d=new Date(t.getFullYear(),t.getMonth()+o,1),e=new Date(d.getFullYear(),d.getMonth()+1,0);return{a:iso(d),b:iso(e),title:MN[d.getMonth()]+' '+d.getFullYear()}}
+ if(m==='year'){const y=t.getFullYear()+o;return{a:y+'-01-01',b:y+'-12-31',title:'Rok '+y}}
+ return{a:'0000-00-00',b:'9999-99-99',title:'Za celou dobu'};
+}
+function rpData(){
+ const R=rpRange(),l=P.pokuty.filter(p=>(p.stav==='potvrzena'||p.stav==='zaplacena')&&String(p.datum)>=R.a&&String(p.datum)<=R.b);
+ const m=P.rp.m,B=[];
+ if(m==='week'){for(let i=0;i<7;i++){const d=new Date(R.a+'T12:00:00');d.setDate(d.getDate()+i);const k=iso(d);B.push({l:['Po','Út','St','Čt','Pá','So','Ne'][i]+' '+d.getDate()+'.'+(d.getMonth()+1)+'.',v:sumOf(l.filter(p=>p.datum===k))})}}
+ else if(m==='month'){const e=+R.b.slice(8);for(let a=1,w=1;a<=e;a+=7,w++){const z=Math.min(e,a+6),A=R.a.slice(0,8)+pad(a),Z=R.a.slice(0,8)+pad(z);B.push({l:a+'.–'+z+'.',v:sumOf(l.filter(p=>p.datum>=A&&p.datum<=Z))})}}
+ else if(m==='year'){for(let i=0;i<12;i++){const k=R.a.slice(0,5)+pad(i+1);B.push({l:MN[i].slice(0,3),v:sumOf(l.filter(p=>String(p.datum).slice(0,7)===k))})}}
+ else{const ys=[...new Set(l.map(p=>String(p.datum).slice(0,4)))].sort();for(const y of ys)B.push({l:y,v:sumOf(l.filter(p=>String(p.datum).slice(0,4)===y))})}
+ const who=(data.tym||[]).map(x=>{const f=l.filter(p=>p.clen===x.id);return{n:x.name,c:f.length,s:sumOf(f),z:sumOf(f.filter(p=>p.stav==='zaplacena'))}}).filter(x=>x.c).sort((a,b)=>b.s-a.s);
+ const wh={};for(const p of l){const k=p.nazev||'Pokuta';(wh[k]=wh[k]||{n:k,c:0,s:0});wh[k].c++;wh[k].s+=+p.castka||0}
+ return{R,l,B,who,why:Object.values(wh).sort((a,b)=>b.s-a.s)};
+}
+function rpTable(D){
+ return tbl(['Hráč','Pokut','Celkem','Zaplaceno'],D.who.map(x=>[esc(x.n),x.c,'<b>'+kc(x.s)+'</b>',kc(x.z)]).concat([['<b>Celkem</b>','<b>'+D.l.length+'</b>','<b>'+kc(sumOf(D.l))+'</b>','<b>'+kc(sumOf(D.l.filter(p=>p.stav==='zaplacena')))+'</b>']]));
+}
+function tabReport(){
+ const D=rpData(),m=P.rp.m,mx=Math.max(1,...D.B.map(b=>b.v)),tot=sumOf(D.l);
+ const nav=m==='all'?'':'<button data-pk-rpo="-1" aria-label="Předchozí">◀</button><button data-pk-rpo="0">Dnes</button><button data-pk-rpo="1" aria-label="Další">▶</button>';
+ return '<div class="row">'+[['week','Týden'],['month','Měsíc'],['year','Rok'],['all','Vše']].map(([k,t])=>'<button data-pk-rpm="'+k+'" class="'+(m===k?'on':'')+'">'+t+'</button>').join('')+nav+'</div>'+
+ '<section class="card"><h2>📊 '+esc(D.R.title)+'</h2>'+
+ '<div class="tiles"><div class="tile"><i>💸</i><span>POKUT</span><b>'+kc(tot)+'</b><small>'+D.l.length+' ks</small></div><div class="tile"><i>✅</i><span>ZAPLACENO</span><b>'+kc(sumOf(D.l.filter(p=>p.stav==='zaplacena')))+'</b></div><div class="tile"><i>⏳</i><span>NEZAPLACENO</span><b>'+kc(sumOf(D.l.filter(p=>p.stav==='potvrzena')))+'</b></div></div>'+
+ (D.l.length?'<h3>Vývoj</h3><div class="fx-bars">'+D.B.map(b=>'<div class="fx-br"><span>'+esc(b.l)+'</span><span class="fx-tr"><i style="width:'+(b.v?Math.max(2,b.v/mx*100):0)+'%;background:#38bdf8"></i></span><b>'+kc(b.v)+'</b></div>').join('')+'</div>'+
+ '<h3>Podle hráčů</h3>'+rpTable(D)+'<h3>Za co</h3>'+tbl(['Pokuta','Počet','Celkem'],D.why.map(x=>[esc(x.n),x.c,'<b>'+kc(x.s)+'</b>']))+
+ '<div class="row"><button class="pri" data-pk-rpprint>🖨️ Tisk / PDF</button><button data-pk-rpcsv>⬇️ CSV (Excel)</button></div>':'<p class="mut">V tomto období žádné pokuty.</p>')+'</section>';
+}
+function rpPrint(){
+ const D=rpData(),w=window.open('','_blank');if(!w){alert('Prohlížeč zablokoval nové okno. Povol vyskakovací okna.');return}
+ const mx=Math.max(1,...D.B.map(b=>b.v));
+ w.document.write('<!doctype html><meta charset="utf-8"><title>Pokuty – '+esc(D.R.title)+'</title><style>body{font:14px system-ui,sans-serif;margin:24px;color:#111}table{border-collapse:collapse;width:100%;margin:8px 0 18px}td,th{border:1px solid #bbb;padding:5px 8px;text-align:left}th{background:#eee}.b{display:grid;grid-template-columns:110px 1fr 90px;gap:8px;align-items:center;margin:3px 0}.b i{display:block;height:14px;background:#2563eb}</style><h1>SDH Krásná – pokuty</h1><h2>'+esc(D.R.title)+'</h2><p>Celkem '+kc(sumOf(D.l))+' ('+D.l.length+' ks)</p>'+
+ D.B.map(b=>'<div class="b"><span>'+esc(b.l)+'</span><span><i style="width:'+(b.v/mx*100)+'%"></i></span><b>'+kc(b.v)+'</b></div>').join('')+
+ '<h3>Podle hráčů</h3><table><tr><th>Hráč</th><th>Pokut</th><th>Celkem</th><th>Zaplaceno</th></tr>'+D.who.map(x=>'<tr><td>'+esc(x.n)+'</td><td>'+x.c+'</td><td>'+kc(x.s)+'</td><td>'+kc(x.z)+'</td></tr>').join('')+'</table>'+
+ '<h3>Všechny pokuty</h3><table><tr><th>Datum</th><th>Hráč</th><th>Za co</th><th>Částka</th><th>Stav</th></tr>'+[...D.l].sort((a,b)=>String(a.datum).localeCompare(String(b.datum))).map(p=>'<tr><td>'+day(p.datum)+'</td><td>'+esc(nm(p.clen))+'</td><td>'+esc(p.nazev||'')+'</td><td>'+kc(p.castka)+'</td><td>'+(p.stav==='zaplacena'?'zaplaceno':'dluh')+'</td></tr>').join('')+'</table>');
+ w.document.close();setTimeout(()=>{try{w.focus();w.print()}catch{}},300);
+}
+function rpCsv(){
+ const D=rpData(),q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+ const rows=[['Datum','Hráč','Za co','Částka','Stav','Poznámka']].concat([...D.l].sort((a,b)=>String(a.datum).localeCompare(String(b.datum))).map(p=>[p.datum,nm(p.clen),p.nazev||'',p.castka,p.stav==='zaplacena'?'zaplaceno':'dluh',p.poznamka||'']));
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+rows.map(r=>r.map(q).join(';')).join('\r\n')],{type:'text/csv;charset=utf-8'}));a.download='pokuty-'+(P.rp.m==='all'?'vse':P.rp.m+'-'+D.R.a)+'.csv';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);
+}
 function tabPokladna(){
  const l=[...P.pokladna].sort((a,b)=>String(b.datum).localeCompare(String(a.datum)));
  const pr=sumOf(l.filter(x=>x.typ!=='vydaj')),vy=sumOf(l.filter(x=>x.typ==='vydaj'));
@@ -172,12 +222,16 @@ const finePay=(p,d)=>put('pokuty',p.id,{...stripId(p),stav:'zaplacena',zaplaceno
 const stripId=p=>{const {id,...r}=p;return r};
 const reopen=id=>()=>{if(id&&$('#dlg').open)detail(id)};
 document.addEventListener('click',e=>{
- const t=e.target.closest('[data-pk-tab],[data-pk-new],[data-pk-new2],[data-pk-dl],[data-pk-f],[data-pk-clen],[data-pk-pay],[data-pk-unpay],[data-pk-delf],[data-pk-payall],[data-pk-ok],[data-pk-no],[data-pk-ok-all],[data-pk-bnew],[data-pk-delb],[data-pk-knew],[data-pk-seed],[data-pk-kup],[data-pk-kdn],[data-pk-kedit],[data-pk-kdel],[data-pk-udel]');
+ const t=e.target.closest('[data-pk-tab],[data-pk-rpm],[data-pk-rpo],[data-pk-rpprint],[data-pk-rpcsv],[data-pk-new],[data-pk-new2],[data-pk-dl],[data-pk-f],[data-pk-clen],[data-pk-pay],[data-pk-unpay],[data-pk-delf],[data-pk-payall],[data-pk-ok],[data-pk-no],[data-pk-ok-all],[data-pk-bnew],[data-pk-delb],[data-pk-knew],[data-pk-seed],[data-pk-kup],[data-pk-kdn],[data-pk-kedit],[data-pk-kdel],[data-pk-udel]');
  if(!t||!isA())return;const d=t.dataset,inDlg=!!t.closest('dialog'),cl=inDlg?($('#dlg').dataset.pkc||''):'';
  const finById=id=>P.pokuty.find(p=>p.id===id);
  if(d.pkTab){P.tab=d.pkTab;render();return}
  if('pkNew' in d){fineForm();return}
  if(d.pkNew2!==undefined){fineForm({clen:d.pkNew2});return}
+ if(d.pkRpm){P.rp={m:d.pkRpm,o:0};render();return}
+ if(d.pkRpo!==undefined){P.rp.o=d.pkRpo==='0'?0:P.rp.o+(+d.pkRpo);render();return}
+ if('pkRpprint' in d){rpPrint();return}
+ if('pkRpcsv' in d){rpCsv();return}
  if('pkDl' in d){P.dl=!P.dl;render();return}
  if(d.pkF){P.f=d.pkF;render();return}
  if(d.pkClen){detail(d.pkClen);return}
