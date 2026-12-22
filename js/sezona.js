@@ -90,11 +90,19 @@ document.addEventListener('submit',async e=>{
  try{await db.doc('nastaveni/nabor_form').set({nadpis:f.nadpis.value.trim()||DEF_FORM.nadpis,popis:f.popis.value.trim(),tlacitko:f.tlacitko.value.trim()||'Odeslat',podekovani:f.podekovani.value.trim()||DEF_FORM.podekovani,pole});$('#dlg').close()}
  catch(err){$('#nbeerr').textContent=err&&err.expired?err.message:'Uložení se nepovedlo.'}
 });
+function head(o){
+ const ord=cfg().pole.map(p=>p.label||''),pos=k=>{const i=ord.indexOf(k);return i<0?999:i};
+ const e=Object.entries(o).sort((x,y)=>pos(x[0])-pos(y[0]));
+ let n=e.find(([k])=>/jm[eé]no|name/i.test(k)),a=e.find(([k])=>/v[eě]k|age/i.test(k));
+ if(!n)n=e.find(([k])=>k!==(a&&a[0]));
+ const rest=e.filter(t=>t!==n&&t!==a);
+ return '<b>'+esc(n?n[1]:'')+'</b>'+(a&&a!==n?' <span class="mut small">· '+esc(a[1])+'</span>':'')+rest.map(([k,v])=>'<div class="small"><span class="mut">'+esc(k)+':</span> '+esc(v)+'</div>').join('')
+}
 function list(){
  if(!admin())return '';load();
  if(!N.rows)return '<section class="card"><h2>📩 Zájemci o nábor</h2><p class="mut">Načítám…</p></section>';
  const open=N.rows.filter(x=>!x.vyrizeno).length;
- return '<section class="card"><h2>📩 Zájemci o nábor'+(open?' <small class="mut">('+open+' nových)</small>':'')+'</h2>'+(N.rows.length?'<div class="stack">'+N.rows.map(x=>'<div class="card" style="'+(x.vyrizeno?'opacity:.6':'')+'">'+(x.odpovedi&&Object.keys(x.odpovedi).length?Object.entries(x.odpovedi).map(([k,v],ix)=>ix===0?'<b>'+esc(v)+'</b>':'<div class="small"><span class="mut">'+esc(k)+':</span> '+esc(v)+'</div>').join(''):'<b>'+esc(x.jmeno||'')+'</b>'+(x.vek?' <span class="mut small">· '+esc(x.vek)+'</span>':'')+'<div>'+esc(x.kontakt||'')+'</div>'+(x.zprava?'<p class="small">'+esc(x.zprava)+'</p>':''))+'<div class="mut small">'+new Date(x.created_at).toLocaleDateString('cs-CZ')+'</div><div class="row"><button class="small" data-nbdone="'+esc(x.id)+'">'+(x.vyrizeno?'↩ Vrátit mezi nové':'✓ Vyřízeno')+'</button><button class="small" data-nbdel="'+esc(x.id)+'">Smazat</button></div></div>').join('')+'</div>':'<p class="mut">Zatím se nikdo nepřihlásil.</p>')+'</section>';
+ return '<section class="card"><h2>📩 Zájemci o nábor'+(open?' <small class="mut">('+open+' nových)</small>':'')+'</h2>'+(N.rows.length?'<div class="stack">'+N.rows.map(x=>'<div class="card" style="'+(x.vyrizeno?'opacity:.6':'')+'">'+(x.odpovedi&&Object.keys(x.odpovedi).length?head(x.odpovedi):'<b>'+esc(x.jmeno||'')+'</b>'+(x.vek?' <span class="mut small">· '+esc(x.vek)+'</span>':'')+'<div>'+esc(x.kontakt||'')+'</div>'+(x.zprava?'<p class="small">'+esc(x.zprava)+'</p>':''))+'<div class="mut small">'+new Date(x.created_at).toLocaleDateString('cs-CZ')+'</div><div class="row"><button class="small" data-nbdone="'+esc(x.id)+'">'+(x.vyrizeno?'↩ Vrátit mezi nové':'✓ Vyřízeno')+'</button><button class="small" data-nbdel="'+esc(x.id)+'">Smazat</button></div></div>').join('')+'</div>':'<p class="mut">Zatím se nikdo nepřihlásil.</p>')+'</section>';
 }
 document.addEventListener('click',async e=>{
  const d=e.target.closest('[data-nbdone]'),x=e.target.closest('[data-nbdel]');if(!d&&!x||!canWrite)return;
