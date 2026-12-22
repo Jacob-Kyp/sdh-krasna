@@ -8,16 +8,16 @@
 'use strict';
 const KEYS=[
  ['tab_zabava','🎉 Záložka Zábava'],
- ['f_hra','⏱️ Reakční hra'],['f_kviz','🧯 Hasičský kvíz'],['f_post','🧑‍🚒 Který post jsi ty?'],['f_pamet','🧠 Pamatuješ si?'],['f_kolo','🎰 Kolo štěstí'],['f_memy','📸 Generátor memů'],
- ['f_pivo','🍺 Pivní dluh'],['f_parky','🌭 Párkový index'],['f_hadice','📏 Hadicová statistika'],['f_voda','💧 Vodní účet'],['f_kohout','🐓 Kohout roku'],['f_hanba','🐌 Síň hanby'],
+ ['f_hra','⏱️ Reakční hra'],['f_kolo','🎰 Kolo štěstí'],['f_memy','📸 Generátor memů'],
+ ['f_pivo','🍺 Pivní dluh'],['f_hadice','📏 Hadicová statistika'],['f_voda','💧 Vodní účet'],['f_kohout','🐓 Kohout roku'],['f_hanba','🐌 Síň hanby'],
  ['f_vymluvy','🎲 Generátor výmluv u NP'],['f_koule','🔮 Křišťálová koule'],['f_spanek','💤 Spánkový index'],['f_fandim','🌡️ Hecometr (Fandím!)'],['f_konfety','🎉 Konfety a siréna'],
- ['f_karticky','🃏 Hasičské kartičky'],['f_oscary','🏆 Hasičské Oscary'],['f_vyzva','🥇 Vyzvi kamaráda'],['f_slovnik','📖 Hasičský slovníček'],['f_horoskop','📅 Hasičský horoskop'],
+ ['f_karticky','🃏 Tlačítko Kartička u člena (Náš tým)'],['f_oscary','🏆 Hasičské Oscary'],['f_vyzva','🥇 Vyzvi kamaráda'],['f_slovnik','📖 Hasičský slovníček'],['f_horoskop','📅 Hasičský horoskop'],
  ['f_stribni','💦 Stříkni!'],['f_zvuky','🔊 Zvukovka'],['f_maskot','🌲 Maskot Smrček'],['f_strojcasu','⌛ Stroj času'],['f_trailer','🎬 Trailer na sezónu'],['f_tajny','🕹️ Tajný kód'],
- ['f_bingo','🏁 Bingo závodního dne'],['f_sezona','🎅 Smrček podle sezóny'],['f_gratulace','🎂 Gratulace od Smrčka'],['f_bitva','⚔️ Kartičková bitva'],['f_terc','🎯 Sestřel terč'],['f_savice','🔗 Spoj savice'],['f_proudy','💦 Dva proudy'],['f_becka','🧵 Natáhni béčka'],['f_strojnik','🚒 Strojník'],['f_sestav','🧩 Sestav útok'],['f_rozdelovac','🔧 Rozdělovač'],
- ['f_komentator','📻 Komentátor závodů'],['f_vestirna','🎱 Zeptej se Smrčka'],['f_prezdivka','🏷️ Hasičská přezdívka'],['f_znelka','🎵 Znělka týmu'],
+ ['f_bingo','🏁 Bingo závodního dne'],['f_sezona','🎅 Smrček podle sezóny'],['f_gratulace','🎂 Gratulace od Smrčka'],['f_terc','🎯 Sestřel terč'],['f_savice','🔗 Spoj savice'],['f_proudy','💦 Dva proudy'],['f_becka','🧵 Natáhni béčka'],['f_strojnik','🚒 Strojník'],['f_sestav','🧩 Sestav útok'],['f_rozdelovac','🔧 Rozdělovač'],
+ ['f_komentator','📻 Komentátor závodů'],['f_znelka','🎵 Znělka týmu'],
  ['f_popisek','✍️ Popisek na Instagram'],['f_pf','🎆 Generátor PF'],['f_zed','🧱 Zeď hlášek']];
 try{VIS[0][1].push(KEYS[0]);VIS.push(['Zábava',KEYS.slice(1)])}catch{}
-const OFF=new Set(['maskot','fandim','bingo','sestav']);
+const OFF=new Set(['maskot','fandim','bingo','sestav','kviz','post','pamet','vestirna','prezdivka','bitva','parky']);
 const on=k=>!OFF.has(k)&&see('f_'+k);
 
 // ---------- pomocné ----------
@@ -267,7 +267,7 @@ async function openCard(id){
  $('#dlg').append(msg);
  if(sh){const a=$('#dlg [data-x=share]'),b=$('#dlg [data-x=dl]');if(a)a.onclick=sh.share;if(b)b.onclick=sh.download}
 }
-const memberExtra=m=>on('karticky')&&!reserve(m)?'<button class="small" data-fun="card" data-id="'+esc(m.id)+'">🃏 Kartička</button>':'';
+const memberExtra=m=>see('f_karticky')&&!reserve(m)?'<button class="small" data-fun="card" data-id="'+esc(m.id)+'">🃏 Kartička</button>':'';
 
 // ---------- 🥇 vyzvi kamaráda (tipovačka) ----------
 function tipShare(r){
@@ -525,7 +525,7 @@ function funStats(){
  if(on('hanba')){
   const val=yr.filter(counted),slow=val.length?val.reduce((a,r)=>time(r)>time(a)?r:a):null,nps=yr.filter(r=>r.np);
   parts.push(section('🐌 '+esc(T('hanba','nadpis'))+' '+esc(y)+editBtn('hanba'),(slow?'<p><b>Nejpomalejší útok:</b> '+esc(slow.name)+' · '+fmt(time(slow))+' s ('+day(slow.date)+'). Ale i tak jsme trefili! 💪</p>':'')+(nps.length?'<p><b>Neplatné pokusy ('+nps.length+'):</b></p><ul class="fun-list">'+nps.map(r=>'<li><a href="#zavod-'+esc(r.id)+'">'+esc(r.name)+'</a> · <i>„'+esc(excuseFor(r))+'“</i></li>').join('')+'</ul>':'<p>Žádné NP. Síň hanby je prázdná! 🎉</p>')))}
- return parts.join('');
+ return parts.map(h=>h.includes('<h2>🍺')?{k:'pivo',h}:h.includes('<h2>🐌')?{k:'hanba',h:asFold(h,'hanba')}:{k:'hadice',h});
 }
 
 // ---------- 🏆 Oscary ----------
@@ -1204,38 +1204,40 @@ async function resetCfg(s,b){
 
 // ---------- stránka Zábava ----------
 const lbOpen=new Set();
-function card(k,icon,fn,extra=''){return '<section class="card fun-card fx-gc'+(lbOpen.has(k)?' fx-lbopen':'')+'" data-gk="'+k+'"><span class="fx-gi">'+icon+'</span><h2>'+esc(T(k,'nadpis'))+editBtn(k)+'</h2><p class="small">'+esc(T(k,'popis'))+'</p><div class="row"><button class="pri" data-fun="'+fn+'">'+esc(T(k,'tlacitko'))+' →</button>'+(extra?'<button type="button" class="fx-lbbtn" data-fxlb="'+k+'">🏆 Žebříček</button>':'')+'</div>'+(extra?'<div class="fx-lb">'+extra+'</div>':'')+'</section>'}
+const hid=k=>!isOn('f_'+k);
+const fold=(title,key,body,id)=>{if(!see('f_'+key))return '';return '<details class="card fold"'+(id?' id="'+id+'"':'')+' data-sec="'+esc(title)+'"'+(secState().includes(title)?' open':'')+'><summary><h2>'+title+hidTag('f_'+key)+'</h2></summary>'+body+'</details>'};
+const asFold=(html,key,id)=>{const m=/^<section class="card"[^>]*><h2>([\s\S]*?)<\/h2>([\s\S]*)<\/section>$/.exec(html||'');if(!m)return html;const ed=/<button class="fun-edit"[\s\S]*?<\/button>/.exec(m[1]);return fold(m[1].replace(/ ?<button class="fun-edit"[\s\S]*?<\/button>/,''),key,(ed?'<p class="small">'+ed[0].trim()+'</p>':'')+m[2],id)};
+function card(k,icon,fn,extra=''){return '<section class="card fun-card fx-gc'+(lbOpen.has(k)?' fx-lbopen':'')+'" data-gk="'+k+'"><span class="fx-gi">'+icon+'</span><h2>'+esc(T(k,'nadpis'))+hidTag('f_'+k)+editBtn(k)+'</h2><p class="small">'+esc(T(k,'popis'))+'</p><div class="row"><button class="pri" data-fun="'+fn+'">'+esc(T(k,'tlacitko'))+' →</button>'+(extra?'<button type="button" class="fx-lbbtn" data-fxlb="'+k+'">🏆 Žebříček</button>':'')+'</div>'+(extra?'<div class="fx-lb">'+extra+'</div>':'')+'</section>'}
 document.addEventListener('click',e=>{const t=e.target.closest('[data-fxlb]');if(t){const c=t.closest('.fx-gc'),o=!c.classList.contains('fx-lbopen');c.classList.toggle('fx-lbopen',o);o?lbOpen.add(c.dataset.gk):lbOpen.delete(c.dataset.gk);return}const b=e.target.closest('.fx-gc .row [data-fun]:not([data-fxlb])');if(!b)return;const c=b.closest('.fx-gc');lbOpen.add(c.dataset.gk);c.classList.add('fx-lbopen')},true);
 function page(){
  if(on('hra')&&board===null)loadBoard();
- let h='<h1>'+esc(T('uvod','nadpis'))+editBtn('uvod')+'</h1><p class="mut">'+esc(T('uvod','popis'))+' '+(on('tajny')?'<span class="small">Psst… zkus na webu napsat <b>krasna</b>, nebo 5× ťukni na nápis SDH Krásná nahoře.</span>':'')+'</p>'+
- '<div class="fun-grid">';
- if(on('hra'))h+=card('hra','⏱️','game',(board&&board.length?'<h3>Žebříček</h3><ol class="fun-board">'+board.map(x=>'<li><b>'+esc(x.jmeno)+'</b> '+x.ms+' ms</li>').join('')+'</ol>':'<p class="small mut">Žebříček je zatím prázdný. Buď první!</p>')+bEditBtn('hra'));
- if(on('kviz'))h+=card('kviz','🧯','quiz');
- if(on('post'))h+=card('post','🧑‍🚒','post');
- if(on('pamet'))h+=card('pamet','🧠','memory');
- if(on('kolo'))h+=card('kolo','🎰','wheel');
- if(on('memy'))h+=card('memy','📸','meme');
- if(on('bingo'))h+=card('bingo','🏁','bingo');
- if(on('terc')){if(!('terc' in boards)){boards.terc=null;loadSkore('terc')}h+=card('terc','🎯','terc',boardHtml('terc'))}
- if(on('savice')){if(!('savice' in boards)){boards.savice=null;loadSkore('savice')}h+=card('savice','🔗','savice',boardHtml('savice'))}
- for(const [k,ic] of [['proudy','💦'],['becka','🧵'],['strojnik','🚒'],['sestav','🧩'],['rozdelovac','🔧']])if(on(k)){if(!(k in boards)){boards[k]=null;loadSkore(k)}h+=card(k,ic,k,boardHtml(k))}
- if(on('bitva')&&crew().length>=2)h+=card('bitva','⚔️','duel');
- if(on('komentator'))h+=card('komentator','📻','kom');
- if(on('vestirna'))h+=card('vestirna','🎱','vest');
- if(on('prezdivka'))h+=card('prezdivka','🏷️','prez');
- if(on('pf'))h+=card('pf','🎆','pf');
- if(on('zvuky'))h+='<section class="card fun-card"><h2>🔊 '+esc(T('zvuky','nadpis'))+editBtn('zvuky')+'</h2><div class="fun-snd"><button data-fun="snd" data-s="shot">🔫 Výstřel</button><button data-fun="snd" data-s="siren">🚨 Siréna</button><button data-fun="snd" data-s="engine">⚙️ Mašina</button><button data-fun="snd" data-s="water">💦 Voda</button><button data-fun="snd" data-s="jedem">📣 '+esc(T('zvuky','jedem'))+'</button>'+(on('znelka')?'<button data-fun="snd" data-s="znelka">🎵 Znělka</button>':'')+'</div></section>';
- if(on('stribni')||on('trailer'))h+='<section class="card fun-card"><h2>🎬 '+esc(T('show','nadpis'))+editBtn('show')+'</h2>'+(on('stribni')?'<p class="small">Stříkni! udělá pokaždé něco jiného: buď paprsek vody na terč, nebo čákanec přímo na displej.</p>':'')+'<div class="row">'+(on('stribni')?'<button class="pri" data-fun="squirt">💦 Stříkni!</button>':'')+(on('trailer')?'<button data-fun="trailer">▶️ Trailer na sezónu</button>':'')+'</div></section>';
- h+='</div>';
+ const G=[],add=(k,h)=>G.push({k,h});
+ let h='<h1>'+esc(T('uvod','nadpis'))+editBtn('uvod')+'</h1><p class="mut">'+esc(T('uvod','popis'))+' '+(on('tajny')?'<span class="small">Psst… zkus na webu napsat <b>krasna</b>, nebo 5× ťukni na nápis SDH Krásná nahoře.</span>':'')+'</p>';
+ if(on('hra'))add('hra',card('hra','⏱️','game',(board&&board.length?'<h3>Žebříček</h3><ol class="fun-board">'+board.map(x=>'<li><b>'+esc(x.jmeno)+'</b> '+x.ms+' ms</li>').join('')+'</ol>':'<p class="small mut">Žebříček je zatím prázdný. Buď první!</p>')+bEditBtn('hra')));
+ if(on('kviz'))add('kviz',card('kviz','🧯','quiz'));
+ if(on('post'))add('post',card('post','🧑‍🚒','post'));
+ if(on('pamet'))add('pamet',card('pamet','🧠','memory'));
+ if(on('kolo'))add('kolo',card('kolo','🎰','wheel'));
+ if(on('memy'))add('memy',card('memy','📸','meme'));
+ if(on('bingo'))add('bingo',card('bingo','🏁','bingo'));
+ if(on('terc')){if(!('terc' in boards)){boards.terc=null;loadSkore('terc')}add('terc',card('terc','🎯','terc',boardHtml('terc')))}
+ if(on('savice')){if(!('savice' in boards)){boards.savice=null;loadSkore('savice')}add('savice',card('savice','🔗','savice',boardHtml('savice')))}
+ for(const [k,ic] of [['proudy','💦'],['becka','🧵'],['strojnik','🚒'],['sestav','🧩'],['rozdelovac','🔧']])if(on(k)){if(!(k in boards)){boards[k]=null;loadSkore(k)}add(k,card(k,ic,k,boardHtml(k)))}
+  if(on('komentator'))add('komentator',card('komentator','📻','kom'));
+ if(on('vestirna'))add('vestirna',card('vestirna','🎱','vest'));
+ if(on('prezdivka'))add('prezdivka',card('prezdivka','🏷️','prez'));
+ if(on('pf'))add('pf',card('pf','🎆','pf'));
+ if(on('zvuky'))add('zvuky','<section class="card fun-card"><h2>🔊 '+esc(T('zvuky','nadpis'))+hidTag('f_zvuky')+editBtn('zvuky')+'</h2><div class="fun-snd"><button data-fun="snd" data-s="shot">🔫 Výstřel</button><button data-fun="snd" data-s="siren">🚨 Siréna</button><button data-fun="snd" data-s="engine">⚙️ Mašina</button><button data-fun="snd" data-s="water">💦 Voda</button><button data-fun="snd" data-s="jedem">📣 '+esc(T('zvuky','jedem'))+'</button>'+(on('znelka')?'<button data-fun="snd" data-s="znelka">🎵 Znělka</button>':'')+'</div></section>');
+ if(on('stribni')||on('trailer'))add(on('stribni')?'stribni':'trailer','<section class="card fun-card"><h2>🎬 '+esc(T('show','nadpis'))+hidTag('f_'+(on('stribni')?'stribni':'trailer'))+editBtn('show')+'</h2>'+(on('stribni')?'<p class="small">Stříkni! udělá pokaždé něco jiného: buď paprsek vody na terč, nebo čákanec přímo na displej.</p>':'')+'<div class="row">'+(on('stribni')?'<button class="pri" data-fun="squirt">💦 Stříkni!</button>':'')+(on('trailer')?'<button data-fun="trailer">▶️ Trailer na sezónu</button>'+(admin()?'<button data-fun="edit" data-k="show">✏️ Upravit trailer</button>':''):'')+'</div></section>');
+ h+='<div class="fun-grid">'+G.sort((a,b)=>hid(a.k)-hid(b.k)).map(x=>x.h).join('')+'</div>';
  h+='<div class="row" style="margin-top:14px"><button data-fun="sound" aria-pressed="'+soundOn()+'">'+(soundOn()?'🔊 Zvuky zapnuté':'🔇 Zvuky vypnuté')+'</button></div>'+((on('zed')||on('strojcasu'))?'<div class="fun-top">'+dash()+'</div>':'');
- const cr=crew();
- if(on('karticky')&&cr.length)h+=section('🃏 '+esc(T('karticky','nadpis'))+editBtn('karticky'),'<p class="small mut">'+esc(T('karticky','popis'))+'</p><div class="fun-cards">'+cr.map(miniCard).join('')+'</div>');
- h+=funStats();
- if(on('oscary'))h+=oscars();
- if(on('horoskop'))h+=horoscope();
- if(on('slovnik'))h+=section('📖 '+esc(T('slovnik','nadpis'))+editBtn('slovnik'),'<dl class="fun-dict">'+T('slovnik','pojmy').map(([t,d])=>'<dt>'+esc(t)+'</dt><dd>'+esc(d)+'</dd>').join('')+'</dl>');
- if(on('zed'))h+=zedSection().replace('<section class="card">','<section class="card" id="fun-zed">');
+ const S=[];
+ S.push(...funStats());
+ if(on('oscary'))S.push({k:'oscary',h:asFold(oscars(),'oscary')});
+ if(on('horoskop'))S.push({k:'horoskop',h:asFold(horoscope(),'horoskop')});
+ if(on('slovnik'))S.push({k:'slovnik',h:asFold(section('📖 '+esc(T('slovnik','nadpis'))+editBtn('slovnik'),'<dl class="fun-dict">'+T('slovnik','pojmy').map(([t,d])=>'<dt>'+esc(t)+'</dt><dd>'+esc(d)+'</dd>').join('')+'</dl>'),'slovnik')});
+ if(on('zed'))S.push({k:'zed',h:asFold(zedSection(),'zed','fun-zed')});
+ h+=S.sort((a,b)=>hid(a.k)-hid(b.k)).map(x=>x.h).join('');
  if(admin())h+=section('✏️ Texty mimo tuhle stránku','<p class="small mut">Tohle vidíš jen ty jako správce. Texty na stránce upravíš tužkou ✏️ u každého nadpisu.</p><div class="row"><button data-fun="edit" data-k="maskot">🌲 Hlášky a přání Smrčka</button><button data-fun="edit" data-k="hanba">🎲 Výmluvy u NP</button><button data-fun="edit" data-k="vyzva">📣 Text výzvy v Tipovačce</button><button data-fun="edit" data-k="popisek">✍️ Věty do popisků na IG</button></div>');
  return h;
 }

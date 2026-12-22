@@ -70,7 +70,7 @@ document.addEventListener('mouseover',e=>{const m=e.target.closest?.('[data-fxme
 function raceHero(r){
  const t=time(r),L=parseFloat(String(r.left??'').replace(',','.')),R=parseFloat(String(r.right??'').replace(',','.'));
  let h='<div class="fx-hero">';
- h+='<div class="fx-big"><b>'+(r.np?'NP':t!=null?cz(t,2)+' s':esc(result(r)))+'</b>'+(+r.rank>0?'<span class="fx-chip">🏁 '+(+r.rank)+'. místo</span>':'')+'</div>';
+ h+='<div class="fx-big"><b>'+(r.np?'NP':t!=null?cz(t,2)+' s':esc(result(r)))+'</b>'+(+r.rank>0?'<span class="fx-chip">🏁 '+(+r.rank)+'. místo</span>':'')+(+r.leagueRank>0?'<span class="fx-chip">🏆 ligově '+(+r.leagueRank)+'.</span>':'')+'</div>';
  const w=parseFloat(String(r.winTime??'').replace(',','.'));
  if(w>0)h+='<p class="mut small" style="margin:2px 0 0">Vítěz '+esc(r.winner||'?')+' '+cz(w,2)+' s'+(t!=null?' · ztráta '+(t-w<=0?'žádná':'+'+cz(t-w,2)+' s'):'')+'</p>';
  h+='</div>';
@@ -227,7 +227,7 @@ function mkIcs(list){
 }
 function detailBtns(r){
  if(training(r))return '';
- return (r.date>=today||!ran(r)?'<button type="button" data-fxcal="'+esc(r.id)+'">📅 Do kalendáře</button>':'')+(!ran(r)?'<button type="button" data-fxpre="'+esc(r.id)+'">📊 Předzávodová analýza</button>':'');
+ return (r.date>=today||!ran(r)?'<button type="button" data-fxcal="'+esc(r.id)+'">📅 Do kalendáře</button>':'')+'<button type="button" data-fxpre="'+esc(r.id)+'">📊 Předzávodová analýza</button>';
 }
 const leagueList=r=>{const y=String(r.date).slice(0,4),all=data.zavody.filter(x=>!training(x)&&x.league&&x.league===r.league&&String(x.date).startsWith(y)).sort(byDate),up=all.filter(x=>x.date>=today);return up.length?up:all};
 function calDlg(id){
@@ -247,6 +247,30 @@ async function icsExport(kind,id){
 }
 const norm=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\b(19|20)\d\d\b/g,'').replace(/[^a-z0-9]+/g,' ').trim();
 const hav=(a,b)=>{const t=x=>x*Math.PI/180,q=Math.sin(t(b[0]-a[0])/2)**2+Math.cos(t(a[0]))*Math.cos(t(b[0]))*Math.sin(t(b[1]-a[1])/2)**2;return 12742*Math.asin(Math.sqrt(q))};
+
+// Krátké shrnutí "Co nás čeká" přímo pod tlačítky v detailu závodu (počítá se z našich čísel).
+function aiLines(r){
+ const cat=x=>x.cat||'muzi',done=races().filter(x=>ran(x)&&x.id!==r.id&&!training(x)),L=[];
+ const same=done.filter(x=>norm(x.name)&&norm(x.name)===norm(r.name)).sort(byDate);
+ L.push(same.length?'Tady jsme už běželi '+same.length+'×: '+same.map(x=>day(x.date)+' '+(x.np?'NP':counted(x)?cz(time(x))+' s':(+x.rank>0?x.rank+'. místo':'bez času'))).join(', ')+'.':'Na tomhle místě jsme ještě nezávodili, takže žádná domácí data.');
+ const base=r.surfaceRun||r.surface;
+ if(base){const k=r.surfaceRun?'surfaceRun':'surface',t=done.filter(x=>x[k]===base&&cat(x)===cat(r)&&counted(x)).map(time);if(t.length)L.push('Základna je '+String(base).toLowerCase()+'. Na ní máme v kategorii '+(cat(r)==='dorost'?'dorost':'muži')+' průměr '+cz(mean(t))+' s a nejlepší '+cz(Math.min(...t))+' s ('+t.length+' útoků).')}
+ if(r.daytime==='noční'){const n=done.filter(x=>x.daytime==='noční'&&counted(x)).map(time),d=done.filter(x=>x.daytime!=='noční'&&counted(x)).map(time);if(n.length&&d.length){const df=mean(n)-mean(d);L.push('Je to noční závod. V noci jsme v průměru o '+cz(Math.abs(df))+' s '+(df<0?'rychlejší':'pomalejší')+' než ve dne.')}}
+ const y=String(r.date).slice(0,4),ec={};done.filter(x=>String(x.date).startsWith(y)).forEach(x=>errPosts(x).forEach(e=>ec[e]=(ec[e]||0)+1));
+ const top=Object.entries(ec).sort((a,b)=>b[1]-a[1])[0];if(top)L.push('Pozor na '+top[0].toLowerCase()+': letos nás zdržel '+top[1]+'×. Před startem projděte spojky a navazování.');
+ const ok=done.filter(x=>cat(x)===cat(r)&&counted(x)),form=ok.slice(-5).map(time),hOk=same.filter(counted).map(time),tg=[form.length?mean(form):null,hOk.length?mean(hOk):null].filter(v=>v!=null);
+ if(tg.length)L.push('Reálný cíl podle formy: kolem '+cz(mean(tg))+' s.');
+ return L;
+}
+function aiToggle(b){
+ const id=b.dataset.fxpre,old=document.getElementById('fx-ai-'+id);
+ if(old){old.remove();return}
+ const r=data.zavody.find(x=>x.id===id);if(!r)return;
+ const row=b.closest('.row')||b.parentElement,box=document.createElement('div');
+ box.id='fx-ai-'+id;box.className='fx-ai';
+ box.innerHTML='<b>🤖 Co nás čeká '+esc(typeof kdeZav==='function'?kdeZav(r):'')+'</b> <span class="fx-demo">ukázka</span><ul>'+aiLines(r).map(t=>'<li>'+esc(t)+'</li>').join('')+'</ul><p class="tiny mut">Spočítané z vašich čísel. <button type="button" class="fx-link" data-fxpre2="'+esc(id)+'">Víc podrobností ›</button></p>';
+ row.after(box);
+}
 function pre(id){
  const r=data.zavody.find(x=>x.id===id);if(!r)return;
  const cat=(x)=>(x.cat||'muzi'),mine=races().filter(x=>ran(x)&&x.id!==r.id&&cat(x)===cat(r)),ok=mine.filter(counted);
@@ -358,15 +382,37 @@ function denCard(r){
  if(isAdm())h+='<div class="row"><button type="button" data-fxden="'+esc(r.id)+'">✏️ '+(al.length||r.slovo_trenera||r.hodnoceni?'Upravit zápis':'Zapsat do deníku')+'</button></div>';
  return h+'</article>';
 }
+const alist=r=>Array.isArray(r.utoky_list)?r.utoky_list:[];
+const atime=a=>a.cas!==''&&a.cas!=null&&isFinite(+String(a.cas).replace(',','.'))&&+String(a.cas).replace(',','.')>0?+String(a.cas).replace(',','.'):null;
+function denRow(r){
+ const al=alist(r),ok=al.map(atime).filter(v=>v!=null),old=attacks(r).map(a=>a.t),best=ok.length?Math.min(...ok):old.length?Math.min(...old):null,n=attendees(r).length,cnt=al.length||old.length,np=al.filter(a=>atime(a)==null).length;
+ return '<button type="button" class="race" style="--c:#38bdf8" data-fxtr="'+esc(r.id)+'"><div><b>'+day(r.date)+' · '+esc(r.name)+'</b><br><span class="mut small">'+(r.pocasi?esc(r.pocasi)+' · ':'')+cnt+' '+(cnt===1?'útok':cnt>=2&&cnt<5?'útoky':'útoků')+(np?' · '+np+' NP':'')+(n?' · '+n+' lidí':'')+(r.gril?' · 🌭 gril':'')+'</span></div><div class="res">'+stars(+r.hodnoceni||0)+'<div class="mut small">nejlepší '+(best!=null?cz(best)+' s':'–')+'</div></div></button>';
+}
+function denModal(id){
+ const r=data.zavody.find(x=>x.id===id);if(!r)return;
+ const al=alist(r),old=attacks(r),n=attendees(r).length;
+ const kvs=[['Počasí',r.pocasi||''],['Hodnocení',''],['Docházka',n?String(n):''],['Gril',r.gril?'🌭 ano':'ne'],['Útoků',al.length||old.length||'']].filter(x=>x[0]==='Hodnocení'?+r.hodnoceni>0:x[1]!=='');
+ let h='<div class="row"><span class="mut small">'+day(r.date)+'</span></div><h2>Trénink · '+esc(r.name)+'</h2><div class="fx-kv">'+kvs.map(([k,v])=>'<div><span>'+k+'</span><b>'+(k==='Hodnocení'?stars(+r.hodnoceni):esc(v))+'</b></div>').join('')+'</div>';
+ if(al.length)h+='<h3>Jednotlivé útoky</h3><div class="scroll"><table><tr><th>#</th><th>Typ</th><th>Výsledek</th><th>Chyba</th><th>Poznámka</th></tr>'+al.map((a,i)=>{
+   const note=String(a.pozn||''),vid=/^https:\/\/\S+$/.test(note),t=atime(a);
+   return '<tr><td>'+(i+1)+'</td><td>'+esc(a.typ||'')+'</td><td>'+(t!=null?'<b>'+cz(t)+' s</b>':'<b>NP</b>')+'</td><td>'+(a.chyba?'⚠️ '+esc(a.chyba):'<span class="mut">–</span>')+'</td><td>'+(vid?'<a href="'+esc(note)+'" target="_blank" rel="noopener">▶ Video</a>':esc(note))+'</td></tr>'}).join('')+'</table></div>';
+ else if(old.length)h+='<h3>Jednotlivé útoky</h3><p class="small">'+old.map(a=>'<b>'+cz(a.t)+' s</b>').join(' · ')+'</p>';
+ if(r.slovo_trenera)h+='<div class="card" style="margin-top:14px"><div class="mut small">🗣️ Slovo trenéra</div><p>'+esc(r.slovo_trenera)+'</p></div>';
+ if(isAdm())h+='<div class="row"><button type="button" data-fxden="'+esc(r.id)+'">✏️ '+(al.length||r.slovo_trenera||r.hodnoceni?'Upravit zápis':'Zapsat do deníku')+'</button></div>';
+ open(h);
+}
 function diary(){
  const t=data.zavody.filter(r=>training(r)&&r.date<=today).sort(byDate).reverse();
- let h='<h1>📓 Tréninkový deník</h1><p class="mut">Útok po útoku: co se trénovalo, jak to šlo a co řekl trenér.</p>';
+ let h='<h1>📓 Tréninkový deník</h1><p class="mut">Každý trénink útok po útoku: co se trénovalo, jak to šlo a co řekl trenér.</p>';
  const nx=data.zavody.filter(r=>training(r)&&r.date>today).sort(byDate)[0];
- if(nx)h+='<div class="card fx-next"><span class="mut small">PŘÍŠTÍ TRÉNINK</span><b>'+esc(nx.name)+'</b><span class="mut">'+day(nx.date)+(nx.place?' · '+esc(nx.place):'')+'</span></div>';
- if(!t.length)return h+(isAdm()?'<div class="row"><button class="pri" type="button" data-fxpick>📝 Zapsat trénink</button></div>':'')+'<section class="card"><p class="mut">Zatím žádný odtrénovaný trénink. Přidejte ho v Kalendáři jako akci typu Trénink.</p></section>';
- const nAt=t.reduce((a,r)=>a+(Array.isArray(r.utoky_list)?r.utoky_list.length:attacks(r).length),0),rt=t.map(r=>+r.hodnoceni).filter(v=>v>0);
- h+='<div class="tiles">'+tile('🏋️','Tréninků',t.length)+tile('🔁','Útoků',nAt)+tile('⭐','Hodnocení',rt.length?cz(mean(rt),1)+' / 5':'–')+tile('🌭','Grilů',t.filter(r=>r.gril).length)+'</div>';
- return h+(isAdm()?'<div class="row"><button class="pri" type="button" data-fxpick>📝 Zapsat trénink</button></div>':'')+'<div class="fx-denlist">'+t.map(denCard).join('')+'</div>';
+ if(nx)h+='<button type="button" class="card fx-next" data-open="'+esc(nx.id)+'"><span class="mut small">PŘÍŠTÍ TRÉNINK</span><b>'+esc(nx.name)+'</b><span class="mut">'+day(nx.date)+(nx.place?' · '+esc(nx.place):'')+'</span></button>';
+ const add=isAdm()?'<div class="row"><button class="pri" type="button" data-fxpick>📝 Zapsat trénink</button></div>':'';
+ if(!t.length)return h+add+'<section class="card"><p class="mut">Zatím žádný odtrénovaný trénink. Přidejte ho v Kalendáři jako akci typu Trénink.</p></section>';
+ const nAt=t.reduce((a,r)=>a+(alist(r).length||attacks(r).length),0),rt=t.map(r=>+r.hodnoceni).filter(v=>v>0);
+ const times=t.flatMap(r=>alist(r).length?alist(r).map(atime):attacks(r).map(a=>a.t)).filter(v=>v!=null);
+ const bad=t.reduce((a,r)=>a+alist(r).filter(x=>x.chyba||atime(x)==null).length,0);
+ h+='<div class="tiles">'+tile('🗓️','Tréninků',t.length)+tile('🏃','Celkem útoků',nAt)+tile('⏱️','Průměr útoků',times.length?cz(mean(times))+' s':'–')+tile('⭐','Hodnocení',rt.length?cz(mean(rt),1)+' / 5':'–')+tile('❌','NP / chyby',bad)+tile('🌭','Gril',t.filter(r=>r.gril).length+'×')+'</div>';
+ return h+add+'<h2>Zapsané tréninky</h2><div class="stack">'+t.map(denRow).join('')+'</div>';
 }
 const arow=a=>'<div class="fx-arow"><select name="typ" aria-label="Typ útoku">'+TYPY.map(o=>'<option'+(o===(a.typ||'Plný útok')?' selected':'')+'>'+o+'</option>').join('')+'</select>'+
  '<input name="cas" inputmode="decimal" autocomplete="off" placeholder="čas" aria-label="Čas" value="'+esc(a.cas??'')+'"><input name="chyba" maxlength="80" placeholder="chyba" aria-label="Chyba" value="'+esc(a.chyba||'')+'">'+
@@ -406,9 +452,11 @@ document.addEventListener('click',e=>{
  if(document.body.classList.contains('upr-txt'))return;
  const t=e.target,q=s=>t.closest(s);let b;
  if(b=q('[data-fxcal]'))calDlg(b.dataset.fxcal);
- else if(b=q('[data-fxpre]'))pre(b.dataset.fxpre);
+ else if(b=q('[data-fxpre2]'))pre(b.dataset.fxpre2);
+ else if(b=q('[data-fxpre]'))aiToggle(b);
  else if(b=q('[data-fxics]'))icsExport(b.dataset.fxics,b.dataset.fxid);
  else if(q('[data-fxpick]'))pickTraining();
+ else if(b=q('[data-fxtr]'))denModal(b.dataset.fxtr);
  else if(b=q('[data-fxden]'))denForm(b.dataset.fxden);
  else if(q('[data-fxaddrow]'))$('#fx-rows')?.insertAdjacentHTML('beforeend',arow({}));
  else if(b=q('[data-fxdelrow]')){const rs=$('#fx-rows');if(rs&&rs.children.length>1)b.closest('.fx-arow').remove();else b.closest('.fx-arow').querySelectorAll('input').forEach(i=>i.value='')}
