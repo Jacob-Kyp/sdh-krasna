@@ -700,7 +700,7 @@ function calendar(){
   for(let d=1;d<=n;d++){const iso=shownMonth+'-'+String(d).padStart(2,'0');body+='<div class="'+(iso===today?'today':'')+'">'+d+inMonth.filter(r=>r.date===iso).map(r=>'<button class="ev'+(ran(r)?'':' plan')+'" '+col(r)+' data-open="'+esc(r.id)+'" title="'+esc(r.name)+'">'+esc(r.name)+'</button>').join('')+'</div>'}
   body+='</div>';
  }
- return '<h1>Týmový Kalendář</h1><div class="row"><button data-today>📍 Dnešek</button>'+(see('kal_odber')?'<button data-sub>📅 Odebírat v mobilu</button>'+(downloads?'<button data-ics>📲 Stáhnout soubor</button>':''):'')+''+(canWrite?'<button class="pri" data-new="zavody">+ Přidat akci</button>':'')+'<button data-view="0" class="'+(calList?'':'on')+'">Mřížka</button><button data-view="1" class="'+(calList?'on':'')+'">Seznam</button></div><p class="mut small" id="icsmsg" role="status"></p>'+
+ return '<h1>Týmový Kalendář</h1><div class="row"><button data-today>📍 Dnešek</button>'+(see('kal_odber')?'<button data-sub>📅 Odebírat v mobilu</button>'+(downloads?'<button data-ics>📲 Stáhnout soubor</button>':''):'')+''+(canWrite?'<button class="pri" data-new="zavody">+ Přidat akci</button><button data-bulk>📋 Hromadně z textu</button>':'')+'<button data-view="0" class="'+(calList?'':'on')+'">Mřížka</button><button data-view="1" class="'+(calList?'on':'')+'">Seznam</button></div><p class="mut small" id="icsmsg" role="status"></p>'+
  '<section class="card"><div class="row" style="margin:0 0 10px;justify-content:space-between"><button data-month="-1" aria-label="Předchozí měsíc">‹</button><b>'+MONTHS[m-1]+' '+y+'</b><button data-month="1" aria-label="Další měsíc">›</button></div>'+body+
  (see('kal_legenda')?'<div class="legend">'+Object.keys(LEAGUES).filter(l=>l!=='Trénink'||see('kal_treninky')).map(l=>'<span '+col({league:l})+'><i></i>'+l+'</span>').join('')+'</div>':'')+'</section>';
 }
@@ -1598,6 +1598,7 @@ document.addEventListener('click',e=>{if(e.target.closest('[data-login]'))openLo
 <script src="js/trener.js"></script>
 <script src="js/logy.js"></script>
 <script src="js/pokuty.js"></script>
+<script src="js/hromadne.js"></script>
 <script src="js/funkce.js"></script>
 <script src="js/upravy.js"></script>
 

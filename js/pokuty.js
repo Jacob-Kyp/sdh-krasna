@@ -69,6 +69,19 @@ function suggestions(){
   if(kAbs.length&&lineup(r).length)for(const m of data.tym){if(isSub(m)||skipAbs(m)||lineup(r).includes(m.id))continue;
    for(const k of kAbs){const z='absence:'+k.id+':'+r.id+':'+m.id;if(!done.has(z))out.push({z,k,clen:m.id,r,note:'',why:'Chyběl na závodě'})}}
  }
+ const kUrok=P.katalog.filter(k=>k.auto==='urok');
+ if(kUrok.length){
+  const uid=new Set(kUrok.map(k=>k.id)),isU=p=>uid.has(p.katalogId)||String(p.zdroj||'').startsWith('urok:');
+  const d=new Date(od+'T12:00:00');d.setDate(d.getDate()+((7-d.getDay())%7));
+  for(;;d.setDate(d.getDate()+7)){
+   const S=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');if(S>today)break;
+   for(const m of hraci()){
+    const base=P.pokuty.filter(p=>p.clen===m.id&&(p.stav==='potvrzena'||p.stav==='zaplacena')&&String(p.datum)<S&&!isU(p)&&(p.stav==='potvrzena'||String(p.zaplaceno||'')>S));
+    if(!base.length)continue;
+    for(const k of kUrok){const z='urok:'+k.id+':'+S+':'+m.id;if(!done.has(z))out.push({z,k,clen:m.id,r:{id:'',name:'',date:S},note:'dluh '+kc(sumOf(base)),why:'Týdenní úrok',line:'Týdenní úrok k neděli '+day(S)+' · dluh '+kc(sumOf(base))})}
+   }
+  }
+ }
  return out.sort((a,b)=>String(b.r.date).localeCompare(String(a.r.date)));
 }
 const mkFine=(o)=>({clen:o.clen,katalogId:o.katalogId||'',nazev:o.nazev,castka:+o.castka,datum:o.datum||today,zavod:o.zavod||'',poznamka:o.poznamka||'',stav:o.stav||'potvrzena',zdroj:o.zdroj||'rucne',vytvoril:(sess()?.user?.email)||''});
@@ -104,17 +117,17 @@ function tabPrehled(){
  const top=[...(data.tym||[])].map(m=>({m,d:dluh(m.id)})).sort((a,b)=>b.d-a.d)[0],pay=[...(data.tym||[])].map(m=>({m,z:zapl(m.id)})).sort((a,b)=>b.z-a.z)[0];
  return '<div class="tiles"><div class="tile"><i>⏳</i><span>DLUH CELKEM</span><b>'+kc(D)+'</b></div><div class="tile"><i>✅</i><span>ZAPLACENO</span><b>'+kc(Z)+'</b></div><div class="tile"><i>🏦</i><span>V POKLADNĚ</span><b>'+kc(bal())+'</b></div>'+
   (top&&top.d?'<div class="tile"><i>🚩</i><span>NEJVĚTŠÍ DLUH</span><b>'+esc(top.m.name)+'</b><small>'+kc(top.d)+'</small></div>':'')+(pay&&pay.z?'<div class="tile"><i>🤑</i><span>SPONZOR</span><b>'+esc(pay.m.name)+'</b><small>'+kc(pay.z)+'</small></div>':'')+'</div>'+
-  '<div class="row"><button data-pk-dl class="'+(P.dl?'on':'')+'">S dluhem</button></div>'+
+  '<div class="row"><button data-pk-dl class="'+(P.dl?'on':'')+'">S dluhem</button><button data-pk-remind="*">📣 Připomenout dluhy</button></div>'+
   '<section class="card">'+tbl(['Hráč','Dluh','Zaplaceno'],rows.map(x=>['<button type="button" class="fx-link" data-pk-clen="'+esc(x.m.id)+'" title="Detail pokut"><b>'+esc(x.m.name)+'</b> <span aria-hidden="true">›</span></button>',x.d?'<b class="pk-red">'+kc(x.d)+'</b>':'<span class="pk-ok-t">vyrovnáno ✓</span>',kc(x.z)]))+'</section>';
 }
 function tabNavrhy(){
  const od=P.cfg.od,s=suggestions();
- let h='<section class="card"><h2>💡 Návrhy pokut</h2><p class="mut">Web nabídne pokutu, když u závodu zapíšeš chybu (nebo absenci), a ty ji potvrdíš nebo zamítneš. Návrhy se počítají od data:</p>'+
+ let h='<section class="card"><h2>💡 Návrhy pokut</h2><p class="mut">Web nabídne pokutu, když u závodu zapíšeš chybu (nebo absenci) a každou neděli jako úrok z dluhu, a ty ji potvrdíš nebo zamítneš. Návrhy se počítají od data:</p>'+
   '<form id="pkod" class="row"><input type="date" name="od" value="'+esc(od||today)+'" required><button class="pri">'+(od?'Změnit':'Zapnout návrhy')+'</button></form>'+
   (od?'':'<p class="mut small">Dokud datum nenastavíš, nic se nenavrhuje. Starší závody tak nezaplaví seznam.</p>')+'</section>';
- if(!P.katalog.some(k=>k.auto))h+='<section class="card"><p>V sazebníku není žádná pokuta napojená na chybu ze závodu. Napoj ji v záložce Sazebník (políčko „Navrhovat automaticky“).</p></section>';
+ if(!P.katalog.some(k=>k.auto))h+='<section class="card"><p>V sazebníku není žádná pokuta napojená na chybu ze závodu ani na týdenní úrok. Napoj ji v záložce Sazebník (políčko „Navrhovat automaticky“).</p></section>';
  if(od){h+='<section class="card">'+(s.length?'<div class="row"><button class="pri" data-pk-ok-all>✅ Potvrdit všechny ('+s.length+')</button></div>':'<p class="mut">Žádné čekající návrhy. 👌</p>')+
-  s.map((x,i)=>'<div class="pk-row"><div><b>'+esc(nm(x.clen))+'</b> · '+esc(x.k.nazev)+' <b>'+kc(x.k.castka)+'</b><br><span class="mut small">'+esc(x.why)+': '+esc(x.r.name)+', '+day(x.r.date)+(x.note?' · „'+esc(x.note)+'“':'')+'</span></div><div class="row"><button class="pri" data-pk-ok="'+i+'">Potvrdit</button><button data-pk-no="'+i+'">Zamítnout</button></div></div>').join('')+'</section>'}
+  s.map((x,i)=>'<div class="pk-row"><div><b>'+esc(nm(x.clen))+'</b> · '+esc(x.k.nazev)+' <b>'+kc(x.k.castka)+'</b><br><span class="mut small">'+(x.line?esc(x.line):esc(x.why)+': '+esc(x.r.name)+', '+day(x.r.date)+(x.note?' · „'+esc(x.note)+'“':''))+'</span></div><div class="row"><button class="pri" data-pk-ok="'+i+'">Potvrdit</button><button data-pk-no="'+i+'">Zamítnout</button></div></div>').join('')+'</section>'}
  return h;
 }
 function tabPokuty(){
@@ -182,7 +195,7 @@ function tabPokladna(){
 function tabKatalog(){
  const l=P.katalog;
  return '<div class="row"><button class="pri" data-pk-knew>+ Nová pokuta v sazebníku</button>'+(l.length?'':'<button data-pk-seed>Naplnit výchozím sazebníkem</button>')+'</div>'+
-  '<section class="card">'+(l.length?l.map((k,i)=>'<div class="pk-row"><div><b>'+esc(k.nazev)+'</b> <b class="pk-ok-t">'+kc(k.castka)+'</b>'+(k.auto?' <span class="badge">'+(k.auto==='chyba'?'navrhuje se z chyby v závodě':'navrhuje se z absence')+'</span>':'')+(k.popis?'<br><span class="mut small">'+esc(k.popis)+'</span>':'')+'</div><div class="pk-act"><button data-pk-kup="'+i+'" aria-label="Nahoru" '+(i?'':'disabled')+'>▲</button><button data-pk-kdn="'+i+'" aria-label="Dolů" '+(i<l.length-1?'':'disabled')+'>▼</button><button data-pk-kedit="'+esc(k.id)+'">Upravit</button><button data-pk-kdel="'+esc(k.id)+'" aria-label="Smazat">🗑️</button></div></div>').join(''):'<p class="mut">Sazebník je prázdný.</p>')+'</section>';
+  '<section class="card">'+(l.length?l.map((k,i)=>'<div class="pk-row"><div><b>'+esc(k.nazev)+'</b> <b class="pk-ok-t">'+kc(k.castka)+'</b>'+(k.auto?' <span class="badge">'+(k.auto==='chyba'?'navrhuje se z chyby v závodě':k.auto==='urok'?'navrhuje se každou neděli z dluhu':'navrhuje se z absence')+'</span>':'')+(k.popis?'<br><span class="mut small">'+esc(k.popis)+'</span>':'')+'</div><div class="pk-act"><button data-pk-kup="'+i+'" aria-label="Nahoru" '+(i?'':'disabled')+'>▲</button><button data-pk-kdn="'+i+'" aria-label="Dolů" '+(i<l.length-1?'':'disabled')+'>▼</button><button data-pk-kedit="'+esc(k.id)+'">Upravit</button><button data-pk-kdel="'+esc(k.id)+'" aria-label="Smazat">🗑️</button></div></div>').join(''):'<p class="mut">Sazebník je prázdný.</p>')+'</section>';
 }
 function tabUcty(){
  const free=hraci();
@@ -204,16 +217,26 @@ function fineForm(pre={}){
 function katForm(k={}){
  dlg('<h2>'+(k.id?'Upravit pokutu':'Nová pokuta v sazebníku')+'</h2><form id="pkk"><input type="hidden" name="id" value="'+esc(k.id||'')+'"><label>Název<input name="nazev" required maxlength="80" value="'+esc(k.nazev||'')+'"></label><label>Částka (Kč)<input type="number" name="castka" min="0" step="1" required value="'+esc(k.castka??'')+'"></label>'+
   '<label class="full">Popis (nepovinné)<input name="popis" maxlength="200" value="'+esc(k.popis||'')+'"></label>'+
-  '<label class="full">Navrhovat automaticky<select name="auto"><option value="">Ne, jen ručně</option><option value="chyba"'+(k.auto==='chyba'?' selected':'')+'>Z chyby zapsané u závodu</option><option value="absence"'+(k.auto==='absence'?' selected':'')+'>Z absence na závodě</option></select></label>'+
+  '<label class="full">Navrhovat automaticky<select name="auto"><option value="">Ne, jen ručně</option><option value="chyba"'+(k.auto==='chyba'?' selected':'')+'>Z chyby zapsané u závodu</option><option value="absence"'+(k.auto==='absence'?' selected':'')+'>Z absence na závodě</option><option value="urok"'+(k.auto==='urok'?' selected':'')+'>Týdenní úrok z dluhu (každou neděli)</option></select></label>'+
   '<div class="row full"><button class="pri">Uložit</button><button type="button" data-close>Zrušit</button></div></form>');
 }
 function bForm(typ){
  dlg('<h2>'+(typ==='vydaj'?'Nový výdaj':'Nový příjem')+'</h2><form id="pkb"><input type="hidden" name="typ" value="'+typ+'"><label>Částka (Kč)<input type="number" name="castka" min="1" step="1" required></label><label>Datum<input type="date" name="datum" value="'+today+'" required></label><label class="full">Popis<input name="popis" required maxlength="120"></label><div class="row full"><button class="pri">Uložit</button><button type="button" data-close>Zrušit</button></div></form>');
 }
+
+function remind(id){
+ const one=id!=='*';
+ const ms=(one?[memb(id)]:hraci()).filter(Boolean).map(m=>({m,l:P.pokuty.filter(p=>p.clen===m.id&&p.stav==='potvrzena').sort((a,b)=>String(a.datum).localeCompare(String(b.datum)))})).filter(x=>x.l.length);
+ let t;
+ if(!ms.length)t=one?'Hráč nemá žádný dluh. 👏':'Nikdo nemá dluh. 👏';
+ else if(one){const x=ms[0];t='💰 '+x.m.name+', máš nezaplacené pokuty za '+kc(sumOf(x.l))+':\n'+x.l.map(p=>'• '+(p.nazev||'Pokuta')+' ('+day(p.datum)+') – '+kc(p.castka)).join('\n')+'\nPlatbu předej správci. 🙏'}
+ else t='💰 Dluhy v týmu ('+day(today)+'):\n'+ms.sort((a,b)=>sumOf(b.l)-sumOf(a.l)).map(x=>'• '+x.m.name+' – '+kc(sumOf(x.l))).join('\n')+'\nCelkem '+kc(ms.reduce((a,x)=>a+sumOf(x.l),0))+'. Platbu předejte správci. 🙏';
+ dlg('<h2>📣 Připomenutí dluhu</h2><p class="mut small">Zkopíruj text a pošli ho do skupiny nebo hráči.</p><textarea id="pkrt" rows="'+Math.min(14,t.split('\n').length+1)+'" style="width:100%">'+esc(t)+'</textarea><div class="row"><button class="pri" data-pk-rcopy>📋 Zkopírovat</button>'+(navigator.share?'<button data-pk-rshare>📤 Sdílet</button>':'')+'<button data-close>Zavřít</button></div>',one?id:'');
+}
 function detail(id){
  const l=P.pokuty.filter(p=>p.clen===id&&(p.stav==='potvrzena'||p.stav==='zaplacena')),d=dluh(id);
  dlg('<h2>'+esc(nm(id))+'</h2><p>Dluh: <b class="'+(d?'pk-red':'pk-ok-t')+'">'+kc(d)+'</b> · zaplaceno: <b>'+kc(zapl(id))+'</b></p>'+
-  (d?'<div class="row"><button class="pri" data-pk-payall="'+esc(id)+'">Zaplatit vše ('+kc(d)+')</button></div>':'')+
+  (d?'<div class="row"><button class="pri" data-pk-payall="'+esc(id)+'">Zaplatit vše ('+kc(d)+')</button><button data-pk-remind="'+esc(id)+'">📣 Připomenout</button></div>':'')+
   (l.length?tbl(['Datum','Za co','Částka',''],l.sort((a,b)=>String(b.datum).localeCompare(String(a.datum))).map(p=>[day(p.datum),label(p),'<b>'+kc(p.castka)+'</b>'+(p.stav==='zaplacena'?' ✓':''),fineBtns(p)])):'<p class="mut">Žádné pokuty.</p>')+
   '<div class="row"><button data-pk-new2="'+esc(id)+'">+ Nová pokuta</button><button data-close>Zavřít</button></div>',id);
 }
@@ -222,13 +245,16 @@ function detail(id){
 const finePay=(p,d)=>put('pokuty',p.id,{...stripId(p),stav:'zaplacena',zaplaceno:d}).then(()=>put('pokladna','p-'+p.id,{typ:'prijem',castka:+p.castka,datum:d,popis:'Pokuta – '+nm(p.clen)+' ('+(p.nazev||'')+')',pokuta:p.id}));
 const stripId=p=>{const {id,...r}=p;return r};
 const reopen=id=>()=>{if(id&&$('#dlg').open)detail(id)};
-document.addEventListener('click',e=>{
- const t=e.target.closest('[data-pk-tab],[data-pk-rpm],[data-pk-rpo],[data-pk-rpprint],[data-pk-rpcsv],[data-pk-new],[data-pk-new2],[data-pk-dl],[data-pk-f],[data-pk-clen],[data-pk-pay],[data-pk-unpay],[data-pk-delf],[data-pk-payall],[data-pk-ok],[data-pk-no],[data-pk-ok-all],[data-pk-bnew],[data-pk-delb],[data-pk-knew],[data-pk-seed],[data-pk-kup],[data-pk-kdn],[data-pk-kedit],[data-pk-kdel],[data-pk-udel]');
+document.addEventListener('click',async e=>{
+ const t=e.target.closest('[data-pk-tab],[data-pk-remind],[data-pk-rcopy],[data-pk-rshare],[data-pk-rpm],[data-pk-rpo],[data-pk-rpprint],[data-pk-rpcsv],[data-pk-new],[data-pk-new2],[data-pk-dl],[data-pk-f],[data-pk-clen],[data-pk-pay],[data-pk-unpay],[data-pk-delf],[data-pk-payall],[data-pk-ok],[data-pk-no],[data-pk-ok-all],[data-pk-bnew],[data-pk-delb],[data-pk-knew],[data-pk-seed],[data-pk-kup],[data-pk-kdn],[data-pk-kedit],[data-pk-kdel],[data-pk-udel]');
  if(!t||!isA())return;const d=t.dataset,inDlg=!!t.closest('dialog'),cl=inDlg?($('#dlg').dataset.pkc||''):'';
  const finById=id=>P.pokuty.find(p=>p.id===id);
  if(d.pkTab){P.tab=d.pkTab;render();return}
  if('pkNew' in d){fineForm();return}
  if(d.pkNew2!==undefined){fineForm({clen:d.pkNew2});return}
+ if(d.pkRemind){remind(d.pkRemind);return}
+ if('pkRcopy' in d){const ta=$('#pkrt');try{await navigator.clipboard.writeText(ta.value);t.textContent='✓ Zkopírováno'}catch{ta.select();document.execCommand('copy');t.textContent='✓ Zkopírováno'}return}
+ if('pkRshare' in d){try{await navigator.share({text:$('#pkrt').value})}catch{}return}
  if(d.pkRpm){P.rp={m:d.pkRpm,o:0};render();return}
  if(d.pkRpo!==undefined){P.rp.o=d.pkRpo==='0'?0:P.rp.o+(+d.pkRpo);render();return}
  if('pkRpprint' in d){rpPrint();return}
