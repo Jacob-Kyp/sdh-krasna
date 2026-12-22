@@ -1593,10 +1593,22 @@ async function logout(){
  session=null;try{window.Pokuty&&Pokuty.reset&&Pokuty.reset()}catch{}
  checkAdmin();
 }
+function newPassDlg(){
+ const d=$('#dlg');if(!d||!session)return;
+ d.innerHTML='<h2 style="text-align:center;margin:6px 0 18px">Nové heslo</h2><form id="npf" class="lgf"><input id="np1" type="password" autocomplete="new-password" required minlength="8" placeholder="Nové heslo (aspoň 8 znaků)" aria-label="Nové heslo"><input id="np2" type="password" autocomplete="new-password" required minlength="8" placeholder="Nové heslo znovu" aria-label="Nové heslo znovu"><button class="pri lgo" id="npgo">Uložit heslo</button><p id="nperr" role="alert" class="small" style="text-align:center;margin:0"></p></form>';
+ if(!d.open)d.showModal();
+ $('#npf').onsubmit=async e=>{e.preventDefault();const a=$('#np1').value,b=$('#np2').value,m=$('#nperr');
+  if(a.length<8){m.textContent='Heslo musí mít aspoň 8 znaků.';return}if(a!==b){m.textContent='Hesla se neshodují.';return}
+  const {error}=await sb.auth.updateUser({password:a});
+  if(error){m.textContent='Heslo se nepodařilo změnit: '+error.message;return}
+  m.textContent='Heslo je změněné. Jsi přihlášený.';history.replaceState(null,'',location.pathname+'#dashboard');setTimeout(()=>d.close(),1200)};
+}
 function openLogin(){
  if(session){logout();return}
- $('#dlg').innerHTML='<h2 style="text-align:center;margin:6px 0 18px">Přihlášení</h2><form id="lf" class="lgf"><input id="le" type="email" autocomplete="username" required placeholder="E-mail" aria-label="E-mail"><input id="lp" type="password" autocomplete="current-password" required placeholder="Heslo" aria-label="Heslo"><button class="pri lgo" id="lgo">Přihlásit se</button><p class="small" style="text-align:center;margin:4px 0 0"><a href="#" id="regl">Nemáš účet? Registrace (členové týmu)</a></p><p id="err" role="alert" class="small" style="text-align:center;margin:0"></p></form>';
+ $('#dlg').innerHTML='<h2 style="text-align:center;margin:6px 0 18px">Přihlášení</h2><form id="lf" class="lgf"><input id="le" type="email" autocomplete="username" required placeholder="E-mail" aria-label="E-mail"><input id="lp" type="password" autocomplete="current-password" required placeholder="Heslo" aria-label="Heslo"><button class="pri lgo" id="lgo">Přihlásit se</button><p class="small" style="text-align:center;margin:4px 0 0"><a href="#" id="forg">Zapomněl jsem heslo</a> · <a href="#" id="regl">Nemáš účet? Registrace (členové týmu)</a></p><p id="err" role="alert" class="small" style="text-align:center;margin:0"></p></form>';
  $('#dlg').showModal();
+ $('#forg').onclick=async ev=>{ev.preventDefault();const em=$('#le').value.trim(),m=$('#err');if(!em){m.textContent='Napiš nahoře svůj e-mail a klikni znovu.';return}
+  const {error}=await sb.auth.resetPasswordForEmail(em,{redirectTo:location.origin+location.pathname});m.textContent=error?'Odeslání se nepovedlo: '+error.message:'Pokud je e-mail zaregistrovaný, přijde ti odkaz na nové heslo.'};
  let regMode=false;$('#regl').onclick=ev=>{ev.preventDefault();regMode=!regMode;$('#dlg h2').textContent=regMode?'Registrace člena':'Přihlášení';$('#lgo').textContent=regMode?'Vytvořit účet':'Přihlásit se';$('#regl').textContent=regMode?'Už máš účet? Přihlášení':'Nemáš účet? Registrace (členové týmu)';$('#lp').autocomplete=regMode?'new-password':'current-password';$('#err').textContent=regMode?'Zvol si heslo (aspoň 8 znaků). Po registraci tě správce propojí s tvým jménem v týmu.':''};
  $('#lf').onsubmit=async e=>{e.preventDefault();if(regMode){if($('#lp').value.length<8){$('#err').textContent='Heslo musí mít aspoň 8 znaků.';return}const {data:su,error:se}=await sb.auth.signUp({email:$('#le').value.trim(),password:$('#lp').value});if(se){$('#err').textContent='Registrace se nepovedla: '+String(se.message||se);return}$('#err').textContent=su?.session?'Účet vytvořen a jsi přihlášený. Správce tě teď propojí s tvým jménem.':'Účet vytvořen. Pokud ti přišel e-mail, potvrď ho a pak se přihlas. Správce tě poté propojí s tvým jménem.';return}
  const {error}=await sb.auth.signInWithPassword({email:$('#le').value,password:$('#lp').value});if(error){const m=String(error.message||'');$('#err').textContent=/confirm/i.test(m)?'E-mail ještě není potvrzený. Požádej správce webu, ať ti účet potvrdí.':/invalid/i.test(m)?'Špatný e-mail nebo heslo. Heslo ti může změnit správce webu.':'Přihlášení se nepovedlo: '+m;return}$('#dlg').close()};
@@ -1620,7 +1632,8 @@ document.addEventListener('click',e=>{if(e.target.closest('[data-login]'))openLo
  },()=>{clearTimeout(timer);$('#status').hidden=false;$('#status').textContent='Data se nepodařilo načíst.'});
  // uvnitř této funkce se nesmí čekat na jiné volání Supabase, jinak se přihlášení zasekne
  loadTips();
- sb.auth.onAuthStateChange((ev,s)=>{session=s;setTimeout(checkAdmin,0)});
+ sb.auth.onAuthStateChange((ev,s)=>{session=s;setTimeout(checkAdmin,0);if(ev==='PASSWORD_RECOVERY')setTimeout(newPassDlg,300)});
+ if(/type=recovery/.test(location.hash)||/type=recovery/.test(location.search))setTimeout(()=>{if(session)newPassDlg()},1200);
 })();
 </script>
 <script src="js/zabava.js"></script>
