@@ -389,7 +389,7 @@ function whenTxt(d){
  const n=Math.round((new Date(d+'T12:00:00')-new Date(today+'T12:00:00'))/864e5),dt=new Date(d+'T12:00:00'),dd=dt.getDate()+'. '+(dt.getMonth()+1)+'.';
  return n===0?'Dnes':n===1?'Zítra ('+WD[dt.getDay()]+' '+dd+')':n>1&&n<7?WD[dt.getDay()].charAt(0).toUpperCase()+WD[dt.getDay()].slice(1)+' '+dd:n>0?'Za '+n+' dní ('+day(d)+')':day(d);
 }
-const trWx={},trTried={};
+const trWx={},trTried={};let trErr='';
 function wxIcon(c){return typeof WMO==='function'?WMO(c)[0]:'🌡️'}
 async function loadTrWx(list){
  let fresh=false;
@@ -400,7 +400,8 @@ async function loadTrWx(list){
    try{
     const j=await (await fetch(base+q)).json(),y=j&&j.daily;
     if(y&&y.weather_code&&y.weather_code[0]!=null&&y.temperature_2m_max[0]!=null){trWx[r.id]={code:y.weather_code[0],t:y.temperature_2m_max[0],w:y.wind_speed_10m_max[0]};fresh=true;break}
-   }catch{}
+    trErr=(j&&j.reason)||'zdroj nevrátil data pro '+r.date;
+   }catch(e){trErr=String(e&&e.message||e)}
   }
   if(!trWx[r.id])delete trWx[r.id];
  }));
@@ -433,14 +434,15 @@ function diary(){
  loadTrWx(t.slice(0,30));
  let h='<h1>📓 Tréninkový deník</h1><p class="mut">Každý trénink útok po útoku: co se trénovalo, jak to šlo a co řekl trenér.</p>';
  const nx=data.zavody.filter(r=>training(r)&&r.date>today).sort(byDate)[0];
- if(nx)h+='<button type="button" class="card hov fx-next2" data-open="'+esc(nx.id)+'"><span class="lbl">Příští trénink</span><b>'+esc(nx.name)+'</b><span class="mut">'+whenTxt(nx.date)+(nx.place?' · '+esc(nx.place):'')+'</span></button>';
+ if(nx&&typeof loadWx==='function')loadWx(nx);
+ if(nx)h+='<button type="button" class="card hov fx-next2" data-open="'+esc(nx.id)+'"><span class="lbl">Příští trénink</span><b>'+esc(nx.name)+'</b><span class="mut">'+whenTxt(nx.date)+(nx.place?' · '+esc(nx.place):'')+'</span>'+(typeof wxLine==='function'?wxLine(nx):'')+'</button>';
  const add=isAdm()?'<div class="row"><button class="pri" type="button" data-fxpick>📝 Zapsat trénink</button></div>':'';
  if(!t.length)return h+add+'<section class="card"><p class="mut">Zatím žádný odtrénovaný trénink. Přidejte ho v Kalendáři jako akci typu Trénink.</p></section>';
  const nAt=t.reduce((a,r)=>a+(alist(r).length||attacks(r).length),0),rt=t.map(r=>+r.hodnoceni).filter(v=>v>0);
  const times=t.flatMap(r=>alist(r).length?alist(r).map(atime):attacks(r).map(a=>a.t)).filter(v=>v!=null);
  const bad=t.reduce((a,r)=>a+alist(r).filter(x=>x.chyba||atime(x)==null).length,0);
  h+='<div class="tiles">'+tile('🗓️','Tréninků',t.length)+tile('🏃','Celkem útoků',nAt)+tile('⏱️','Průměr útoků',times.length?cz(mean(times))+' s':'–')+tile('⭐','Hodnocení',rt.length?cz(mean(rt),1)+' / 5':'–')+tile('❌','NP / chyby',bad)+tile('🌭','Gril',t.filter(r=>r.gril).length+'×')+'</div>';
- return h+add+'<h2>Zapsané tréninky</h2><div class="stack">'+t.map(denRow).join('')+'</div>';
+ return h+add+'<h2>Zapsané tréninky</h2><div class="stack">'+t.map(denRow).join('')+'</div>'+(trErr&&!t.some(r=>trWx[r.id])?'<p class="mut small">Počasí se nepodařilo stáhnout: '+esc(trErr)+'</p>':'');
 }
 const arow=a=>'<div class="fx-arow"><select name="typ" aria-label="Typ útoku">'+TYPY.map(o=>'<option'+(o===(a.typ||'Plný útok')?' selected':'')+'>'+o+'</option>').join('')+'</select>'+
  '<input name="cas" inputmode="decimal" autocomplete="off" placeholder="čas" aria-label="Čas" value="'+esc(a.cas??'')+'"><input name="chyba" maxlength="80" placeholder="chyba" aria-label="Chyba" value="'+esc(a.chyba||'')+'">'+
