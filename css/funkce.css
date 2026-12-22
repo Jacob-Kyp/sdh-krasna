@@ -142,3 +142,7 @@ a.tipcta{display:flex;justify-content:space-between;align-items:center;border:2p
 .fx-next2 b{font-size:1.9rem;font-weight:700;margin:2px 0}
 .fx-next2 .mut{font-size:1.05rem}
 html.vz .fx-next2,html.vz button.fx-next2{border-left:4px solid #cbd5e1}
+.fx-next2 .wx{align-self:flex-start;width:auto;margin-top:6px;padding:4px 10px;font-size:.82rem;gap:8px;line-height:1.25}
+.fx-next2 .wx .wxi{font-size:1.2rem}
+.fx-next2 .wx br{display:none}
+.fx-next2 .wx .mut{margin-left:6px}

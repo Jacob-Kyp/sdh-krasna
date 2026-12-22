@@ -412,7 +412,7 @@ const alist=r=>Array.isArray(r.utoky_list)?r.utoky_list:[];
 const atime=a=>a.cas!==''&&a.cas!=null&&isFinite(+String(a.cas).replace(',','.'))&&+String(a.cas).replace(',','.')>0?+String(a.cas).replace(',','.'):null;
 function denRow(r){
  const al=alist(r),ok=al.map(atime).filter(v=>v!=null),old=attacks(r).map(a=>a.t),best=ok.length?Math.min(...ok):old.length?Math.min(...old):null,n=attendees(r).length,cnt=al.length||old.length,np=al.filter(a=>atime(a)==null).length;
- return '<button type="button" class="race" style="--c:#38bdf8" data-fxtr="'+esc(r.id)+'"><div><b>'+day(r.date)+' · '+esc(r.name)+'</b><br><span class="mut small">'+(r.pocasi?esc(r.pocasi)+' · ':'')+cnt+' '+(cnt===1?'útok':cnt>=2&&cnt<5?'útoky':'útoků')+(np?' · '+np+' NP':'')+(n?' · '+n+' lidí':'')+(r.gril?' · 🌭 gril':'')+'</span></div><div class="res">'+stars(+r.hodnoceni||0)+'<div class="mut small">nejlepší '+(best!=null?cz(best)+' s':'–')+'</div></div></button>';
+ return '<button type="button" class="race" style="--c:#38bdf8" data-fxtr="'+esc(r.id)+'"><div><b>'+day(r.date)+' · '+esc(r.name)+'</b><br><span class="mut small">'+(wxTxt(r)?wxTxt(r)+' · ':'')+cnt+' '+(cnt===1?'útok':cnt>=2&&cnt<5?'útoky':'útoků')+(np?' · '+np+' NP':'')+(n?' · '+n+' lidí':'')+(r.gril?' · 🌭 gril':'')+'</span></div><div class="res">'+stars(+r.hodnoceni||0)+'<div class="mut small">nejlepší '+(best!=null?cz(best)+' s':'–')+'</div></div></button>';
 }
 function denModal(id){
  const r=data.zavody.find(x=>x.id===id);if(!r)return;
