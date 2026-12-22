@@ -57,6 +57,7 @@ const zapl=id=>sumOf(P.pokuty.filter(p=>p.clen===id&&p.stav==='zaplacena'));
 const bal=()=>P.pokladna.reduce((a,x)=>a+(x.typ==='vydaj'?-1:1)*(+x.castka||0),0);
 const label=p=>esc(p.nazev||'Pokuta');
 const isSub=m=>!!m&&(m.squad?m.squad==='zalozni':m.role==='Náhradník');
+const hraci=(keep)=>(data.tym||[]).filter(m=>!isSub(m)||(keep&&keep(m)));
 function suggestions(){
  const od=P.cfg.od;if(!od)return [];
  const kChyba=P.katalog.filter(k=>k.auto==='chyba'),kAbs=P.katalog.filter(k=>k.auto==='absence');
@@ -76,7 +77,7 @@ const mkFine=(o)=>({clen:o.clen,katalogId:o.katalogId||'',nazev:o.nazev,castka:+
 function msgHtml(){return (P.msg?'<p class="pk-msg" role="alert">'+esc(P.msg)+'</p>':'')+(P.err?'<p class="pk-msg" role="alert">'+esc(P.err)+'</p>':'')}
 function page(){
  const h='<h1>💰 Pokuty</h1>';
- if(!sess())return h+'<section class="card"><p>Pokuty jsou jen pro přihlášené členy týmu.</p><div class="row"><button class="pri" data-login>🔑 Přihlásit se</button></div><p class="mut small">Nemáš účet? V přihlášení klepni na Registrace. Pak tě správce propojí s tvým jménem v týmu.</p></section>';
+ if(!sess())return h+'<section class="card"><p>Pokuty jsou jen pro přihlášené členy týmu.</p><div class="row"><button class="pri" data-login>🔑 Přihlásit se</button></div><p class="mut small">Nemáš účet? Nejdřív napiš správci svůj e-mail, ať ho přidá. Potom se v přihlášení klepni na Registrace.</p></section>';
  if(P.loading&&!P.loaded)return h+'<p class="mut">Načítám…</p>';
  if(!P.loaded){queueMicrotask(init);return h+'<p class="mut">Načítám…</p>'}
  if(!isA()&&!P.me)return h+msgHtml()+'<section class="card"><p>Tvůj účet <b>'+esc(sess().user.email||'')+'</b> zatím není propojený s členem týmu.</p><p class="mut">Napiš správci, ať tě v Pokutách propojí s tvým jménem. Potom tu uvidíš své pokuty a dluh.</p></section>';
@@ -98,7 +99,7 @@ function adminPage(){
  return bar+({prehled:tabPrehled,navrhy:tabNavrhy,pokuty:tabPokuty,report:tabReport,pokladna:tabPokladna,katalog:tabKatalog,ucty:tabUcty}[P.tab]||tabPrehled)();
 }
 function tabPrehled(){
- const rows=(data.tym||[]).map(m=>({m,d:dluh(m.id),z:zapl(m.id)})).filter(x=>x.d||x.z||!P.dl).filter(x=>!P.dl||x.d).sort((a,b)=>b.d-a.d||b.z-a.z||String(a.m.name).localeCompare(b.m.name,'cs'));
+ const rows=hraci(m=>dluh(m.id)||zapl(m.id)).map(m=>({m,d:dluh(m.id),z:zapl(m.id)})).filter(x=>x.d||x.z||!P.dl).filter(x=>!P.dl||x.d).sort((a,b)=>b.d-a.d||b.z-a.z||String(a.m.name).localeCompare(b.m.name,'cs'));
  const D=sumOf(P.pokuty.filter(p=>p.stav==='potvrzena')),Z=sumOf(P.pokuty.filter(p=>p.stav==='zaplacena'));
  const top=[...(data.tym||[])].map(m=>({m,d:dluh(m.id)})).sort((a,b)=>b.d-a.d)[0],pay=[...(data.tym||[])].map(m=>({m,z:zapl(m.id)})).sort((a,b)=>b.z-a.z)[0];
  return '<div class="tiles"><div class="tile"><i>⏳</i><span>DLUH CELKEM</span><b>'+kc(D)+'</b></div><div class="tile"><i>✅</i><span>ZAPLACENO</span><b>'+kc(Z)+'</b></div><div class="tile"><i>🏦</i><span>V POKLADNĚ</span><b>'+kc(bal())+'</b></div>'+
@@ -184,8 +185,8 @@ function tabKatalog(){
   '<section class="card">'+(l.length?l.map((k,i)=>'<div class="pk-row"><div><b>'+esc(k.nazev)+'</b> <b class="pk-ok-t">'+kc(k.castka)+'</b>'+(k.auto?' <span class="badge">'+(k.auto==='chyba'?'navrhuje se z chyby v závodě':'navrhuje se z absence')+'</span>':'')+(k.popis?'<br><span class="mut small">'+esc(k.popis)+'</span>':'')+'</div><div class="pk-act"><button data-pk-kup="'+i+'" aria-label="Nahoru" '+(i?'':'disabled')+'>▲</button><button data-pk-kdn="'+i+'" aria-label="Dolů" '+(i<l.length-1?'':'disabled')+'>▼</button><button data-pk-kedit="'+esc(k.id)+'">Upravit</button><button data-pk-kdel="'+esc(k.id)+'" aria-label="Smazat">🗑️</button></div></div>').join(''):'<p class="mut">Sazebník je prázdný.</p>')+'</section>';
 }
 function tabUcty(){
- const free=(data.tym||[]);
- return '<section class="card"><h2>🔑 Účty členů</h2><p class="mut">Člen se nejdřív sám zaregistruje (Přihlásit → Registrace) e-mailem a heslem. Tady pak jeho e-mail propojíš s jeho jménem v týmu. Heslo nikdy nevidíš.</p>'+
+ const free=hraci();
+ return '<section class="card"><h2>🔑 Účty členů</h2><p class="mut">Nejdřív tady přidej e-mail člena a vyber jeho jméno. Teprve potom se může sám zaregistrovat (Přihlásit → Registrace) stejným e-mailem a svým heslem. Heslo nikdy nevidíš.</p>'+
   '<form id="pku"><label>E-mail člena<input type="email" name="email" required autocomplete="off"></label><label>Člen týmu<select name="clen" required><option value="">– vyber –</option>'+free.map(m=>'<option value="'+esc(m.id)+'">'+esc(m.name)+'</option>').join('')+'</select></label><div class="row full"><button class="pri">Propojit</button></div></form></section>'+
   '<section class="card">'+tbl(['E-mail','Člen',''],P.ucty.map(u=>[esc(u.email),esc(nm(u.clen)),'<button data-pk-udel="'+esc(u.email)+'" aria-label="Odpojit">🗑️</button>']))+'</section>';
 }
@@ -193,7 +194,7 @@ function tabUcty(){
 // ----- dialogy -----
 const dlg=(h,c='')=>{$('#dlg').innerHTML=h;$('#dlg').dataset.pkc=c;if(!$('#dlg').open)$('#dlg').showModal()};
 function fineForm(pre={}){
- const mem=(data.tym||[]),rs=races().filter(r=>String(r.date)<=today).slice(-30).reverse();
+ const mem=hraci(),rs=races().filter(r=>String(r.date)<=today).slice(-30).reverse();
  dlg('<h2>Nová pokuta</h2><form id="pkf"><fieldset class="full pk-who"><legend>Komu</legend>'+mem.map(m=>'<label><input type="checkbox" name="clen" value="'+esc(m.id)+'"'+(pre.clen===m.id?' checked':'')+'> '+esc(m.name)+'</label>').join('')+'</fieldset>'+
   '<label>Pokuta ze sazebníku<select name="kat"><option value="">Vlastní</option>'+P.katalog.map(k=>'<option value="'+esc(k.id)+'">'+esc(k.nazev)+' ('+kc(k.castka)+')</option>').join('')+'</select></label>'+
   '<label>Název<input name="nazev" required maxlength="80"></label><label>Částka (Kč)<input type="number" name="castka" min="0" step="1" required></label>'+
