@@ -227,7 +227,7 @@ function mkIcs(list){
 }
 function detailBtns(r){
  if(training(r))return '';
- return (r.date>=today||!ran(r)?'<button type="button" data-fxcal="'+esc(r.id)+'">📅 Do kalendáře</button>':'')+'<button type="button" data-fxpre="'+esc(r.id)+'">📊 Předzávodová analýza</button>';
+ return (r.date>=today||!ran(r)?'<button type="button" data-fxcal="'+esc(r.id)+'">📅 Do kalendáře</button>':'')+(isAdm()?'<button type="button" data-fxpre="'+esc(r.id)+'">📊 Předzávodová analýza</button>':'');
 }
 const leagueList=r=>{const y=String(r.date).slice(0,4),all=data.zavody.filter(x=>!training(x)&&x.league&&x.league===r.league&&String(x.date).startsWith(y)).sort(byDate),up=all.filter(x=>x.date>=today);return up.length?up:all};
 function calDlg(id){
