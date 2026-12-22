@@ -1629,11 +1629,22 @@ function openLogin(){
 document.addEventListener('click',e=>{if(e.target.closest('[data-login]'))openLogin()});
 (async()=>{
  if(!sb){$('#status').textContent='Chybí nastavení databáze. Doplňte adresu a klíč v souboru config.js.';return}
+ const authTry=async fn=>{
+  let {error,status}=await fn();
+  if(error&&(status===401||status===403||error.code==='42501')){
+   const r=await sb.auth.refreshSession().catch(()=>({}));
+   if(r&&r.data&&r.data.session){session=r.data.session;({error,status}=await fn())}
+  }
+  if(error){
+   if(status===401||error.code==='42501'){const e=new Error('Přihlášení vypršelo. Odhlas se a přihlas se znovu.');e.expired=true;if(!(await sb.auth.getSession()).data.session){session=null;canWrite=false;render()}throw e}
+   throw error
+  }
+ };
  db={
   collection:k=>({onSnapshot:(cb,err)=>{subs[k]={cb,err};load(k)}}),
   doc:p=>{const [k,id]=p.split('/');return{
-   set:async o=>{const {error}=await sb.from(k).upsert({id,data:o});if(error)throw error;await load(k)},
-   delete:async()=>{const {error}=await sb.from(k).delete().eq('id',id);if(error)throw error;await load(k)}}}
+   set:async o=>{await authTry(()=>sb.from(k).upsert({id,data:o}));await load(k)},
+   delete:async()=>{await authTry(()=>sb.from(k).delete().eq('id',id));await load(k)}}}
  };
  const timer=setTimeout(()=>{$('#status').textContent='Data se zatím nenačetla. Zkuste stránku otevřít znovu.'},10000);
  for(const k of TABLES)db.collection(k).onSnapshot(s=>{

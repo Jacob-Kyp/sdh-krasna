@@ -163,3 +163,10 @@ html.vz .fx-next2,html.vz button.fx-next2{border-left:4px solid #cbd5e1}
 .cdb i{font-style:normal;font-size:.68rem;letter-spacing:.06em;text-transform:uppercase;color:var(--mut,#a3a698)}
 .cdbig{width:100%}.cdbig .cdb b{font-size:2.3rem}
 .race .cdrow{margin:4px 0 0}.race .cdb{padding:5px 2px}.race .cdb b{font-size:1.25rem}
+/* úprava náborového formuláře: vše přes celou šířku dialogu */
+#nbef>*{grid-column:1/-1}
+#nbef .nbe{display:grid;grid-template-columns:1fr;gap:10px;margin:8px 0}
+#nbef .nbe>*{min-width:0}
+#nbef .nbe .row{margin:0}
+#nbef .nbe .row>label{flex:1 1 140px}
+#nbef .nbe .row>label.npl{flex:0 0 auto;flex-direction:row;align-items:center;gap:8px;color:var(--fg)}

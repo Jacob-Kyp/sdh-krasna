@@ -88,7 +88,7 @@ document.addEventListener('submit',async e=>{
  if(!pole.length){$('#nbeerr').textContent='Formulář musí mít aspoň jedno pole.';return}
  // zachovat id výchozích polí podle pořadí názvů
  try{await db.doc('nastaveni/nabor_form').set({nadpis:f.nadpis.value.trim()||DEF_FORM.nadpis,popis:f.popis.value.trim(),tlacitko:f.tlacitko.value.trim()||'Odeslat',podekovani:f.podekovani.value.trim()||DEF_FORM.podekovani,pole});$('#dlg').close()}
- catch{$('#nbeerr').textContent='Uložení se nepovedlo.'}
+ catch(err){$('#nbeerr').textContent=err&&err.expired?err.message:'Uložení se nepovedlo.'}
 });
 function list(){
  if(!admin())return '';load();
