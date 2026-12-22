@@ -389,20 +389,22 @@ function whenTxt(d){
  const n=Math.round((new Date(d+'T12:00:00')-new Date(today+'T12:00:00'))/864e5),dt=new Date(d+'T12:00:00'),dd=dt.getDate()+'. '+(dt.getMonth()+1)+'.';
  return n===0?'Dnes':n===1?'Zítra ('+WD[dt.getDay()]+' '+dd+')':n>1&&n<7?WD[dt.getDay()].charAt(0).toUpperCase()+WD[dt.getDay()].slice(1)+' '+dd:n>0?'Za '+n+' dní ('+day(d)+')':day(d);
 }
-const trWx={};
+const trWx={},trTried={};
 function wxIcon(c){return typeof WMO==='function'?WMO(c)[0]:'🌡️'}
 async function loadTrWx(list){
  let fresh=false;
- await Promise.all(list.filter(r=>!(r.id in trWx)).map(async r=>{
-  trWx[r.id]=null;
-  try{
-   const c=(typeof coordsOf==='function'&&coordsOf(r))||HOME,past=r.date<=today;
-   const u=(past?'https://archive-api.open-meteo.com/v1/archive?':'https://api.open-meteo.com/v1/forecast?')+'latitude='+c[0]+'&longitude='+c[1]+'&daily=weather_code,temperature_2m_max,wind_speed_10m_max&timezone=Europe%2FPrague&start_date='+r.date+'&end_date='+r.date;
-   const j=await (await fetch(u)).json(),y=j.daily;
-   if(y&&y.weather_code&&y.weather_code[0]!=null){trWx[r.id]={code:y.weather_code[0],t:y.temperature_2m_max[0],w:y.wind_speed_10m_max[0]};fresh=true}
-  }catch{}
+ await Promise.all(list.filter(r=>!(r.id in trWx)&&!trTried[r.id]).map(async r=>{
+  trTried[r.id]=1;trWx[r.id]=null;
+  const c=(typeof coordsOf==='function'&&coordsOf(r))||HOME,q='latitude='+c[0]+'&longitude='+c[1]+'&daily=weather_code,temperature_2m_max,wind_speed_10m_max&timezone=Europe%2FPrague&start_date='+r.date+'&end_date='+r.date;
+  for(const base of ['https://archive-api.open-meteo.com/v1/archive?','https://historical-forecast-api.open-meteo.com/v1/forecast?','https://api.open-meteo.com/v1/forecast?']){
+   try{
+    const j=await (await fetch(base+q)).json(),y=j&&j.daily;
+    if(y&&y.weather_code&&y.weather_code[0]!=null&&y.temperature_2m_max[0]!=null){trWx[r.id]={code:y.weather_code[0],t:y.temperature_2m_max[0],w:y.wind_speed_10m_max[0]};fresh=true;break}
+   }catch{}
+  }
+  if(!trWx[r.id])delete trWx[r.id];
  }));
- if(fresh&&location.hash==='#denik'&&typeof render==='function'){const m=$('#dlg')?.open;if(!m)render()}
+ if(fresh){const hs=location.hash.slice(1);if(hs==='denik'&&!$('#dlg')?.open&&typeof render==='function')render()}
 }
 const wxTxt=r=>{const w=trWx[r.id];return w?wxIcon(w.code)+' '+Math.round(w.t)+' °C':(r.pocasi?esc(r.pocasi):'')};
 const alist=r=>Array.isArray(r.utoky_list)?r.utoky_list:[];
@@ -413,7 +415,7 @@ function denRow(r){
 }
 function denModal(id){
  const r=data.zavody.find(x=>x.id===id);if(!r)return;
- if(!(id in trWx))loadTrWx([r]).then(()=>{if($('#dlg')?.open&&$('#dlg').dataset.den===id)denModal(id)});
+ if(!(id in trWx)&&!trTried[id])loadTrWx([r]).then(()=>{if($('#dlg')?.open&&$('#dlg').dataset.den===id)denModal(id)});
  const al=alist(r),old=attacks(r),n=attendees(r).length;
  const W=trWx[r.id],tot=data.tym.filter(m=>!skipAbs(m)).length;
  const kvs=[['Počasí',W?wxIcon(W.code)+' '+Math.round(W.t)+' °C':(r.pocasi||'')],['Vítr',W?Math.round(W.w)+' km/h':''],['Hodnocení',''],['Docházka',n?n+(tot?' / '+tot:''):''],['Gril',r.gril?'🌭 ano':'ne'],['Útoků',al.length||old.length||'']].filter(x=>x[0]==='Hodnocení'?+r.hodnoceni>0:x[1]!=='');
