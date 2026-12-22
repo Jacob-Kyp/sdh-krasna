@@ -5,8 +5,7 @@ const yearsOf=()=>[...new Set(races().filter(r=>ran(r)&&!training(r)).map(r=>Str
 const hashYear=()=>{const m=location.hash.match(/^#sezona-(\d{4})/);return m?m[1]:null};
 const medalIcon=rk=>+rk===1?'🥇':+rk===2?'🥈':+rk===3?'🥉':'';
 function page(){
- if(!admin())return '<section class="card"><p class="mut">Tahle stránka je jen pro správce.</p></section>';
- const ys=yearsOf(),y=ys.includes(hashYear())?hashYear():(ys[ys.length-1]||today.slice(0,4));
+  const ys=yearsOf(),y=ys.includes(hashYear())?hashYear():(ys[ys.length-1]||today.slice(0,4));
  const all=races().filter(r=>ran(r)&&!training(r)&&String(r.date).startsWith(y)).sort((a,b)=>String(a.date).localeCompare(String(b.date)));
  const cats=['muzi','dorost'].filter(c=>all.some(r=>catOf(r)===c)),cn=c=>c==='dorost'?'Dorost':'Muži';
  const km=all.reduce((a,r)=>a+(+r.km||0),0);

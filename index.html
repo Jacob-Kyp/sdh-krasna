@@ -315,7 +315,7 @@ const winT=r=>{const x=parseFloat(String(r.winTime??'').replace(',','.'));return
 const gap=r=>winT(r)!=null&&time(r)!=null?Math.round((time(r)-winT(r))*1000)/1000:null;
 const skipAbs=m=>m.skipAbsence==='ano'||(!m.skipAbsence&&m.role==='Náhradník');
 const going=r=>Array.isArray(r.going)?r.going:[];
-const page=()=>{const p=pageRaw();return p==='dashboard'||(p==='sezona'?(canWrite&&!asVisitor):see('tab_'+p))?p:'dashboard'};
+const page=()=>{const p=pageRaw();return p==='dashboard'||p==='sezona'||see('tab_'+p)?p:'dashboard'};
 const pageRaw=()=>{const h=location.hash.slice(1);if(h.startsWith('clen-'))return 'tym';if(h.startsWith('aktualita-'))return 'aktuality';if(/^sezona(-\d{4})?$/.test(h))return 'sezona';return ['kalendar','statistiky','tym','galerie','onas','mapa','aktuality','tipovacka','partneri','zprava','zabava','trener','denik','pokuty'].includes(h)?h:'dashboard'};
 const CH=k=>' data-chart="'+k+'" role="button" tabindex="0" title="Ukázat graf"';
 const tile=(i,l,v,extra='',attr='')=>'<div class="tile"'+attr+'><i>'+i+'</i><span>'+l+'</span><b>'+v+'</b>'+extra+'</div>';
