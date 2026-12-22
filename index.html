@@ -479,7 +479,7 @@ function dashboard(){
  (ot&&tipsOk&&see('tab_tipovacka')?'<a class="tipcta" href="#tipovacka"><span>🎯 Tipni si náš čas '+esc(kdeZav(ot))+'</span><span>→</span></a>':'')+
  wrButtons()+
  (canWrite?'<div class="row"><button class="pri" data-quick>⚡ Rychlý zápis</button><button data-fullpick>+ Zapsat útok (vše)</button></div>':'')+
- (canWrite&&window.Pokuty?Pokuty.dashCard():'')+(window.Sezona?Sezona.dashCard():'')+
+ (canWrite&&window.Pokuty?Pokuty.dashCard():'')+(window.Sezona?Sezona.dashCard():'')+(window.Vazba?Vazba.dashCard():'')+
  (see('stats')?'<div class="hero"'+CH('pb')+'><div><span>🏆 OSOBÁK · ŤUKNI PRO VÝVOJ</span><b>'+fmt(best)+'</b></div><span>'+(best==null?'':esc(done.find(r=>counted(r)&&time(r)===best).name)+', '+day(done.find(r=>counted(r)&&time(r)===best).date))+'</span></div><div class="tiles">'+tile('⏱️','Průměr',fmt(mean(t)),'',CH('avg'))+tile('🏅','Na bedně',medals+'×','',CH('pod'))+
  tile('🔥','Fazóna (bedny)',last.filter(r=>+r.rank>=1&&+r.rank<=3).length+' / '+last.length,'<div class="small mut">posledních 5 závodů</div>',CH('faz'))+
  tile('📊','Úspěšnost',(done.length?Math.round(done.filter(r=>!r.np).length/done.length*100):0)+' %','',CH('ok'))+pointsTile(done)+
@@ -1340,7 +1340,7 @@ function about(){
  (see('on_cisla')?'<div class="tiles">'+tile('👥','Členů v týmu',main.length)+tile('🏁','Odběhnutých závodů',done.length)+tile('🏆','Osobák',fmt(t.length?Math.min(...t):null))+tile('📅','Odběhaných sezón',nSeasons)+'</div>':'')+
  (see('on_text')?'<section class="card"><h2>O nás'+hidTag('on_text')+'</h2>'+aboutHtml(a.text)+'</section>':'')+
  (see('on_nabor')?'<section class="card" style="border:2px solid var(--accent)"><h2>🔥 Nábor'+hidTag('on_nabor')+'</h2>'+aboutHtml(a.nabor)+'<div style="display:grid;gap:6px;margin-top:8px">'+contact+'</div></section>':'')+
- (window.Sezona?Sezona.form()+Sezona.list():'')+
+ (window.Sezona?Sezona.form()+Sezona.list():'')+(window.Vazba?Vazba.list():'')+
  (canWrite&&!asVisitor?'<section class="card"><h2>📊 Přehled sezóny (jen správci)</h2><p class="mut small">Výsledky, bedny a časy za celý rok na jedné stránce.</p><a class="btn" href="#sezona">Otevřít přehled sezóny</a></section>':'')+
  (canWrite?'<div class="row"><button class="pri" data-about>✏️ Upravit stránku O nás</button></div>':'');
 }
@@ -1665,6 +1665,7 @@ document.addEventListener('click',e=>{if(e.target.closest('[data-login]'))openLo
 <script src="js/logy.js"></script>
 <script src="js/pokuty.js"></script>
 <script src="js/sezona.js"></script>
+<script src="js/vazba.js"></script>
 <script src="js/hromadne.js"></script>
 <script src="js/funkce.js"></script>
 <script src="js/upravy.js">

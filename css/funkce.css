@@ -170,3 +170,19 @@ html.vz .fx-next2,html.vz button.fx-next2{border-left:4px solid #cbd5e1}
 #nbef .nbe .row{margin:0}
 #nbef .nbe .row>label{flex:1 1 140px}
 #nbef .nbe .row>label.npl{flex:0 0 auto;flex-direction:row;align-items:center;gap:8px;color:var(--fg)}
+/* 💬 zpětná vazba */
+#vz-fab{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:60;display:flex;align-items:center;gap:8px;height:52px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--card2);color:var(--fg);font-weight:700;font-size:.95rem;box-shadow:0 6px 20px #0008;cursor:pointer}
+#vz-fab span:first-child{font-size:1.35rem}
+@media(max-width:560px){#vz-fab{width:52px;padding:0;justify-content:center}#vz-fab .vz-t{display:none}}
+@media print{#vz-fab{display:none}}
+.vzf{display:flex;flex-direction:column;gap:14px}
+.vzf fieldset{border:0;margin:0;padding:0;min-width:0}.vzf legend{padding:0;margin-bottom:6px;color:var(--mut,#aaa);font-size:.9rem}
+.vzf textarea,.vzf input:not([type=radio]):not([type=checkbox]){width:100%;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.06);padding:12px 14px;font-size:1rem;color:var(--fg);font-family:inherit}
+.vzf input:not([type=radio]):not([type=checkbox]){min-height:48px;padding:0 14px}
+.vzf .checks label{flex-direction:row;align-items:center;gap:6px}
+.vz-stars{display:flex;flex-direction:row-reverse;justify-content:flex-end;gap:4px}
+.vz-stars label{cursor:pointer;line-height:1}
+.vz-stars input{position:absolute;opacity:0;width:1px;height:1px}
+.vz-stars span{font-size:2.4rem;color:var(--line);transition:color .15s}
+.vz-stars label:hover span,.vz-stars label:hover~label span,.vz-stars label:has(input:checked) span,.vz-stars label:has(input:checked)~label span{color:var(--accent)}
+.vz-stars label:has(input:focus-visible) span{outline:2px solid var(--blue);border-radius:6px}
