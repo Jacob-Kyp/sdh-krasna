@@ -137,3 +137,4 @@ h1 .fun-edit{font-size:.9rem}
 .koule.sleep .ball{background:radial-gradient(circle at 35% 30%,#fff,#bae6fd 30%,#0284c7 70%,#082f49);box-shadow:0 0 24px #38bdf8aa}
 @keyframes fx-glow{to{box-shadow:0 0 40px #a78bfa;transform:scale(1.05)}}
 .koule .lbl{font-size:.72rem;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:var(--mut)}
+.fun-mcats{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 0}.fun-mcats button.on{background:var(--accent);color:#121311;border-color:var(--accent);font-weight:800}

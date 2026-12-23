@@ -430,10 +430,44 @@ let memeImg=null,memeSrc='',memeTxt=-1;
 const memIds=()=>{const d=data.nastaveni.find(x=>x.id==='memfoto');return Array.isArray(d?.fotky)?d.fotky.filter(x=>/^[a-z0-9]{6,30}$/.test(x)):[]};
 const memUrl=(id,mini)=>{try{return sb.storage.from('foto').getPublicUrl('memy/'+(mini?'mini/':'')+id+'.jpg').data.publicUrl}catch{return ''}};
 const memePool=()=>[...memIds().map(id=>({src:memUrl(id),th:memUrl(id,1)})),...data.galerie.filter(g=>isImg(g.photo)).map(g=>({src:g.photo,th:g.photo}))].filter(p=>p.src);
+const MEME_CATS=['Strojník','Savice','Koš','Proudaři','Trenér','Závody','Tým','Mimo závody'];
+const MEME_ICON={'Strojník':'🚒','Savice':'🧵','Koš':'🧺','Proudaři':'💦','Trenér':'📣','Závody':'🏁','Tým':'👥','Mimo závody':'🍻'};
+function memeCatGuess(t){
+ t=t.toLowerCase();
+ if(/\{(soutez|umisteni|cas)\}/.test(t)&&!/trenér|strojník|koš|proud|savic/.test(t))return 'Závody';
+ if(/trenér/.test(t))return 'Trenér';if(/strojník|mašin|plyn/.test(t))return 'Strojník';if(/(^|[^a-zá-ž])koš/.test(t))return 'Koš';
+ if(/proud|terč|trefi/.test(t))return 'Proudaři';if(/savic|hadic|spojk|béčk|rozdělova|káď|kádi|kádě/.test(t))return 'Savice';
+ if(/zábav|párk|pivo|piju|autobus|máma|pondělí|neděli|sobot|vesnic|výčep|vánoc|v 5 ráno|snídan/.test(t))return 'Mimo závody';
+ if(/závod|soutěž|rozhodčí|start|výstřel|bedn|liga|soupeř|osobák|sezón|np\b|tribun/.test(t))return 'Závody';
+ return 'Tým';
+}
+// jeden řádek textu: „nahoře | dole“, volitelně na konci dolního textu #Kategorie
+function memeItems(){
+ return T('memy','texty').map(([a,b])=>{
+  let bot=String(b||''),cat='';const m=bot.match(/\s*#\s*([^#]+)$/);
+  if(m){cat=m[1].trim();bot=bot.slice(0,m.index)}
+  return {top:String(a||''),bot,cat:cat||memeCatGuess(a+' '+bot)};
+ });
+}
+// proměnné z poslední odběhnuté soutěže (jen soutěže s časem, ne tréninky)
+function memeVars(){
+ const r=ranAll().filter(x=>counted(x)&&!(typeof training==='function'&&training(x))).slice(-1)[0];
+ const names=crew().map(nick),v={tym:'SDH Krásná',jmeno:names.length?pick(names,Math.random):'Strojník'};
+ if(r){v.cas=fmt(time(r))+' s';v.soutez=r.name||'';if(+r.rank>0)v.umisteni=(+r.rank)+'. místo'}
+ return v;
+}
+const memeFill=(s,v)=>String(s||'').replace(/\{(\w+)\}/g,(m,k)=>v[k.toLowerCase()]!=null?v[k.toLowerCase()]:m);
+const memeOk=(it,v)=>![...(it.top+' '+it.bot).matchAll(/\{(\w+)\}/g)].some(m=>v[m[1].toLowerCase()]==null);
+let memeCat='',memeLast='';
+function memeCatsHtml(){
+ const items=memeItems(),have=[...new Set([...MEME_CATS,...items.map(i=>i.cat)])].filter(c=>items.some(i=>i.cat===c));
+ if(memeCat&&!have.includes(memeCat))memeCat='';
+ return '<button type="button" class="small'+(memeCat?'':' on')+'" data-fun="mcat" data-c="">🎲 Všechny</button>'+have.map(c=>'<button type="button" class="small'+(memeCat===c?' on':'')+'" data-fun="mcat" data-c="'+esc(c)+'">'+(MEME_ICON[c]||'✨')+' '+esc(c)+'</button>').join('');
+}
 function openMeme(){
  const pool=memePool();
  dlg('<h2>📸 '+esc(T('memy','nadpis'))+'</h2><div class="row"><button class="pri" data-fun="mdice">🎲 Hodit kostkou</button><button class="small" data-fun="mtext">🎲 Jiný text</button><button class="small" data-fun="mphoto">🎲 Jiná fotka</button></div>'+
-  '<canvas id="mcv" width="1080" height="1080" style="width:100%;max-width:360px;display:block;margin:12px auto;border-radius:8px;background:#272a24" role="img" aria-label="Náhled memu"></canvas><p id="mmsg" class="small mut" role="status"></p>'+
+  '<div class="fun-mcats" role="group" aria-label="Typ memu">'+memeCatsHtml()+'</div>'+'<canvas id="mcv" width="1080" height="1080" style="width:100%;max-width:360px;display:block;margin:12px auto;border-radius:8px;background:#272a24" role="img" aria-label="Náhled memu"></canvas><p id="mmsg" class="small mut" role="status"></p>'+
   '<label>Text nahoře<input id="mtop" maxlength="90"></label><label>Text dole<input id="mbot" maxlength="90"></label>'+
   '<details><summary class="small">🖼️ Vybrat fotku sám ('+pool.length+')</summary><div class="fun-pics fun-pscroll">'+pool.map((p,i)=>'<button data-fun="mpic" data-src="'+esc(p.src)+'" aria-label="Fotka '+(i+1)+'"><img src="'+esc(p.th)+'" alt="" loading="lazy"></button>').join('')+'</div><label>Vlastní fotka z mobilu<input type="file" accept="image/*" id="mfile"></label></details>'+
   '<div class="row">'+(downloads?'<button class="pri" data-fun="mdl">⬇️ Stáhnout</button>':'')+'<button data-fun="mshare">📤 Sdílet</button><button data-close>Zavřít</button></div>'+
@@ -450,9 +484,10 @@ function memeDice(what){
   else $('#mmsg').textContent='Zatím tu nejsou žádné fotky. Nahraj vlastní, nebo ať správce přidá fotky pro memy.';
  }
  if(what!=='photo'){
-  const L=T('memy','texty');let i=Math.floor(Math.random()*L.length);if(L.length>1&&i===memeTxt)i=(i+1)%L.length;memeTxt=i;
-  const names=crew().map(nick),nm=names.length?pick(names,Math.random):'Strojník',fill=s=>String(s||'').replace(/\{jmeno\}/gi,nm);
-  $('#mtop').value=fill(L[i][0]);$('#mbot').value=fill(L[i][1]);
+  const v=memeVars();let L=memeItems().filter(it=>(!memeCat||it.cat===memeCat)&&memeOk(it,v));
+  if(!L.length)L=memeItems().filter(it=>memeOk(it,v));
+  if(L.length){let i=Math.floor(Math.random()*L.length);if(L.length>1&&L[i].top+L[i].bot===memeLast)i=(i+1)%L.length;memeLast=L[i].top+L[i].bot;
+   $('#mtop').value=memeFill(L[i].top,v);$('#mbot').value=memeFill(L[i].bot,v)}
  }
  drawMeme();
 }
@@ -1078,7 +1113,8 @@ const MEME_T=[['Když strojník řekne','„To dáme pod 16“'],['Když zazní 
  ['Když prší','a my stejně běžíme'],['{jmeno} na základně','vs. {jmeno} na zábavě'],['Když {jmeno} říká','„Dneska nepiju“'],['Takhle vypadá člověk,','který právě smotal béčka'],['Já: „Jen mrknu na výsledky“','O 3 hodiny později: analyzuju setiny'],
  ['Levý proud: trefil','Pravý proud: taky, ale sousedům'],['Všichni v 5 ráno: spí','Hasiči v 5 ráno: jedem na závod'],['Dres před útokem: čistý','Dres po útoku: zelený'],['Když spojka drží','Zázrak se stal'],['Těším se na závod','jak malej na Vánoce'],
  ['Když nám fandí celá vesnice','Tlak? Jaký tlak?'],['Máma: „Zase mokrý?“','Já: „Ale měli jsme bednu!“'],['Když hecuješ celý autobus','a pak usneš první'],['Když {jmeno} poprvé trefí terč','a už to nikdy nepřestane připomínat'],['Kdo jede s námi?','Jedeeem! 🚒'],
- ['Když mašina naskočí','na první zatažení'],['Rozhodčí: „Připravte se“','Moje srdce: 180 tepů'],['Já v pondělí: „Tento týden zdravě“','Já v sobotu na závodech: třetí párek'],['Když koš vytáhne savice z kádě','a půlka kádě jde s ním'],['Nikdo:','Strojník v 6 ráno: „Ještě jednou zkusím plyn“'],['Když béčko letí','a ty letíš za ním'],['Plán na neděli: odpočinek','Realita: sušení hadic na plotě'],['Když zazní „Na základnu!“','a ty ještě dojídáš párek'],['Oba proudaři po útoku:','„Já trefil první“'],['Když soupeř zaběhne 15,8','My: „Tak to dáme taky… příští rok“'],['Když rozdělovač otevře','přesně ve chvíli, kdy má'],['Fanoušci na tribuně','vs. fanoušci u výčepu'],['Když zjistíš, že dres','je pořád mokrý z minulého závodu'],['Hasičská zábava:','začíná ve 20:00, končí v pondělí'],['Když {jmeno} řekne','„Kluci, já to dneska cítím“'],['{jmeno} na tréninku','vs. {jmeno} na závodě'],['Když se mašina zadrhne','a celá tribuna ztichne'],['Těch 16 sekund, kdy jsme','nejlepší tým na světě'],['Trenér: „Ještě jeden“','Už pošesté'],['Moje pozice v útoku','Moje pozice po útoku: ležím'],['Když najdeš spojku,','kterou jsme hledali celou sezónu'],['Startér zvedá pistoli','Celý tým přestává dýchat'],['Když nás vyhlásí na bedně','a nikdo nemá připravenou řeč'],['Kalendář: volný víkend','Beskydská liga: ne'],['Mám rád dva druhy sobot:','závodní a ještě závodnější'],['Když {jmeno} přijede na závod první','a už rozdává rady'],['Když hecujeme tak nahlas,','že rozhodčí zapomene, co chtěl říct'],['Když ti někdo řekne „jen klid“','16 sekund před startem'],['Když voda konečně doteče','a terč už dávno spadl… u soupeřů'],['Krásná na startu','Soupeři: „Ty jo, to jsou oni“']];
+ ['Když mašina naskočí','na první zatažení'],['Rozhodčí: „Připravte se“','Moje srdce: 180 tepů'],['Já v pondělí: „Tento týden zdravě“','Já v sobotu na závodech: třetí párek'],['Když koš vytáhne savice z kádě','a půlka kádě jde s ním'],['Nikdo:','Strojník v 6 ráno: „Ještě jednou zkusím plyn“'],['Když béčko letí','a ty letíš za ním'],['Plán na neděli: odpočinek','Realita: sušení hadic na plotě'],['Když zazní „Na základnu!“','a ty ještě dojídáš párek'],['Oba proudaři po útoku:','„Já trefil první“'],['Když soupeř zaběhne 15,8','My: „Tak to dáme taky… příští rok“'],['Když rozdělovač otevře','přesně ve chvíli, kdy má'],['Fanoušci na tribuně','vs. fanoušci u výčepu'],['Když zjistíš, že dres','je pořád mokrý z minulého závodu'],['Hasičská zábava:','začíná ve 20:00, končí v pondělí'],['Když {jmeno} řekne','„Kluci, já to dneska cítím“'],['{jmeno} na tréninku','vs. {jmeno} na závodě'],['Když se mašina zadrhne','a celá tribuna ztichne'],['Těch 16 sekund, kdy jsme','nejlepší tým na světě'],['Trenér: „Ještě jeden“','Už pošesté'],['Moje pozice v útoku','Moje pozice po útoku: ležím'],['Když najdeš spojku,','kterou jsme hledali celou sezónu'],['Startér zvedá pistoli','Celý tým přestává dýchat'],['Když nás vyhlásí na bedně','a nikdo nemá připravenou řeč'],['Kalendář: volný víkend','Beskydská liga: ne'],['Mám rád dva druhy sobot:','závodní a ještě závodnější'],['Když {jmeno} přijede na závod první','a už rozdává rady'],['Když hecujeme tak nahlas,','že rozhodčí zapomene, co chtěl říct'],['Když ti někdo řekne „jen klid“','16 sekund před startem'],['Když voda konečně doteče','a terč už dávno spadl… u soupeřů'],['Krásná na startu','Soupeři: „Ty jo, to jsou oni“'],
+ ['{soutez}: {umisteni}','Ale pivo bylo na prvním místě'],['Čas {cas} v soutěži {soutez}','Rozhodčí: „To se nepočítá, ale gratulujeme“'],['{tym} na startu','Soupeři: „To jsou oni…“'],['Strojník po soutěži {soutez}:','„Příště to dáme pod {cas}“'],['{umisteni} na {soutez}','Trenér: „Dobré, ale ještě deset útoků“'],['Koš po soutěži {soutez}:','„Savice jsem měl v kádi dřív“'],['Proudaři po soutěži {soutez}','„Terč? Trefili jsme i ten sousední“'],['Savice po soutěži {soutez}','Mokré až do pondělí'],['{tym} po závodě','vs. {tym} u výčepu'],['{jmeno} po {soutez}:','„Čas {cas}? To byla rozcvička“']];
 const DEF={
  uvod:{nadpis:'Zábava',popis:'Hry, kvízy a hasičské hovadiny. 🚒'},
  hra:{nadpis:'Jsi rychlejší než náš útok?',popis:'Reakční hra: po výstřelu co nejrychleji ťukni.',tlacitko:'Hrát',verdikty:HRA_V},
@@ -1130,7 +1166,7 @@ const ED={
  post:['🧑‍🚒 Který post jsi ty?',[H3,HD,HB,['otazky','Otázky','blocks','Otázka na první řádek, pod ní odpovědi ve tvaru: odpověď | post. Otázky odděl prázdným řádkem.'],['popisy','Popisy postů (výsledek)','pairs','post | popis, každý post na nový řádek.']]],
  pamet:['🧠 Pamatuješ si?',[H3,HD,HB,['verdikty','Hodnocení','lines','3 řádky: 4–5 správně, 2–3 správně, 0–1 správně.']]],
  kolo:['🎰 Kolo štěstí',[H3,HD,HB,['ukoly','Co se losuje','lines','Každá otázka na nový řádek.'],['jmena','Jména na kole','lines','Každé jméno na nový řádek. Když necháš prázdné, použije se aktuální sestava.']]],
- memy:['📸 Generátor memů',[H3,HD,HB,['texty','Texty memů','pairs','text nahoře | text dole, každý mem na nový řádek. Za {jmeno} dosadí web náhodného člena aktuální sestavy.']]],
+ memy:['📸 Generátor memů',[H3,HD,HB,['texty','Texty memů','pairs','text nahoře | text dole, každý mem na nový řádek. Proměnné: {jmeno} náhodný člen sestavy, {tym} název týmu, {cas}, {soutez} a {umisteni} z poslední odběhnuté soutěže. Na konec dolního textu můžeš přidat #Kategorie (Strojník, Savice, Koš, Proudaři, Trenér, Závody, Tým, Mimo závody), jinak ji web odhadne podle textu.']]],
  zvuky:['🔊 Zvukovka',[H3,['jedem','Co zakřičí tlačítko 📣','text']]],
  show:['🎬 Show',[H3,['trailer','Titulky traileru','lines','Každý titulek na nový řádek. Web doplní {rok} sezónu, {zavody} počet závodů, {osobak} nejlepší čas, {bedny} počet beden a {dalsi} příští sezónu. Řádek jen s číslem je odpočet.']]],
  karticky:['🃏 Hasičské kartičky',[H3,HD,['staty','Názvy vlastností','lines','4 řádky: rychlost, spolehlivost, zkušenost, hrdinství. Hodnoty u jednotlivých členů upravíš na jejich kartičce (✏️ Upravit kartičku).'],['vzacnosti','Názvy vzácnosti','lines','3 řádky: nejlepší dva, další tři, ostatní.'],['vysvetleni','Text pod kartičkou','area'],['pata','Spodní řádek kartičky','text','Za {starty}, {bedny} a {odznaky} dosadí web čísla.']]],
@@ -1484,7 +1520,7 @@ document.addEventListener('click',e=>{
   fan:()=>fan(d.id,b),mascot:()=>{if(on('sezona')&&season()==='silvestr'){confetti(150);play('shot')}const s=b.querySelector('.fun-bubble'),Q=T('maskot','hlasky');s.textContent=Q[Math.floor(Math.random()*Q.length)];b.classList.remove('jump');void b.offsetWidth;b.classList.add('jump')},
   card:()=>openCard(d.id),cardedit:()=>openCardEdit(d.id),challenge:()=>challenge(d.id,b),game:openGame,pad:()=>pad(b),quiz:openQuiz,qa:()=>quizAnswer(+d.i),post:openPost,
   pa:()=>{pq.s[d.p]=(pq.s[d.p]||0)+1;pq.i++;postStep()},memory:openMemory,ma:()=>memAnswer(+d.i),wheel:openWheel,spin,meme:openMeme,mpic:()=>memePic(d.src),
-  mdice:()=>memeDice('both'),mtext:()=>memeDice('text'),mphoto:()=>memeDice('photo'),mdel:()=>memDelete(d.id,b),edit:()=>openEdit(d.k),ereset:()=>resetCfg(d.k,b),
+  mdice:()=>memeDice('both'),mtext:()=>memeDice('text'),mcat:()=>{memeCat=d.c||'';document.querySelector('.fun-mcats').innerHTML=memeCatsHtml();memeDice('text')},mphoto:()=>memeDice('photo'),mdel:()=>memDelete(d.id,b),edit:()=>openEdit(d.k),ereset:()=>resetCfg(d.k,b),
   mdl:()=>memeOut('dl'),mshare:()=>memeOut('share'),vote:()=>vote(d.k,d.v,b),oscsave:()=>oscSave(d.open),snd:()=>{const o=soundOn();store.set('zvuk','1');SND[d.s]();if(!o)store.set('zvuk','0')},
   squirt:()=>squirt(),trailer,bingo:()=>openBingo(false),bcell:()=>bingoCell(+d.i),bnew:()=>openBingo(true),duel:openDuel,dpick:()=>duelPick(d.s),dnext:duelRound,
   terc:openTerc,savice:openSavice,proudy:openProudy,becka:openBecka,strojnik:openStroj,sestav:openSestav,rozdelovac:openRozd,sstart:saviceStart,scell:()=>saviceTap(+d.i,b),kom:openKom,komgo:()=>komGo(),komread:komRead,komrace:()=>komGo(d.id),vest:openVest,prez:openPrez,prezalt:()=>{if(prez){prez.k++;prezShow()}},prezcopy:()=>prezCopy(b),igcap:()=>openCap(d.id),igdice:capDice,igcopy:()=>capCopy(b),igback:()=>{if(cap)openDetail(cap.id)},pf:openPF,pfdice:()=>pfDice('both'),pfphoto:()=>pfDice('photo'),pftext:()=>pfDice('text'),pfpic:()=>pfPic(d.src),pfdl:()=>pfOut('dl'),pfshare:()=>pfOut('share'),zadd:openZedAdd,zheart:()=>zedHeart(d.id,b),zok:()=>zedApprove(d.id,b),zdel:()=>zedDelete(d.id,b),zedit:()=>openZedEdit(d.id),bedit:()=>openBoardEdit(d.g),bsave:()=>bSave(d.id,b),bdel:()=>bDel(d.id,b),bclear:()=>bClear(b),tozed:()=>document.getElementById('fun-zed')?.scrollIntoView({behavior:reduced()?'auto':'smooth',block:'start'}),sound:()=>{store.set('zvuk',soundOn()?'0':'1');render()}}[f]||(()=>{}))();
