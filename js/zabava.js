@@ -10,7 +10,7 @@ const KEYS=[
  ['tab_zabava','🎉 Záložka Zábava'],
  ['f_hra','⏱️ Reakční hra'],['f_kolo','🎰 Kolo štěstí'],['f_memy','📸 Generátor memů'],
  ['f_pivo','🍺 Pivní dluh'],['f_hadice','📏 Hadicová statistika'],['f_voda','💧 Vodní účet'],['f_kohout','🐓 Kohout roku'],['f_hanba','🐌 Síň hanby'],
- ['f_vymluvy','🎲 Generátor výmluv u NP'],['f_koule','🔮 Křišťálová koule'],['f_spanek','💤 Spánkový index'],['f_fandim','🌡️ Hecometr (Fandím!)'],['f_konfety','🎉 Konfety a siréna'],
+ ['f_vymluvy','🎲 Generátor výmluv u NP'],['f_koule','🔮 Křišťálová koule'],['f_fandim','🌡️ Hecometr (Fandím!)'],['f_konfety','🎉 Konfety a siréna'],
  ['f_karticky','🃏 Tlačítko Kartička u člena (Náš tým)'],['f_oscary','🏆 Hasičské Oscary'],['f_vyzva','🥇 Vyzvi kamaráda'],['f_slovnik','📖 Hasičský slovníček'],['f_horoskop','📅 Hasičský horoskop'],
  ['f_stribni','💦 Stříkni!'],['f_zvuky','🔊 Zvukovka'],['f_maskot','🌲 Maskot Smrček'],['f_strojcasu','⌛ Stroj času'],['f_trailer','🎬 Trailer na sezónu'],['f_tajny','🕹️ Tajný kód'],
  ['f_bingo','🏁 Bingo závodního dne'],['f_sezona','🎅 Smrček podle sezóny'],['f_gratulace','🎂 Gratulace od Smrčka'],['f_terc','🎯 Sestřel terč'],['f_savice','🔗 Spoj savice'],['f_proudy','💦 Dva proudy'],['f_becka','🧵 Natáhni béčka'],['f_strojnik','🚒 Strojník'],['f_sestav','🧩 Sestav útok'],['f_rozdelovac','🔧 Rozdělovač'],
@@ -144,11 +144,6 @@ function nextExtra(n){
   const valid=ranAll().filter(r=>counted(r)&&catOf(r)===catOf(n)).slice(-6).map(time);
   if(valid.length>=2){const r0=rng('koule'+n.id),avg=valid.reduce((a,b)=>a+b,0)/valid.length,best=Math.min(...valid),pred=Math.max(best-.3,avg-(avg-best)*.6+(r0()-.5)*1.2),rk=1+Math.floor(r0()*6);
    out+='<div class="card koule"><span class="ball" aria-hidden="true"></span><div><div class="lbl">Křišťálová koule</div><p class="fun-line" style="margin:2px 0 0">Vidí <b>'+fmt(pred)+' s</b> a <b>'+rk+'. místo</b>. <span class="mut small">(napůl statistika, napůl kouzla)</span></p></div></div>'}
- }
- if(on('spanek')&&inWeek){
-  const m=String(n.start||'').match(/(\d{1,2})[:.](\d{2})/),km=+n.km||(+n.kmTam||0);
-  if(m){const start=+m[1]*60+ +m[2],drive=km?Math.round(km/60*60):30,wake=start-drive-60-45,hh=x=>{x=(x+1440)%1440;return Math.floor(x/60)+':'+String(x%60).padStart(2,'0')};
-   out+='<div class="card koule sleep"><span class="ball" aria-hidden="true">💤</span><div><div class="lbl">Spánkový index</div><p class="fun-line" style="margin:2px 0 0"> budíček v <b>'+hh(wake)+'</b>'+(wake<360?' 😵':wake<480?' 🥱':' 😎')+' <span class="mut small">(start '+esc(n.start)+(km?', ≈ '+km+' km':'')+', hodina na rozcvičku a 45 minut na snídani)</span></p></div></div>'}
  }
  if(on('fandim')){
   const d=Math.round((Date.parse(n.date)-Date.parse(today))/864e5);
@@ -409,10 +404,12 @@ let wheel=null;
 function openWheel(){
  const def=T('kolo','jmena').length?T('kolo','jmena'):crew().map(nick),TK=T('kolo','ukoly');
  const names=(store.get('kolo')||def.join('\n')).split('\n').map(s=>s.trim()).filter(Boolean);
- dlg('<h2>🎰 '+esc(T('kolo','nadpis'))+'</h2><label>Co losujeme?<select id="wtask">'+opt(TK.map(t=>[t,t]),TK[0])+'</select></label><canvas id="wcv" width="600" height="600" style="width:100%;max-width:320px;display:block;margin:12px auto" role="img" aria-label="Kolo štěstí"></canvas><p id="wres" style="text-align:center;font-size:1.3rem" role="status"></p><div class="row"><button class="pri" data-fun="spin">🎰 Roztočit</button><button data-close>Zavřít</button></div><details><summary class="small">Upravit jména na kole</summary><textarea id="wnames" rows="6" style="width:100%">'+esc(names.join('\n'))+'</textarea><p class="small mut">Každé jméno na nový řádek.</p></details>');
+ dlg('<h2>🎰 '+esc(T('kolo','nadpis'))+'</h2><label>Co losujeme?<select id="wtask">'+opt(TK.map(t=>[t,t]).concat([['__jine','✏️ Jiné…']]),TK[0])+'</select></label><input id="wother" maxlength="80" placeholder="Napiš, co se losuje (třeba: Kdo vezme dort?)" hidden style="width:100%;margin-top:8px" aria-label="Vlastní otázka"><canvas id="wcv" width="600" height="600" style="width:100%;max-width:320px;display:block;margin:12px auto" role="img" aria-label="Kolo štěstí"></canvas><p id="wres" style="text-align:center;font-size:1.3rem" role="status"></p><div class="row"><button class="pri" data-fun="spin">🎰 Roztočit</button><button data-close>Zavřít</button></div><details><summary class="small">Upravit jména na kole</summary><textarea id="wnames" rows="6" style="width:100%">'+esc(names.join('\n'))+'</textarea><p class="small mut">Každé jméno na nový řádek.</p></details>');
  wheel={names,angle:0,spinning:false};drawWheel();
+ $('#wtask').onchange=e=>{const o=$('#wother');o.hidden=e.target.value!=='__jine';if(!o.hidden)o.focus()};
  $('#wnames').oninput=e=>{wheel.names=e.target.value.split('\n').map(s=>s.trim()).filter(Boolean).slice(0,24);store.set('kolo',wheel.names.join('\n'));drawWheel()};
 }
+const taskText=()=>{const v=$('#wtask').value;if(v!=='__jine')return v;const o=($('#wother').value||'').trim()||'Vylosováno';return /[?:]$/.test(o)?o:o+':'};
 function drawWheel(){
  const cv=$('#wcv');if(!cv)return;const g=cv.getContext('2d'),n=Math.max(1,wheel.names.length),C=['#facc15','#2563eb','#1f7a3a','#ef4444','#a855f7','#f97316'];g.clearRect(0,0,600,600);
  for(let i=0;i<n;i++){const a0=wheel.angle+i*2*Math.PI/n,a1=a0+2*Math.PI/n;g.beginPath();g.moveTo(300,300);g.arc(300,300,280,a0,a1);g.fillStyle=C[i%C.length];g.fill();g.strokeStyle='#121311';g.lineWidth=3;g.stroke();
@@ -424,7 +421,7 @@ function spin(){
  const start=wheel.angle,total=8*Math.PI+Math.random()*2*Math.PI,t0=performance.now(),D=3200;
  (function f(t){const k=Math.min(1,(t-t0)/D),e=1-Math.pow(1-k,3);wheel.angle=start+total*e;drawWheel();
   if(k<1)return requestAnimationFrame(f);wheel.spinning=false;const n=wheel.names.length,a=((-Math.PI/2-wheel.angle)%(2*Math.PI)+2*Math.PI)%(2*Math.PI),i=Math.floor(a/(2*Math.PI/n));
-  $('#wres').innerHTML=esc($('#wtask').value.replace('?',':'))+' <b>'+esc(wheel.names[i])+'</b> 🎉';play('ding')})(t0);
+  $('#wres').innerHTML=esc(taskText().replace('?',':'))+' <b>'+esc(wheel.names[i])+'</b> 🎉';play('ding')})(t0);
 }
 
 // ---------- 📸 memy ----------
