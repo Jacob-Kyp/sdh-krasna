@@ -6,9 +6,9 @@ const path = require('path');
 
 const WEB = 'https://sdh-krasna.vercel.app';
 const PAGES = {
-  kalendar: { title: 'Kalendář a výsledky závodů – Hasiči Krásná (SDH)', desc: 'Kalendář soutěží a výsledky požárního útoku hasičů z Krásné v Beskydech (BLHPS, VSP a pohárové soutěže).', h1: 'Kalendář a výsledky závodů' },
-  aktuality: { title: 'Aktuality – Hasiči Krásná (SDH)', desc: 'Novinky ze sboru dobrovolných hasičů Krásná v Beskydech: závody, akce a dění v týmu.', h1: 'Aktuality SDH Krásná' },
-  onas: { title: 'O nás a nábor – Hasiči Krásná (SDH)', desc: 'Sbor dobrovolných hasičů Krásná v Beskydech: kdo jsme, kde běháme požární útok a jak se k nám přidat.', h1: 'O nás – hasiči z Krásné' }
+  kalendar: { title: 'Kalendář a výsledky závodů – Hasiči Krásná', desc: 'Kalendář soutěží a výsledky požárního útoku hasičů z Krásné v Beskydech (BLHPS, VSP a pohárové soutěže).', h1: 'Kalendář a výsledky závodů' },
+  aktuality: { title: 'Aktuality – Hasiči Krásná', desc: 'Novinky ze sboru dobrovolných hasičů Krásná v Beskydech: závody, akce a dění v týmu.', h1: 'Aktuality SDH Krásná' },
+  onas: { title: 'O nás a nábor – Hasiči Krásná', desc: 'Sbor dobrovolných hasičů Krásná v Beskydech: kdo jsme, kde běháme požární útok a jak se k nám přidat.', h1: 'O nás – hasiči z Krásné' }
 };
 
 const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
