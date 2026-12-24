@@ -76,23 +76,6 @@ async function weeklyText(){
  return L.join('\n');
 }
 
-/* ---------- Ikony do admin panelu (stejný styl jako menu: linkové SVG místo emoji) ---------- */
-const ICO={'⚙':'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9 17 7M7 17l-2.1 2.1"/>',
-'💾':'<path d="M5 4h11l3 3v13H5zM8 4v5h7M8 20v-6h8v6"/>','👁':'<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>','👀':'<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
-'✋':'<path d="M16 20v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2"/><circle cx="9.5" cy="7" r="3.5"/><path d="M19 8v6M22 11h-6"/>','📩':'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
-'💬':'<path d="M4 5h16v11H9l-5 4z"/>','📜':'<path d="M7 3h10v18H7z"/><path d="M10 8h4M10 12h4M10 16h3"/>','🧰':'<rect x="3" y="8" width="18" height="12" rx="2"/><path d="M9 8V5h6v3M3 13h18"/>',
-'📊':'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>','🛠':'<path d="M14.7 6.3a4 4 0 0 0-5.4 5.1L3 17.7 6.3 21l6.3-6.3a4 4 0 0 0 5.1-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/>',
-'📱':'<rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/>','🖼':'<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-8 8"/>',
-'🏅':'<circle cx="12" cy="9" r="5"/><path d="m8.5 13-1.500 8 4.500-3 4.500 3-1.500-8"/>','🗓':'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>','📅':'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
-'📣':'<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 20a2 2 0 0 0 4 0"/>','🎄':'<path d="m12 3 6 8h-3l4 6H5l4-6H6z"/><path d="M12 17v4"/>',
-'✏':'<path d="m4 20 1-4L16 5l3 3L8 19z"/><path d="m14 7 3 3"/>','📋':'<rect x="6" y="5" width="12" height="16" rx="2"/><path d="M9 3h6v4H9zM9 12h6M9 16h4"/>','📤':'<path d="M12 16V4M7 9l5-5 5 5M4 20h16"/>',
-'⚡':'<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>','✅':'<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>','🔄':'<path d="M20 11a8 8 0 0 0-14-4M4 4v4h4M4 13a8 8 0 0 0 14 4M20 20v-4h-4"/>',
-'🔔':'<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 20a2 2 0 0 0 4 0"/>','💻':'<rect x="4" y="5" width="16" height="11" rx="1"/><path d="M2 20h20"/>','📲':'<rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/>',
-'🗑':'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>','💰':'<circle cx="12" cy="12" r="8.500"/><path d="M12 7v10M14.500 9.500c-.5-.8-1.400-1.200-2.500-1.200-1.400 0-2.500.8-2.500 1.900s1 1.600 2.500 1.900 2.500.8 2.500 1.900-1.100 1.900-2.500 1.900c-1.100 0-2-.4-2.500-1.200"/>','🤖':'<rect x="5" y="8" width="14" height="11" rx="2"/><path d="M12 4v4M9 13v1M15 13v1"/>'};
-function ico(html){
- return String(html).replace(/(<(?:h1|h2|h3|button|summary|b|a)\b[^>]*>(?:<h2>)?)(\p{Extended_Pictographic})\uFE0F?\s*/gu,(m,a,e)=>{const p=ICO[e];return p?a+'<svg class="vz-ic xic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+p+'</svg>':m});
-}
-
 /* ---------- Zařízení s upozorněními (jen správce) ---------- */
 const DV={rows:null,ucty:[],err:'',busy:false};
 async function loadDev(force){
@@ -514,5 +497,5 @@ document.addEventListener('click',async e=>{
 let ft=0;
 new MutationObserver(()=>{clearTimeout(ft);ft=setTimeout(()=>{if(!document.getElementById('xnav'))navPlace();fillWeekly();linkPush();badge()},120)}).observe(document.body,{childList:true,subtree:true});
 document.addEventListener('DOMContentLoaded',navPlace);if(document.readyState!=='loading')navPlace();
-window.Extra={pushTo,devicesCard,ico,fineAdded,raceSaved,banner,weeklyCard,toolsCard,weeklyText};
+window.Extra={pushTo,devicesCard,fineAdded,raceSaved,banner,weeklyCard,toolsCard,weeklyText};
 })();

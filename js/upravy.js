@@ -6,15 +6,17 @@ const rec=id=>(typeof data!=='undefined'&&data.nastaveni||[]).find(x=>x.id===id)
 const tmap=()=>{const m=rec('texty').map;return m&&typeof m==='object'?m:{}};
 const omap=()=>{const m=rec('poradi').map;return m&&typeof m==='object'?m:{}};
 const isAdm=()=>{try{return !!canWrite&&!asVisitor}catch{return false}};
+// text i s emoji, které v nadpisu nahradila ikona (js/ikony.js)
+const raw=n=>window.Ikony?Ikony.raw(n):n.data,put=(n,t)=>{if(window.Ikony)Ikony.set(n,t);else n.data=t};
 const SKIP='script,style,textarea,input,select,canvas,svg,[data-noxl],.upr-ui,.fun-edit';
 
 // ===== Texty =====
 function fixNode(n,map){
  const p=n.parentElement;if(!p||p.closest(SKIP))return;
- const o=ORIG.has(n)?ORIG.get(n):n.data,k=o.trim();if(!k)return;
+ const o=ORIG.has(n)?ORIG.get(n):raw(n),k=o.trim();if(!k)return;
  const v=Object.prototype.hasOwnProperty.call(map,k)?map[k]:null;
- if(v!=null&&v!==''){const nd=o.replace(k,()=>v);if(n.data!==nd){ORIG.set(n,o);n.data=nd}}
- else if(ORIG.has(n)&&n.data!==o){n.data=o;ORIG.delete(n)}
+ if(v!=null&&v!==''){const nd=o.replace(k,()=>v);if(raw(n)!==nd){ORIG.set(n,o);put(n,nd)}}
+ else if(ORIG.has(n)&&raw(n)!==o){put(n,o);ORIG.delete(n)}
 }
 function walk(root,map){
  if(!root)return;if(root.nodeType===3)return fixNode(root,map);if(root.nodeType!==1||root.closest?.(SKIP))return;
@@ -23,7 +25,7 @@ function walk(root,map){
 let lastMap='{}';
 const mo=new MutationObserver(ms=>{const map=tmap();if(!Object.keys(map).length&&lastMap==='{}')return;for(const m of ms)for(const n of m.addedNodes)walk(n,map)});
 function textsChanged(){const map=tmap(),j=JSON.stringify(map);if(j!==lastMap){lastMap=j;walk(document.body,map)}}
-const origOf=n=>ORIG.has(n)?ORIG.get(n):n.data;
+const origOf=n=>ORIG.has(n)?ORIG.get(n):raw(n);
 
 // ===== Pořadí =====
 const pageKey=()=>{try{return page()}catch{return 'dashboard'}};
@@ -89,7 +91,7 @@ function textAt(e){
  const w=document.createTreeWalker(e.target,NodeFilter.SHOW_TEXT);let x;while((x=w.nextNode()))if(x.data.trim()&&!x.parentElement.closest(SKIP))return x;return null;
 }
 function editText(node){
- const o=origOf(node).trim(),cur=node.data.trim(),map=tmap(),has=Object.prototype.hasOwnProperty.call(map,o);
+ const o=origOf(node).trim(),cur=raw(node).trim(),map=tmap(),has=Object.prototype.hasOwnProperty.call(map,o);
  const d=document.getElementById('dlg');
  d.innerHTML='<div data-noxl><h2>✏️ Upravit text</h2><p class="small mut">Změna platí všude na webu, kde je přesně stejný text. Čísla a jména, která web počítá sám, se mohou příště zase změnit.</p>'+
   '<p class="small"><b>Původní:</b> '+esc(o)+'</p><form id="uprf"><label>Nový text<textarea name="t" rows="3" maxlength="500">'+esc(cur)+'</textarea></label>'+

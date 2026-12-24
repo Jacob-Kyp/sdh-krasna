@@ -25,7 +25,8 @@ nav:has(#xnav) a.insta{margin-top:auto}
 
 .xdevg{display:grid;gap:10px;margin:8px 0}.xdevp{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0}
 .xdev{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:6px}
-svg.xic{width:20px;height:20px;vertical-align:-4px;margin-right:8px;flex:none}
-button svg.xic,a.btn svg.xic{width:18px;height:18px;margin-right:6px}
-h3 svg.xic,summary b svg.xic{width:18px;height:18px}
-html.vz button svg.xic,html.vz a.btn svg.xic{color:inherit}
+/* ikony v nadpisech (js/ikony.js) */
+html.vz svg.xh{display:inline-block;width:1em;height:1em;max-width:none;margin:0 .36em 0 0;vertical-align:-.13em;flex:none;color:var(--accent)}
+html.vz :is(button,a.btn) svg.xh{width:1.15em;height:1.15em;margin-right:.45em;vertical-align:-.22em;color:inherit}
+html.vz small svg.xh{margin-right:.3em;color:inherit}
+html.vz :is(h1,h2,h3) button.fun-edit svg.xh{margin:0;vertical-align:-.15em}
