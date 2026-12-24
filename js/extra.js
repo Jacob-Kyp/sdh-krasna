@@ -326,6 +326,41 @@ function openSend(){
  '<p class="small" id="xmsg" role="status"></p><div class="row"><button class="pri" data-xsend>📣 Odeslat všem</button><button data-close>Zavřít</button></div>';
  if(!d.open)d.showModal();
 }
+
+/* Soukromé upozornění o nové pokutě: dostane ho jen člen, jehož účet je propojený s tímto zařízením */
+let fineQ={},fineT=0;
+function fineAdded(f){
+ if(!admin()||!f.clen)return;
+ (fineQ[f.clen]=fineQ[f.clen]||[]).push(f);clearTimeout(fineT);fineT=setTimeout(flushFines,2000);
+}
+async function flushFines(){
+ const q=fineQ;fineQ={};
+ for(const clen of Object.keys(q)){
+  const l=q[clen],sum=l.reduce((a,p)=>a+(+p.castka||0),0);
+  const title=l.length===1?'Nová pokuta':l.length+(l.length<5?' nové pokuty':' nových pokut');
+  const body=l.length===1?(l[0].nazev||'Pokuta')+' – '+sum+' Kč':l.slice(0,2).map(p=>p.nazev).join(', ')+(l.length>2?' a další':'')+' – celkem '+sum+' Kč';
+  try{
+   const {data:r,error}=await sb.functions.invoke('poslat-push',{body:{title,body,url:'/#pokuty',clen}});
+   if(error)throw error;
+   const m=(data.tym||[]).find(x=>x.id===clen),n=r&&r.odeslano||0;
+   flash(n?'📣 Upozornění o pokutě odesláno: '+(m?m.name:'člen'):'ℹ️ '+(m?m.name:'Člen')+' nemá zapnutá upozornění, pokuta se mu pošle jen na web.');
+  }catch{flash('Upozornění o pokutě se nepodařilo odeslat.')}
+ }
+}
+function flash(t){
+ const el=document.createElement('div');el.className='xask xflash';el.setAttribute('role','status');el.textContent=t;document.body.appendChild(el);setTimeout(()=>el.remove(),4500);
+}
+/* Přihlášený člen: spáruj odběr upozornění s jeho účtem (aby mu šla soukromá upozornění) */
+let linked='';
+async function linkPush(){
+ try{
+  const em=(typeof session!=='undefined'&&session&&session.user&&session.user.email||'').toLowerCase();
+  if(!em||!pushOk()||Notification.permission!=='granted'||linked===em)return;
+  const reg=await navigator.serviceWorker.ready,sub=await reg.pushManager.getSubscription();if(!sub)return;
+  linked=em;
+  await sb.from('push_odber').update({zarizeni:isIOS?'iphone':/Android/.test(navigator.userAgent)?'android':'pocitac'}).eq('endpoint',sub.endpoint);
+ }catch{}
+}
 async function pushNow(title,body,url){
  const {data:r,error}=await sb.functions.invoke('poslat-push',{body:{title,body,url}});
  if(error)throw error;return r&&r.odeslano!=null?r.odeslano:0;
@@ -416,7 +451,7 @@ document.addEventListener('click',async e=>{
 });
 
 let ft=0;
-new MutationObserver(()=>{clearTimeout(ft);ft=setTimeout(()=>{if(!document.getElementById('xnav'))navPlace();fillWeekly()},120)}).observe(document.body,{childList:true,subtree:true});
+new MutationObserver(()=>{clearTimeout(ft);ft=setTimeout(()=>{if(!document.getElementById('xnav'))navPlace();fillWeekly();linkPush()},120)}).observe(document.body,{childList:true,subtree:true});
 document.addEventListener('DOMContentLoaded',navPlace);if(document.readyState!=='loading')navPlace();
-window.Extra={raceSaved,banner,weeklyCard,toolsCard,weeklyText};
+window.Extra={fineAdded,raceSaved,banner,weeklyCard,toolsCard,weeklyText};
 })();

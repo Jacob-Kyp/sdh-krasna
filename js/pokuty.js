@@ -44,7 +44,7 @@ async function init(){
  }catch(e){P.err='Pokuty se nepodařilo načíst: '+(e.message||e)}
  P.loading=false;P.loaded=true;render();
 }
-async function put(t,id,o){const {error}=await client().from(t).upsert({id,data:o});if(error)throw error}
+async function put(t,id,o){const prev=t==='pokuty'?P.pokuty.find(x=>x.id===id):null;const {error}=await client().from(t).upsert({id,data:o});if(error)throw error;if(t==='pokuty'&&o&&o.stav==='potvrzena'&&(!prev||(prev.stav!=='potvrzena'&&prev.stav!=='zaplacena'))&&window.Extra&&Extra.fineAdded)try{Extra.fineAdded({...o,id})}catch{}}
 async function del(t,id){const {error}=await client().from(t).delete().eq('id',id);if(error)throw error}
 async function run(fn,keep){
  try{await fn();await loadAll();P.msg=''}catch(e){P.msg='Uložení se nepovedlo: '+(e.message||e)}
