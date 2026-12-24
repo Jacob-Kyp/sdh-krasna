@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="manifest" href="manifest.webmanifest">
-<script>try{if(localStorage.getItem("sdh-theme")==="light")document.documentElement.dataset.theme="light"}catch(e){}</script>
+<script>try{var m=localStorage.getItem("sdh-theme")||"auto";document.documentElement.dataset.theme=m==="light"||(m==="auto"&&matchMedia("(prefers-color-scheme:light)").matches)?"light":"dark"}catch(e){}</script>
 <link rel="stylesheet" href="css/zabava.css">
 <link rel="stylesheet" href="css/trener.css">
 <link rel="icon" href="/favicon.ico" sizes="48x48">

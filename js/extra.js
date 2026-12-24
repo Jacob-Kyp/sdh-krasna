@@ -12,12 +12,17 @@ const standalone=()=>matchMedia('(display-mode:standalone)').matches||navigator.
 const toast=t=>{const m=document.getElementById('xmsg');if(m)m.textContent=t};
 
 /* ---------- 1) Světlý / tmavý režim ---------- */
-const theme=()=>ls.get('sdh-theme')==='light'?'light':'dark';
-function applyTheme(t){
+const MODES=['auto','light','dark'],MODE_TXT={auto:'🌓 Vzhled: podle telefonu',light:'☀️ Vzhled: světlý',dark:'🌙 Vzhled: tmavý'};
+const mode=()=>{const m=ls.get('sdh-theme');return MODES.includes(m)?m:'auto'};
+const systemLight=()=>matchMedia('(prefers-color-scheme:light)').matches;
+const effective=()=>{const m=mode();return m==='auto'?(systemLight()?'light':'dark'):m};
+function applyTheme(){
+ const t=effective();
  document.documentElement.dataset.theme=t;
  const m=document.querySelector('meta[name=theme-color]');if(m)m.content=t==='light'?'#f4f3ec':'#121311';
- const b=document.getElementById('themebtn');if(b)b.textContent=t==='light'?'🌙 Tmavý režim':'☀️ Světlý režim';
+ const b=document.getElementById('themebtn');if(b)b.textContent=MODE_TXT[mode()];
 }
+try{matchMedia('(prefers-color-scheme:light)').addEventListener('change',()=>{if(mode()==='auto')applyTheme()})}catch{}
 
 /* ---------- 2) Banery podle období ---------- */
 const md=s=>String(s).slice(5,10);
@@ -373,7 +378,7 @@ function navPlace(){
  box.innerHTML='<button type="button" id="themebtn" data-xtheme></button>'+
   (standalone()?'':'<button type="button" data-xinst>📲 Aplikace na ploše</button>')+
   (pushOk()||isIOS?'<button type="button" data-xnotif>🔔 Upozornění</button>':'');
- applyTheme(theme());
+ applyTheme();
 }
 function toolsCard(){
  if(!admin())return '';
@@ -391,7 +396,7 @@ async function openWeek(){
 
 document.addEventListener('click',async e=>{
  const t=e.target,q=s=>t.closest(s);
- if(q('[data-xtheme]')){const n=theme()==='light'?'dark':'light';ls.set('sdh-theme',n);applyTheme(n);return}
+ if(q('[data-xtheme]')){ls.set('sdh-theme',MODES[(MODES.indexOf(mode())+1)%3]);applyTheme();return}
  if(q('[data-xinst]')){installApp();return}
  if(q('[data-xnotif]')){openPush();return}
  const px=q('[data-xpush]');if(px){pushToggle(px.dataset.xpush==='on');return}
