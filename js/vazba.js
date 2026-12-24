@@ -134,5 +134,6 @@ function dashCard(){
  const n=(V.rows||[]).filter(x=>!x.vyrizeno).length;if(!n)return '';
  return '<a class="card" href="#onas" style="display:block;margin:12px 0">💬 <b>'+n+' '+(n===1?'nová zpětná vazba':n<5?'nové zpětné vazby':'nových zpětných vazeb')+'</b> · <span class="mut">otevřít</span></a>';
 }
-window.Vazba={list,dashCard};
+const openCount=()=>{if(!admin())return 0;load();return(V.rows||[]).filter(x=>!x.vyrizeno).length};
+window.Vazba={list,dashCard,openCount};
 })();

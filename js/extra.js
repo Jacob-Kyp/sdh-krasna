@@ -104,7 +104,7 @@ function drawQR(ctx,url,x,y,size,fg,bg){
 }
 const targets=()=>{
  const seen=new Set(),out=[['Web (úvodní stránka)',ORIGIN+'/']];
- document.querySelectorAll('#menu a[href^="#"]').forEach(a=>{const h=a.getAttribute('href');if(h==='#dashboard'||seen.has(h))return;seen.add(h);out.push([a.textContent.replace(/NOVÉ/,'').replace(/[^\p{L}\p{N} ]+/gu,'').trim(),ORIGIN+'/'+h])});
+ document.querySelectorAll('#menu a[href^="#"]').forEach(a=>{const h=a.getAttribute('href');if(h==='#dashboard'||h==='#sprava'||seen.has(h))return;seen.add(h);out.push([a.textContent.replace(/NOVÉ/,'').replace(/[^\p{L}\p{N} ]+/gu,'').trim(),ORIGIN+'/'+h])});
  if(!seen.has('#sezona'))out.push(['Přehled sezóny',ORIGIN+'/#sezona']);
  out.push(['Nábor: formulář „Chci se přidat“ (O nás)',ORIGIN+'/#onas']);
  return out;
@@ -415,6 +415,12 @@ function navPlace(){
   (pushOk()||isIOS?'<button type="button" data-xnotif>🔔 Upozornění</button>':'');
  applyTheme();
 }
+function badge(){
+ const el=document.getElementById('spbadge');if(!el)return;
+ let n=0;
+ try{if(admin()){n=(window.Sezona?Sezona.openCount():0)+(window.Vazba?Vazba.openCount():0)}}catch{}
+ el.textContent=n?String(n):'';el.hidden=!n;
+}
 function toolsCard(){
  if(!admin())return '';
  const c=cfgDoc('banery');
@@ -451,7 +457,7 @@ document.addEventListener('click',async e=>{
 });
 
 let ft=0;
-new MutationObserver(()=>{clearTimeout(ft);ft=setTimeout(()=>{if(!document.getElementById('xnav'))navPlace();fillWeekly();linkPush()},120)}).observe(document.body,{childList:true,subtree:true});
+new MutationObserver(()=>{clearTimeout(ft);ft=setTimeout(()=>{if(!document.getElementById('xnav'))navPlace();fillWeekly();linkPush();badge()},120)}).observe(document.body,{childList:true,subtree:true});
 document.addEventListener('DOMContentLoaded',navPlace);if(document.readyState!=='loading')navPlace();
 window.Extra={fineAdded,raceSaved,banner,weeklyCard,toolsCard,weeklyText};
 })();

@@ -117,5 +117,6 @@ function dashCard(){
  const n=(N.rows||[]).filter(x=>!x.vyrizeno).length;if(!n)return '';
  return '<a class="card" href="#onas" style="display:block;margin:12px 0">📩 <b>'+n+' '+(n===1?'nový zájemce':n<5?'noví zájemci':'nových zájemců')+'</b> o nábor · <span class="mut">otevřít</span></a>';
 }
-window.Sezona={page,form,list,dashCard};
+const openCount=()=>{if(!admin())return 0;load();return(N.rows||[]).filter(x=>!x.vyrizeno).length};
+window.Sezona={page,form,list,dashCard,openCount};
 })();
