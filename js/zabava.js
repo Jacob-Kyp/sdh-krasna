@@ -487,7 +487,7 @@ function memeCatsHtml(){
 function openMeme(){
  const pool=memePool();
  dlg('<h2>📸 '+esc(T('memy','nadpis'))+'</h2><div class="row"><button class="pri" data-fun="mdice">🎲 Hodit kostkou</button><button class="small" data-fun="mtext">🎲 Jiný text</button><button class="small" data-fun="mphoto">🎲 Jiná fotka</button></div>'+
-  '<div class="fun-mcats" role="group" aria-label="Typ memu">'+memeCatsHtml()+'</div>'+'<canvas id="mcv" width="1080" height="1080" style="width:100%;max-width:360px;display:block;margin:12px auto;border-radius:8px;background:#272a24" role="img" aria-label="Náhled memu"></canvas><p id="mmsg" class="small mut" role="status"></p>'+
+  '<div class="fun-mcats" role="group" aria-label="Typ memu">'+memeCatsHtml()+'</div>'+'<canvas id="mcv" width="1080" height="1920" style="width:100%;max-width:300px;display:block;margin:12px auto;border-radius:8px;background:#272a24" role="img" aria-label="Náhled memu"></canvas><p id="mmsg" class="small mut" role="status"></p>'+
   moveUi('mz','mzr')+'<label>Text nahoře<input id="mtop" maxlength="90"></label><label>Text dole<input id="mbot" maxlength="90"></label>'+
   '<details><summary class="small">🖼️ Vybrat fotku sám ('+pool.length+')</summary><div class="fun-pics fun-pscroll">'+pool.map((p,i)=>'<button data-fun="mpic" data-src="'+esc(p.src)+'" aria-label="Fotka '+(i+1)+'"><img src="'+esc(p.th)+'" alt="" loading="lazy"></button>').join('')+'</div><label>Vlastní fotka z mobilu<input type="file" accept="image/*" id="mfile"></label></details>'+
   '<div class="row">'+(downloads?'<button class="pri" data-fun="mdl">⬇️ Stáhnout</button>':'')+'<button data-fun="mshare">📤 Sdílet</button><button data-close>Zavřít</button></div>'+
@@ -514,14 +514,14 @@ function memeDice(what){
 function memePic(src){memeSrc=src;$('#mmsg').textContent='Načítám fotku…';const i=new Image();if(!String(src).startsWith('data:'))i.crossOrigin='anonymous';i.onload=()=>{if(memeSrc!==src)return;memeImg=i;posReset(mPos,'mz');$('#mmsg').textContent='';drawMeme()};i.onerror=()=>{$('#mmsg').textContent='Tuhle fotku se nepodařilo načíst, hoď kostkou znovu.'};i.src=src}
 function drawMeme(){
  const cv=$('#mcv');if(!cv)return;const g=cv.getContext('2d'),W=1080;let H=1080;
- if(memeImg){H=Math.round(Math.min(1350,Math.max(720,W*memeImg.height/memeImg.width)));cv.height=H;g.fillStyle='#272a24';g.fillRect(0,0,W,H);coverDraw(g,memeImg,W,H,mPos)}
- else{cv.height=H;g.fillStyle='#272a24';g.fillRect(0,0,W,H);g.fillStyle='#bcbfb1';g.font='600 40px system-ui';g.textAlign='center';g.fillText('Vyber fotku',W/2,H/2)}
+ H=1920;cv.height=H;if(memeImg){g.fillStyle='#272a24';g.fillRect(0,0,W,H);coverDraw(g,memeImg,W,H,mPos)}
+ else{g.fillStyle='#272a24';g.fillRect(0,0,W,H);g.fillStyle='#bcbfb1';g.font='600 40px system-ui';g.textAlign='center';g.fillText('Vyber fotku',W/2,H/2)}
  const F=fs=>'900 '+fs+'px Impact,"Arial Black",system-ui,sans-serif',max=W-60;
  const wrap=(t,fs)=>{g.font=F(fs);const out=[];let cur='';for(const w of t.split(' ')){const x=cur?cur+' '+w:w;if(!cur||g.measureText(x).width<=max)cur=x;else{out.push(cur);cur=w}}if(cur)out.push(cur);return out};
  const txt=(t,top)=>{t=String(t||'').toUpperCase().replace(/\s+/g,' ').trim();if(!t)return;let fs=96,ls=wrap(t,fs);
   while(fs>40&&(ls.length>(fs>72?2:3)||ls.some(l=>g.measureText(l).width>max))){fs-=4;ls=wrap(t,fs)}
   const lh=fs*1.06;g.textAlign='center';g.textBaseline=top?'top':'bottom';g.lineWidth=fs/7;g.strokeStyle='#000';g.lineJoin='round';g.fillStyle='#fff';
-  ls.forEach((l,i)=>{const y=top?24+i*lh:H-24-(ls.length-1-i)*lh;g.strokeText(l,W/2,y);g.fillText(l,W/2,y)})};
+  ls.forEach((l,i)=>{const y=top?220+i*lh:H-220-(ls.length-1-i)*lh;g.strokeText(l,W/2,y);g.fillText(l,W/2,y)})};
  txt($('#mtop')?.value,true);txt($('#mbot')?.value,false);g.textBaseline='alphabetic';
 }
 async function memeOut(kind){
@@ -1016,7 +1016,7 @@ function pfStats(){const y=String(pfYear()-1),rs=yearRaces(y),ev=new Set(rs.map(
 function openPF(){
  const pool=memePool(),Y=pfYear();
  dlg('<h2>🎆 PF '+Y+'</h2><div class="row"><button class="pri" data-fun="pfdice">🎲 Hodit kostkou</button><button class="small" data-fun="pftext">🎲 Jiné přání</button><button class="small" data-fun="pfphoto">🎲 Jiná fotka</button></div>'+
-  '<canvas id="pfcv" width="1080" height="1350" style="width:100%;max-width:360px;display:block;margin:12px auto;border-radius:8px;background:#1c1f1a" role="img" aria-label="Náhled novoročenky"></canvas><p id="pfmsg" class="small mut" role="status"></p>'+
+  '<canvas id="pfcv" width="1080" height="1920" style="width:100%;max-width:300px;display:block;margin:12px auto;border-radius:8px;background:#1c1f1a" role="img" aria-label="Náhled novoročenky"></canvas><p id="pfmsg" class="small mut" role="status"></p>'+
   moveUi('pfz','pfzr')+'<label>Přání<input id="pfw" maxlength="120"></label><label class="fun-chk"><input type="checkbox" id="pfs" checked> Čísla ze sezóny '+(Y-1)+'</label>'+
   '<details><summary class="small">🖼️ Vybrat fotku sám ('+pool.length+')</summary><div class="fun-pics fun-pscroll">'+pool.map((p,i)=>'<button data-fun="pfpic" data-src="'+esc(p.src)+'" aria-label="Fotka '+(i+1)+'"><img src="'+esc(p.th)+'" alt="" loading="lazy"></button>').join('')+'</div><label>Vlastní fotka z mobilu<input type="file" accept="image/*" id="pffile"></label></details>'+
   '<div class="row">'+(downloads?'<button class="pri" data-fun="pfdl">⬇️ Stáhnout</button>':'')+'<button data-fun="pfshare">📤 Sdílet</button><button data-close>Zavřít</button></div>'+
@@ -1034,24 +1034,24 @@ function pfDice(what){
 }
 function pfPic(src){pfSrc=src;$('#pfmsg').textContent='Načítám fotku…';const i=new Image();if(!String(src).startsWith('data:'))i.crossOrigin='anonymous';i.onload=()=>{if(pfSrc!==src)return;pfImg=i;posReset(pPos,'pfz');$('#pfmsg').textContent='';drawPF()};i.onerror=()=>{$('#pfmsg').textContent='Tuhle fotku se nepodařilo načíst, hoď kostkou znovu.'};i.src=src}
 function drawPF(){
- const cv=$('#pfcv');if(!cv)return;const g=cv.getContext('2d'),W=1080,H=1350,Y=String(pfYear());
+ const cv=$('#pfcv');if(!cv)return;const g=cv.getContext('2d'),W=1080,H=1920,Y=String(pfYear()),O=350;
  g.fillStyle='#1c1f1a';g.fillRect(0,0,W,H);
  if(pfImg)coverDraw(g,pfImg,W,H,pPos)
- let gr=g.createLinearGradient(0,0,0,380);gr.addColorStop(0,'rgba(0,0,0,.65)');gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(0,0,W,380);
- gr=g.createLinearGradient(0,H-660,0,H);gr.addColorStop(0,'rgba(0,0,0,0)');gr.addColorStop(.4,'rgba(0,0,0,.72)');gr.addColorStop(1,'rgba(0,0,0,.92)');g.fillStyle=gr;g.fillRect(0,H-660,W,660);
+ let gr=g.createLinearGradient(0,0,0,640);gr.addColorStop(0,'rgba(0,0,0,.65)');gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(0,0,W,640);
+ gr=g.createLinearGradient(0,H-1010,0,H);gr.addColorStop(0,'rgba(0,0,0,0)');gr.addColorStop(.4,'rgba(0,0,0,.72)');gr.addColorStop(1,'rgba(0,0,0,.92)');g.fillStyle=gr;g.fillRect(0,H-1010,W,1010);
  // ohňostroj nahoře
  const r=rng('pf'+Y);g.save();g.lineCap='round';
- for(let s=0;s<4;s++){const cx=110+r()*860,cy=70+r()*200,R=45+r()*55;g.strokeStyle=['#ffd21f','#ffffff','#ff8a3d','#ffd21f'][s];g.lineWidth=6;
+ for(let s=0;s<4;s++){const cx=110+r()*860,cy=230+r()*220,R=45+r()*55;g.strokeStyle=['#ffd21f','#ffffff','#ff8a3d','#ffd21f'][s];g.lineWidth=6;
   for(let a=0;a<14;a++){const t=a/14*Math.PI*2+r()*.2;g.beginPath();g.moveTo(cx+Math.cos(t)*R*.3,cy+Math.sin(t)*R*.3);g.lineTo(cx+Math.cos(t)*R,cy+Math.sin(t)*R);g.stroke()}}
  g.restore();
  g.textAlign='center';g.textBaseline='alphabetic';g.lineJoin='round';
  g.font='900 230px Impact,"Arial Black",system-ui,sans-serif';g.lineWidth=14;g.strokeStyle='rgba(0,0,0,.55)';g.fillStyle='#ffd21f';
- g.strokeText('PF '+Y,W/2,985);g.fillText('PF '+Y,W/2,985);
+ g.strokeText('PF '+Y,W/2,985+O);g.fillText('PF '+Y,W/2,985+O);
  const wish=String($('#pfw')?.value||'').replace(/\s+/g,' ').trim(),max=W-120;g.font='700 54px system-ui,sans-serif';g.fillStyle='#fff';
  const ls=[];let cur='';for(const w of wish.split(' ').filter(Boolean)){const x=cur?cur+' '+w:w;if(!cur||g.measureText(x).width<=max)cur=x;else{ls.push(cur);cur=w}}if(cur)ls.push(cur);
- ls.slice(0,3).forEach((l,i)=>g.fillText(l,W/2,1068+i*62));
- g.font='800 42px system-ui,sans-serif';g.fillStyle='#ffd21f';g.fillText('SDH KRÁSNÁ',W/2,1268);
- if($('#pfs')?.checked){const st=pfStats();if(st){g.font='600 30px system-ui,sans-serif';g.fillStyle='rgba(255,255,255,.85)';g.fillText(st,W/2,1316)}}
+ ls.slice(0,3).forEach((l,i)=>g.fillText(l,W/2,1068+O+i*62));
+ g.font='800 42px system-ui,sans-serif';g.fillStyle='#ffd21f';g.fillText('SDH KRÁSNÁ',W/2,1268+O);
+ if($('#pfs')?.checked){const st=pfStats();if(st){g.font='600 30px system-ui,sans-serif';g.fillStyle='rgba(255,255,255,.85)';g.fillText(st,W/2,1316+O)}}
 }
 async function pfOut(kind){
  const cv=$('#pfcv');if(!cv)return;try{const sh=await shareImage(cv,'pf-'+pfYear()+'-sdh-krasna.png',$('#pfmsg'));if(kind==='share'&&sh.canShare)return sh.share();return sh.download()}catch{$('#pfmsg').textContent='Tuhle fotku nejde uložit (je z jiného webu). Nahraj vlastní.'}
