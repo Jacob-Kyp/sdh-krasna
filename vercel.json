@@ -1,8 +1,41 @@
 {
-  "functions": { "api/stranka.js": { "includeFiles": "{index.html,config.js}" } },
+  "functions": {
+    "api/stranka.js": {
+      "includeFiles": "{index.html,config.js}"
+    }
+  },
   "rewrites": [
-    { "source": "/kalendar", "destination": "/api/stranka?p=kalendar" },
-    { "source": "/aktuality", "destination": "/api/stranka?p=aktuality" },
-    { "source": "/onas", "destination": "/api/stranka?p=onas" }
+    {
+      "source": "/kalendar",
+      "destination": "/api/stranka?p=kalendar"
+    },
+    {
+      "source": "/aktuality",
+      "destination": "/api/stranka?p=aktuality"
+    },
+    {
+      "source": "/onas",
+      "destination": "/api/stranka?p=onas"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/obrazky/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=604800, stale-while-revalidate=86400"
+        }
+      ]
+    },
+    {
+      "source": "/sw.js",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache"
+        }
+      ]
+    }
   ]
 }

@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#121311">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="manifest" href="manifest.webmanifest">
 <script>try{if(localStorage.getItem("sdh-theme")==="light")document.documentElement.dataset.theme="light"}catch(e){}</script>
 <link rel="stylesheet" href="css/zabava.css">
@@ -931,7 +934,7 @@ function team(){
   const years=[...new Set(season.map(r=>r.date.slice(0,4)))].sort(),perYear=years.map(y=>[y,playerStats(m,season.filter(r=>r.date.startsWith(y)))]);
   const badges=memberBadges(m).map(badgeLabel);
   const insta=/^https:\/\//.test(m.instagram||'')?'<a href="'+esc(m.instagram)+'" target="_blank" rel="noopener">Instagram</a>':'';
-  return '<article class="card" id="clen-'+esc(m.id)+'"><h2>'+(isImg(m.photo)&&see('tm_fotky')?'<img data-zoom="'+esc(m.id)+'" role="button" tabindex="0" title="Zvětšit fotku" src="'+m.photo+'" alt="Fotka: '+esc(m.name)+'" style="cursor:zoom-in;width:44px;height:44px;object-fit:cover;border-radius:50%;vertical-align:middle;margin-right:8px">':'👨‍🚒 ')+esc(m.name)+(m.nick?' <span class="mut">„'+esc(m.nick)+'“</span>':'')+'</h2><p><span class="badge" style="--c:var(--blue)">'+esc(m.role||'Bez postu')+'</span> '+(age!=null&&see('tm_vek')?age+' let':'')+'</p>'+
+  return '<article class="card" id="clen-'+esc(m.id)+'"><h2>'+(isImg(m.photo)&&see('tm_fotky')?'<img data-zoom="'+esc(m.id)+'" role="button" tabindex="0" title="Zvětšit fotku" src="'+m.photo+'" alt="Fotka: '+esc(m.name)+'" loading="lazy" decoding="async" style="cursor:zoom-in;width:44px;height:44px;object-fit:cover;border-radius:50%;vertical-align:middle;margin-right:8px">':'👨‍🚒 ')+esc(m.name)+(m.nick?' <span class="mut">„'+esc(m.nick)+'“</span>':'')+'</h2><p><span class="badge" style="--c:var(--blue)">'+esc(m.role||'Bez postu')+'</span> '+(age!=null&&see('tm_vek')?age+' let':'')+'</p>'+
   (see('tm_osobni')?'<p class="small mut">'+[m.status,m.drink&&'🍺 '+m.drink,m.power&&'⚡ '+m.power].filter(Boolean).map(esc).join(' · ')+'</p>':'')+(see('tm_bio')?(m.bio?'<p>'+esc(m.bio)+'</p>':'')+insta:'')+
   (!see('tm_tabulka')?'':tbl(['','2026','2027','Kariéra'],[['Starty',x=>x.starts],['Bedny',x=>x.medals],['Winrate',x=>x.starts?Math.round(x.wins/x.starts*100)+' %':'–'],['Docházka závody',x=>x.att==null?'–':x.att+' %'],['Chyběl',x=>x.att==null?'–':x.absent+'×'],['🔥 Impact',x=>window.Fx?Fx.impactHtml(x):'–'],['Docházka tréninky',x=>{const t=trainAtt(x);return t==null?'–':t.pct+' % <span class="mut small">('+t.n+'/'+t.of+')</span>'}],['Tréninky chyběl',x=>{const t=trainAtt(x);return t==null?'–':(t.of-t.n)+'×'}],['Chyby',x=>x.err],['Km',x=>x.km]].map(([n,f])=>[n,...cols.map(f)])))+
   (!see('tm_odznaky')?'':!badgesOn(m)?'<p class="small mut">Odznaky má vypnuté.</p>':badges.length?'<div class="badges">'+badges.map(b=>'<span>'+b+'</span>').join('')+'</div>':'<p class="small mut">Zatím bez odznaků.</p>')+(see('tm_postup')?badgeProgress(m):'')+
@@ -1477,7 +1480,7 @@ function openForm(k,rec={},quick=false){
   let v=n==='np'?(rec.np?'ano':'ne'):String(rec[n]??'');
   if(!rec.id&&n==='league')v='Pohárová soutěž';
   let input;
-  if(t==='photo')input=(isImg(rec[n])?'<img src="'+rec[n]+'" alt="" style="width:64px;height:64px;object-fit:cover;border-radius:50%">':'')+'<input name="'+n+'" type="file" accept="image/*">'+(isImg(rec[n])?'<span class="checks"><label><input type="checkbox" name="'+n+'_del">Odebrat fotku</label></span>':'');
+  if(t==='photo')input=(isImg(rec[n])?'<img src="'+rec[n]+'" alt="" loading="lazy" decoding="async" style="width:64px;height:64px;object-fit:cover;border-radius:50%">':'')+'<input name="'+n+'" type="file" accept="image/*">'+(isImg(rec[n])?'<span class="checks"><label><input type="checkbox" name="'+n+'_del">Odebrat fotku</label></span>':'');
   else if(t==='textarea')input='<textarea name="'+n+'" rows="7" style="width:100%">'+esc(v)+'</textarea>';
   else if(t==='metric')input='<select name="'+n+'">'+opt(Object.entries(METRICS),v)+'</select>';
   else if(t&&t.multi||t==='members'){const cur=n==='error'?errPosts(rec):errWhos(rec),opts=t==='members'?data.tym.map(m=>[m.id,m.name]):t.multi.map(o=>[o,o]);
@@ -1545,7 +1548,7 @@ const isImg=v=>/^data:image\/(jpeg|png|webp);base64,/.test(String(v||''))||STORE
 const menu=on=>{$('#menu').classList.toggle('open',on);$('#shade').hidden=!on};
 $('#burger').onclick=()=>menu(true);$('#shade').onclick=()=>menu(false);
 document.addEventListener('click',e=>{const z=e.target.closest('[data-zoom]');if(!z)return;const m=data.tym.find(x=>x.id===z.dataset.zoom);if(!m||!isImg(m.photo))return;
- $('#dlg').innerHTML='<div class="lb"><img src="'+m.photo+'" alt="Fotka: '+esc(m.name)+'"></div><div class="row"><b style="flex:1">'+esc(m.name)+'</b><button data-close>Zavřít</button></div>';$('#dlg').showModal()});
+ $('#dlg').innerHTML='<div class="lb"><img src="'+m.photo+'" alt="Fotka: '+esc(m.name)+'" loading="lazy" decoding="async"></div><div class="row"><b style="flex:1">'+esc(m.name)+'</b><button data-close>Zavřít</button></div>';$('#dlg').showModal()});
 document.addEventListener('click',async e=>{
  if(e.target.closest('#menu a'))menu(false);
  const b=e.target.closest('button');if(!b)return;const d=b.dataset;
