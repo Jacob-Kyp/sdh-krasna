@@ -97,17 +97,24 @@ function drawQR(ctx,url,x,y,size,fg,bg){
  ctx.fillStyle=bg;ctx.fillRect(x,y,size,size);ctx.fillStyle=fg;
  for(let r=0;r<m.n;r++)for(let c=0;c<m.n;c++)if(m.at(r,c))ctx.fillRect(Math.floor(x+(c+pad)*cell),Math.floor(y+(r+pad)*cell),Math.ceil(cell),Math.ceil(cell));
 }
-const QR_TARGETS=[['Web (úvodní stránka)',ORIGIN+'/'],['Nábor – „Chci se přidat“ (O nás)',ORIGIN+'/#onas'],['Přehled sezóny',ORIGIN+'/#sezona'],['Kalendář závodů',ORIGIN+'/#kalendar']];
+const targets=()=>{
+ const seen=new Set(),out=[['Web (úvodní stránka)',ORIGIN+'/']];
+ document.querySelectorAll('#menu a[href^="#"]').forEach(a=>{const h=a.getAttribute('href');if(h==='#dashboard'||seen.has(h))return;seen.add(h);out.push([a.textContent.replace(/NOVÉ/,'').replace(/[^\p{L}\p{N} ]+/gu,'').trim(),ORIGIN+'/'+h])});
+ if(!seen.has('#sezona'))out.push(['Přehled sezóny',ORIGIN+'/#sezona']);
+ out.push(['Nábor: formulář „Chci se přidat“ (O nás)',ORIGIN+'/#onas']);
+ return out;
+};
+const targetOpts=T=>T.map((t,i)=>'<option value="'+i+'">'+esc(t[0])+'</option>').join('');
 function openQR(){
- const d=$('#dlg');
+ const d=$('#dlg'),T=targets();
  d.innerHTML='<h2>📱 QR kód</h2><p class="mut small">Pro plakáty, auto nebo dres. Kdo ho vyfotí telefonem, otevře stránku.</p>'+
- '<label class="full">Kam má vést<select id="qr-t">'+QR_TARGETS.map((t,i)=>'<option value="'+i+'">'+esc(t[0])+'</option>').join('')+'<option value="x">Vlastní adresa…</option></select></label>'+
+ '<label class="full">Kam má odkaz vést<select id="qr-t">'+targetOpts(T)+'<option value="x">Vlastní adresa…</option></select></label>'+
  '<label class="full" id="qr-ul" hidden>Adresa<input id="qr-u" type="url" placeholder="https://" maxlength="300"></label>'+
  '<canvas id="qr-c" width="1000" height="1000" style="display:block;width:100%;max-width:260px;margin:12px auto;border-radius:8px;background:#fff"></canvas>'+
  '<p class="mut small" id="qr-url" style="text-align:center;word-break:break-all"></p><p class="small" id="xmsg" role="status"></p>'+
  '<div class="row"><button class="pri" data-qrdl>⬇️ Stáhnout PNG</button><button data-qrdl="svg">⬇️ Stáhnout SVG</button><button data-close>Zavřít</button></div>';
  const sel=$('#qr-t'),inp=$('#qr-u');
- const url=()=>sel.value==='x'?(inp.value.trim()||ORIGIN+'/'):QR_TARGETS[+sel.value][1];
+ const url=()=>sel.value==='x'?(inp.value.trim()||ORIGIN+'/'):T[+sel.value][1];
  const draw=()=>{$('#qr-ul').hidden=sel.value!=='x';const u=url();try{const c=$('#qr-c');drawQR(c.getContext('2d'),u,0,0,1000,'#121311','#ffffff');$('#qr-url').textContent=u;toast('')}catch{toast('Tuhle adresu se nepodařilo zakódovat (je moc dlouhá).')}};
  sel.onchange=draw;inp.oninput=draw;draw();
  d.querySelectorAll('[data-qrdl]').forEach(b=>b.onclick=async()=>{
@@ -172,7 +179,7 @@ async function drawDiplom(c,o){
  x.fillStyle='#b45309';const ts=fitText(x,(o.typ||'').toUpperCase(),s=>'700 '+s+'px '+FD,120,W-420,60);x.font='700 '+ts+'px '+FD;x.fillText((o.typ||'').toUpperCase(),W/2,y+ts+20);y+=ts+20;
  x.fillStyle='#5b5f52';x.font='500 46px '+FB;x.fillText('se uděluje',W/2,y+80);y+=80;
  x.fillStyle='#1c1e1a';const ns=fitText(x,o.jmeno||'',s=>'800 '+s+'px '+FD,230,W-420,90);x.font='800 '+ns+'px '+FD;x.fillText(o.jmeno||'',W/2,y+ns);y+=ns+10;
- x.strokeStyle='#b45309';x.lineWidth=3;x.beginPath();x.moveTo(W/2-420,y+20);x.lineTo(W/2+420,y+20);x.stroke();
+ {const nw=x.measureText(o.jmeno||'').width/2;x.strokeStyle='#b45309';x.lineWidth=3;x.beginPath();x.moveTo(W/2-nw,y+20);x.lineTo(W/2+nw,y+20);x.stroke()}
  if(o.text){x.fillStyle='#3a3e35';x.font='500 52px '+FB;wrap(x,o.text,W-520).slice(0,4).forEach((l,i)=>x.fillText(l,W/2,y+95+i*66))}
  x.fillStyle='#1c1e1a';x.font='500 44px '+FB;x.textAlign='left';x.fillText((o.misto?o.misto+', ':'')+(o.datum||''),210,H-210);
  x.textAlign='right';x.strokeStyle='#1c1e1a';x.lineWidth=2;x.beginPath();x.moveTo(W-640,H-240);x.lineTo(W-210,H-240);x.stroke();
@@ -195,7 +202,7 @@ async function pdfFromCanvas(c,dpi){
 }
 const pickKind=k=>({story:{w:1080,h:1920,dpi:200,name:'plakat-story'},a4:{w:1654,h:2339,dpi:200,name:'plakat-A4'}}[k]);
 async function openPoster(){
- const d=$('#dlg');await fonts();
+ const d=$('#dlg'),PT=targets();await fonts();
  d.innerHTML='<h2>🖼️ Plakát pozvánky</h2><p class="mut small">Vyplň údaje, vedle se hned kreslí náhled. Stáhneš ho jako obrázek nebo PDF.</p>'+
  '<form id="xp" class="xform" onsubmit="return false">'+
  '<label class="full">Nadpis<input name="title" value="Pozvánka na soutěž" maxlength="60"></label>'+
@@ -205,12 +212,12 @@ async function openPoster(){
  '<label class="full">Místo<input name="place" value="" placeholder="Hřiště v Krásné" maxlength="80"></label>'+
  '<label class="full">Dodatek<input name="line" value="Občerstvení zajištěno, vstup volný." maxlength="120"></label>'+
  '<label>Formát<select name="kind"><option value="story">Instagram story (9:16)</option><option value="a4">A4 na tisk</option></select></label>'+
- '<label class="chk"><input type="checkbox" name="qr" checked> QR kód na web</label>'+
+ '<label class="chk"><input type="checkbox" name="qr" checked> QR kód</label>'+'<label class="full">QR vede na<select name="qrt">'+targetOpts(PT)+'</select></label>'+
  '<label class="chk"><input type="checkbox" name="light"> Světlý (úsporný tisk)</label></form>'+
  '<canvas id="xp-c" style="display:block;width:100%;max-width:300px;margin:12px auto;border-radius:10px;border:1px solid var(--line)"></canvas><p class="small" id="xmsg" role="status"></p>'+
  '<div class="row"><button class="pri" data-xpdl="png">⬇️ Obrázek</button><button data-xpdl="pdf">⬇️ PDF</button><button data-close>Zavřít</button></div>';
  const f=$('#xp');let t=0;
- const vals=()=>{const k=pickKind(f.kind.value);return {w:k.w,h:k.h,title:f.title.value,sub:f.sub.value,date:f.date.value,time:f.time.value,place:f.place.value,line:f.line.value,qr:f.qr.checked?ORIGIN+'/':null,light:f.light.checked}};
+ const vals=()=>{const k=pickKind(f.kind.value);return {w:k.w,h:k.h,title:f.title.value,sub:f.sub.value,date:f.date.value,time:f.time.value,place:f.place.value,line:f.line.value,qr:f.qr.checked?PT[+f.qrt.value][1]:null,light:f.light.checked}};
  const paint=()=>drawPoster($('#xp-c'),vals());
  f.addEventListener('input',()=>{clearTimeout(t);t=setTimeout(paint,150)});f.addEventListener('change',paint);paint();
  d.querySelectorAll('[data-xpdl]').forEach(b=>b.onclick=async()=>{
@@ -278,15 +285,15 @@ async function openPush(){
 }
 async function pushToggle(on){
  try{
+  if(on){const perm=await Notification.requestPermission();if(perm!=='granted'){toast('Upozornění nebyla povolena.');return}}
   const reg=await navigator.serviceWorker.ready;let s=await reg.pushManager.getSubscription();
   if(!on){if(s){const ep=s.endpoint;await s.unsubscribe();try{await sb.from('push_odber').delete().eq('endpoint',ep)}catch{}}toast('Upozornění vypnuta.');return}
-  const perm=await Notification.requestPermission();if(perm!=='granted'){toast('Upozornění nebyla povolena.');return}
   s=s||await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64(VAPID)});
   const j=s.toJSON();
   const {error}=await sb.from('push_odber').insert({endpoint:j.endpoint,p256dh:j.keys.p256dh,auth:j.keys.auth,zarizeni:isIOS?'iphone':/Android/.test(navigator.userAgent)?'android':'pocitac'});
   if(error&&error.code!=='23505')throw error;
   toast('✅ Hotovo, upozornění máš zapnutá.');setTimeout(openPush,900);
- }catch{toast('Zapnutí se nepovedlo. Zkus to prosím znovu.')}
+ }catch(er){toast('Zapnutí se nepovedlo: '+(er&&(er.message||er.name)||'neznámá chyba'))}
 }
 function openSend(){
  const d=$('#dlg');

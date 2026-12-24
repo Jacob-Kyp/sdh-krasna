@@ -323,9 +323,6 @@ function mapExtras(L,m,groups){
   L.circle(HOME,{radius:k*1000,color:'#facc15',weight:1,opacity:.4,fill:false,dashArray:'3 7',interactive:false}).addTo(m);
   L.marker([HOME[0]+k/111.2,HOME[1]],{interactive:false,icon:L.divIcon({className:'fx-ring-l',html:'<span>'+k+' km</span>',iconSize:[50,16],iconAnchor:[25,8]})}).addTo(m);
  });
- groups.forEach(g=>{const ms=g.rs.filter(r=>ran(r)&&+r.rank>=1&&+r.rank<=3);if(!ms.length)return;
-  const best=Math.min(...ms.map(r=>+r.rank)),n=ms.length;
-  L.marker(g.c,{interactive:false,zIndexOffset:500,icon:L.divIcon({className:'fx-medal',html:'<span title="'+n+'× na bedně">'+['🥇','🥈','🥉'][best-1]+(n>1?'<i>'+n+'</i>':'')+'</span>',iconSize:[26,26],iconAnchor:[-6,26]})}).addTo(m)});
  L.circleMarker(far.c,{radius:22,color:'#facc15',weight:2,fill:false,dashArray:'4 4',interactive:false}).addTo(m);
 }
 
