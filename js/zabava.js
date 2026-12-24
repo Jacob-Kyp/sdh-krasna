@@ -430,6 +430,26 @@ let memeImg=null,memeSrc='',memeTxt=-1;
 const memIds=()=>{const d=data.nastaveni.find(x=>x.id==='memfoto');return Array.isArray(d?.fotky)?d.fotky.filter(x=>/^[a-z0-9]{6,30}$/.test(x)):[]};
 const memUrl=(id,mini)=>{try{return sb.storage.from('foto').getPublicUrl('memy/'+(mini?'mini/':'')+id+'.jpg').data.publicUrl}catch{return ''}};
 const memePool=()=>[...memIds().map(id=>({src:memUrl(id),th:memUrl(id,1)})),...data.galerie.filter(g=>isImg(g.photo)).map(g=>({src:g.photo,th:g.photo}))].filter(p=>p.src);
+// posouvání a přibližování fotky (memy i PF): x,y v rozsahu -1..1, z = přiblížení
+const mPos={x:0,y:0,z:1},pPos={x:0,y:0,z:1};
+function coverDraw(g,img,W,H,s){
+ const k=Math.max(W/img.width,H/img.height)*s.z,dw=img.width*k,dh=img.height*k;
+ s.mx=Math.max(0,(dw-W)/2);s.my=Math.max(0,(dh-H)/2);
+ s.x=Math.max(-1,Math.min(1,s.x));s.y=Math.max(-1,Math.min(1,s.y));
+ g.drawImage(img,(W-dw)/2+s.x*s.mx,(H-dh)/2+s.y*s.my,dw,dh);
+}
+function photoMove(cv,s,redraw,zoomId,resetId){
+ cv.style.touchAction='none';cv.style.cursor='grab';
+ let last=null;
+ cv.onpointerdown=e=>{last={x:e.clientX,y:e.clientY};try{cv.setPointerCapture(e.pointerId)}catch{}cv.style.cursor='grabbing'};
+ cv.onpointermove=e=>{if(!last)return;const r=cv.getBoundingClientRect(),f=cv.width/r.width,dx=(e.clientX-last.x)*f,dy=(e.clientY-last.y)*f;last={x:e.clientX,y:e.clientY};
+  if(s.mx>0)s.x+=dx/s.mx;if(s.my>0)s.y+=dy/s.my;redraw()};
+ cv.onpointerup=cv.onpointercancel=()=>{last=null;cv.style.cursor='grab'};
+ const z=document.getElementById(zoomId);if(z)z.oninput=()=>{s.z=+z.value;redraw()};
+ const b=document.getElementById(resetId);if(b)b.onclick=()=>{posReset(s,zoomId);redraw()};
+}
+function posReset(s,zoomId){s.x=0;s.y=0;s.z=1;const z=document.getElementById(zoomId);if(z)z.value=1}
+const moveUi=(zid,rid)=>'<div class="row" style="align-items:center;gap:10px"><label style="flex:1 1 180px;margin:0">🔍 Přiblížení<input type="range" id="'+zid+'" min="1" max="3" step="0.05" value="1"></label><button type="button" class="small" id="'+rid+'">↺ Vycentrovat</button></div><p class="small mut" style="margin:4px 0 0">Fotku posuneš tažením prstem po náhledu.</p>';
 const MEME_CATS=['Strojník','Savice','Koš','Proudaři','Trenér','Závody','Tým','Mimo závody'];
 const MEME_ICON={'Strojník':'🚒','Savice':'🧵','Koš':'🧺','Proudaři':'💦','Trenér':'📣','Závody':'🏁','Tým':'👥','Mimo závody':'🍻'};
 function memeCatGuess(t){
@@ -468,13 +488,13 @@ function openMeme(){
  const pool=memePool();
  dlg('<h2>📸 '+esc(T('memy','nadpis'))+'</h2><div class="row"><button class="pri" data-fun="mdice">🎲 Hodit kostkou</button><button class="small" data-fun="mtext">🎲 Jiný text</button><button class="small" data-fun="mphoto">🎲 Jiná fotka</button></div>'+
   '<div class="fun-mcats" role="group" aria-label="Typ memu">'+memeCatsHtml()+'</div>'+'<canvas id="mcv" width="1080" height="1080" style="width:100%;max-width:360px;display:block;margin:12px auto;border-radius:8px;background:#272a24" role="img" aria-label="Náhled memu"></canvas><p id="mmsg" class="small mut" role="status"></p>'+
-  '<label>Text nahoře<input id="mtop" maxlength="90"></label><label>Text dole<input id="mbot" maxlength="90"></label>'+
+  moveUi('mz','mzr')+'<label>Text nahoře<input id="mtop" maxlength="90"></label><label>Text dole<input id="mbot" maxlength="90"></label>'+
   '<details><summary class="small">🖼️ Vybrat fotku sám ('+pool.length+')</summary><div class="fun-pics fun-pscroll">'+pool.map((p,i)=>'<button data-fun="mpic" data-src="'+esc(p.src)+'" aria-label="Fotka '+(i+1)+'"><img src="'+esc(p.th)+'" alt="" loading="lazy"></button>').join('')+'</div><label>Vlastní fotka z mobilu<input type="file" accept="image/*" id="mfile"></label></details>'+
   '<div class="row">'+(downloads?'<button class="pri" data-fun="mdl">⬇️ Stáhnout</button>':'')+'<button data-fun="mshare">📤 Sdílet</button><button data-close>Zavřít</button></div>'+
   (admin()?'<p class="small"><button class="small" data-fun="edit" data-k="memy">⚙️ Texty a fotky memů</button></p>':''));
  memeImg=null;memeSrc='';
- $('#mtop').oninput=$('#mbot').oninput=drawMeme;
- $('#mfile').onchange=e=>{const f=e.target.files[0];if(!f)return;const i=new Image();i.onload=()=>{memeImg=i;memeSrc='';drawMeme()};i.src=URL.createObjectURL(f)};
+ $('#mtop').oninput=$('#mbot').oninput=drawMeme;posReset(mPos,'mz');photoMove($('#mcv'),mPos,drawMeme,'mz','mzr');
+ $('#mfile').onchange=e=>{const f=e.target.files[0];if(!f)return;const i=new Image();i.onload=()=>{memeImg=i;memeSrc='';posReset(mPos,'mz');drawMeme()};i.src=URL.createObjectURL(f)};
  memeDice('both');
 }
 function memeDice(what){
@@ -491,10 +511,10 @@ function memeDice(what){
  }
  drawMeme();
 }
-function memePic(src){memeSrc=src;$('#mmsg').textContent='Načítám fotku…';const i=new Image();if(!String(src).startsWith('data:'))i.crossOrigin='anonymous';i.onload=()=>{if(memeSrc!==src)return;memeImg=i;$('#mmsg').textContent='';drawMeme()};i.onerror=()=>{$('#mmsg').textContent='Tuhle fotku se nepodařilo načíst, hoď kostkou znovu.'};i.src=src}
+function memePic(src){memeSrc=src;$('#mmsg').textContent='Načítám fotku…';const i=new Image();if(!String(src).startsWith('data:'))i.crossOrigin='anonymous';i.onload=()=>{if(memeSrc!==src)return;memeImg=i;posReset(mPos,'mz');$('#mmsg').textContent='';drawMeme()};i.onerror=()=>{$('#mmsg').textContent='Tuhle fotku se nepodařilo načíst, hoď kostkou znovu.'};i.src=src}
 function drawMeme(){
  const cv=$('#mcv');if(!cv)return;const g=cv.getContext('2d'),W=1080;let H=1080;
- if(memeImg){H=Math.round(Math.min(1350,Math.max(720,W*memeImg.height/memeImg.width)));cv.height=H;const k=Math.max(W/memeImg.width,H/memeImg.height);g.drawImage(memeImg,(W-memeImg.width*k)/2,(H-memeImg.height*k)/2,memeImg.width*k,memeImg.height*k)}
+ if(memeImg){H=Math.round(Math.min(1350,Math.max(720,W*memeImg.height/memeImg.width)));cv.height=H;coverDraw(g,memeImg,W,H,mPos)}
  else{cv.height=H;g.fillStyle='#272a24';g.fillRect(0,0,W,H);g.fillStyle='#bcbfb1';g.font='600 40px system-ui';g.textAlign='center';g.fillText('Vyber fotku',W/2,H/2)}
  const F=fs=>'900 '+fs+'px Impact,"Arial Black",system-ui,sans-serif',max=W-60;
  const wrap=(t,fs)=>{g.font=F(fs);const out=[];let cur='';for(const w of t.split(' ')){const x=cur?cur+' '+w:w;if(!cur||g.measureText(x).width<=max)cur=x;else{out.push(cur);cur=w}}if(cur)out.push(cur);return out};
@@ -997,13 +1017,13 @@ function openPF(){
  const pool=memePool(),Y=pfYear();
  dlg('<h2>🎆 PF '+Y+'</h2><div class="row"><button class="pri" data-fun="pfdice">🎲 Hodit kostkou</button><button class="small" data-fun="pftext">🎲 Jiné přání</button><button class="small" data-fun="pfphoto">🎲 Jiná fotka</button></div>'+
   '<canvas id="pfcv" width="1080" height="1350" style="width:100%;max-width:360px;display:block;margin:12px auto;border-radius:8px;background:#1c1f1a" role="img" aria-label="Náhled novoročenky"></canvas><p id="pfmsg" class="small mut" role="status"></p>'+
-  '<label>Přání<input id="pfw" maxlength="120"></label><label class="fun-chk"><input type="checkbox" id="pfs" checked> Čísla ze sezóny '+(Y-1)+'</label>'+
+  moveUi('pfz','pfzr')+'<label>Přání<input id="pfw" maxlength="120"></label><label class="fun-chk"><input type="checkbox" id="pfs" checked> Čísla ze sezóny '+(Y-1)+'</label>'+
   '<details><summary class="small">🖼️ Vybrat fotku sám ('+pool.length+')</summary><div class="fun-pics fun-pscroll">'+pool.map((p,i)=>'<button data-fun="pfpic" data-src="'+esc(p.src)+'" aria-label="Fotka '+(i+1)+'"><img src="'+esc(p.th)+'" alt="" loading="lazy"></button>').join('')+'</div><label>Vlastní fotka z mobilu<input type="file" accept="image/*" id="pffile"></label></details>'+
   '<div class="row">'+(downloads?'<button class="pri" data-fun="pfdl">⬇️ Stáhnout</button>':'')+'<button data-fun="pfshare">📤 Sdílet</button><button data-close>Zavřít</button></div>'+
   (admin()?'<p class="small"><button class="small" data-fun="edit" data-k="pf">⚙️ Texty přání</button></p>':''));
  pfImg=null;pfSrc='';
- $('#pfw').oninput=drawPF;$('#pfs').onchange=drawPF;
- $('#pffile').onchange=e=>{const f=e.target.files[0];if(!f)return;const i=new Image();i.onload=()=>{pfImg=i;pfSrc='';drawPF()};i.src=URL.createObjectURL(f)};
+ $('#pfw').oninput=drawPF;posReset(pPos,'pfz');photoMove($('#pfcv'),pPos,drawPF,'pfz','pfzr');$('#pfs').onchange=drawPF;
+ $('#pffile').onchange=e=>{const f=e.target.files[0];if(!f)return;const i=new Image();i.onload=()=>{pfImg=i;pfSrc='';posReset(pPos,'pfz');drawPF()};i.src=URL.createObjectURL(f)};
  pfDice('both');
 }
 function pfDice(what){
@@ -1012,11 +1032,11 @@ function pfDice(what){
  if(what!=='photo'){const L=T('pf','prani');let i=Math.floor(Math.random()*L.length);if(L.length>1&&i===pfWish)i=(i+1)%L.length;pfWish=i;$('#pfw').value=String(L[i]||'').replace(/\{rok\}/gi,pfYear())}
  drawPF();
 }
-function pfPic(src){pfSrc=src;$('#pfmsg').textContent='Načítám fotku…';const i=new Image();if(!String(src).startsWith('data:'))i.crossOrigin='anonymous';i.onload=()=>{if(pfSrc!==src)return;pfImg=i;$('#pfmsg').textContent='';drawPF()};i.onerror=()=>{$('#pfmsg').textContent='Tuhle fotku se nepodařilo načíst, hoď kostkou znovu.'};i.src=src}
+function pfPic(src){pfSrc=src;$('#pfmsg').textContent='Načítám fotku…';const i=new Image();if(!String(src).startsWith('data:'))i.crossOrigin='anonymous';i.onload=()=>{if(pfSrc!==src)return;pfImg=i;posReset(pPos,'pfz');$('#pfmsg').textContent='';drawPF()};i.onerror=()=>{$('#pfmsg').textContent='Tuhle fotku se nepodařilo načíst, hoď kostkou znovu.'};i.src=src}
 function drawPF(){
  const cv=$('#pfcv');if(!cv)return;const g=cv.getContext('2d'),W=1080,H=1350,Y=String(pfYear());
  g.fillStyle='#1c1f1a';g.fillRect(0,0,W,H);
- if(pfImg){const k=Math.max(W/pfImg.width,H/pfImg.height);g.drawImage(pfImg,(W-pfImg.width*k)/2,(H-pfImg.height*k)/2,pfImg.width*k,pfImg.height*k)}
+ if(pfImg)coverDraw(g,pfImg,W,H,pPos)
  let gr=g.createLinearGradient(0,0,0,380);gr.addColorStop(0,'rgba(0,0,0,.65)');gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(0,0,W,380);
  gr=g.createLinearGradient(0,H-660,0,H);gr.addColorStop(0,'rgba(0,0,0,0)');gr.addColorStop(.4,'rgba(0,0,0,.72)');gr.addColorStop(1,'rgba(0,0,0,.92)');g.fillStyle=gr;g.fillRect(0,H-660,W,660);
  // ohňostroj nahoře
