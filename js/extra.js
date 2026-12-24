@@ -313,7 +313,7 @@ async function sendPush(){
  toast('Odesílám…');
  try{const {data:r,error}=await sb.functions.invoke('poslat-push',{body:{title:f.t.value.trim()||'SDH Krásná',body:f.b.value.trim(),url:f.u.value||'/'}});
   if(error)throw error;toast('✅ Odesláno ('+(r&&r.odeslano!=null?r.odeslano:'?')+' zařízení).')}
- catch{toast('Odeslání se nepovedlo. Zkus se odhlásit a přihlásit.')}
+ catch(er){let m='';try{const j=await er.context.json();m=j.error||''}catch{}toast('Odeslání se nepovedlo'+(m?': '+m:'')+'.')}
 }
 
 /* ---------- 7) Nabídky v menu a ve Správě ---------- */
