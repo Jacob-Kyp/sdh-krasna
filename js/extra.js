@@ -13,7 +13,7 @@ const toast=t=>{const m=document.getElementById('xmsg');if(m)m.textContent=t};
 
 /* ---------- 1) Světlý / tmavý režim ---------- */
 const MODES=['auto','light','dark'],MODE_TXT={auto:'🌓 Vzhled: podle telefonu',light:'☀️ Vzhled: světlý',dark:'🌙 Vzhled: tmavý'};
-const mode=()=>{const m=ls.get('sdh-theme');return MODES.includes(m)?m:'auto'};
+const mode=()=>'auto';
 const systemLight=()=>matchMedia('(prefers-color-scheme:light)').matches;
 const effective=()=>{const m=mode();return m==='auto'?(systemLight()?'light':'dark'):m};
 function applyTheme(){
@@ -375,7 +375,7 @@ function navPlace(){
  const nav=document.getElementById('menu');if(!nav)return;
  let box=document.getElementById('xnav');
  if(!box){box=document.createElement('div');box.id='xnav';const insta=nav.querySelector('a.insta');nav.insertBefore(box,insta||null)}
- box.innerHTML='<button type="button" id="themebtn" data-xtheme></button>'+
+ box.innerHTML=''+
   (standalone()?'':'<button type="button" data-xinst>📲 Aplikace na ploše</button>')+
   (pushOk()||isIOS?'<button type="button" data-xnotif>🔔 Upozornění</button>':'');
  applyTheme();
@@ -396,8 +396,7 @@ async function openWeek(){
 
 document.addEventListener('click',async e=>{
  const t=e.target,q=s=>t.closest(s);
- if(q('[data-xtheme]')){ls.set('sdh-theme',MODES[(MODES.indexOf(mode())+1)%3]);applyTheme();return}
- if(q('[data-xinst]')){installApp();return}
+  if(q('[data-xinst]')){installApp();return}
  if(q('[data-xnotif]')){openPush();return}
  const px=q('[data-xpush]');if(px){pushToggle(px.dataset.xpush==='on');return}
  const bx=q('[data-xbn]');if(bx){ls.set('xbn-'+bx.dataset.xbn+'-'+today.slice(0,4),'1');bx.closest('.xbn').remove();return}
