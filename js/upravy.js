@@ -6,13 +6,13 @@ const rec=id=>(typeof data!=='undefined'&&data.nastaveni||[]).find(x=>x.id===id)
 const tmap=()=>{const m=rec('texty').map;return m&&typeof m==='object'?m:{}};
 const omap=()=>{const m=rec('poradi').map;return m&&typeof m==='object'?m:{}};
 const isAdm=()=>{try{return !!canWrite&&!asVisitor}catch{return false}};
-// text i s emoji, které v nadpisu nahradila ikona (js/ikony.js)
-const raw=n=>window.Ikony?Ikony.raw(n):n.data,put=(n,t)=>{if(window.Ikony)Ikony.set(n,t);else n.data=t};
+// text i s emoji, které na stránce nahradily ikony (js/ikony.js); part = pokračování textu za ikonou, patří k hlavnímu uzlu
+const raw=n=>window.Ikony?Ikony.raw(n):n.data,put=(n,t)=>{if(window.Ikony)Ikony.set(n,t);else n.data=t},part=n=>!!window.Ikony&&Ikony.part(n);
 const SKIP='script,style,textarea,input,select,canvas,svg,[data-noxl],.upr-ui,.fun-edit';
 
 // ===== Texty =====
 function fixNode(n,map){
- const p=n.parentElement;if(!p||p.closest(SKIP))return;
+ const p=n.parentElement;if(!p||p.closest(SKIP)||part(n))return;
  const o=ORIG.has(n)?ORIG.get(n):raw(n),k=o.trim();if(!k)return;
  const v=Object.prototype.hasOwnProperty.call(map,k)?map[k]:null;
  if(v!=null&&v!==''){const nd=o.replace(k,()=>v);if(raw(n)!==nd){ORIG.set(n,o);put(n,nd)}}
@@ -32,7 +32,7 @@ const pageKey=()=>{try{return page()}catch{return 'dashboard'}};
 const TOP=':scope > :is(section,article,details,div.card,a.card,button.card,a.tipcta,div.hero,div.tiles,div.fun-grid,div.fun-top)';
 const INNER=[['.fun-top','Smrček a hláška dne'],['.fun-grid','Hry'],['.grid2','Karty'],['.pgrid','Partneři'],['.tiles','Dlaždice']];
 // Text pro klíč bloku: bez tlačítek a poznámek jen pro správce (✏️, „skryto“), ať je klíč stejný pro správce i návštěvníky.
-const otext=el=>{if(!el)return '';let s='';const w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT);let n;while((n=w.nextNode())&&s.length<80){const p=n.parentElement,x=p&&p.closest('button,small,.fun-edit');if(x&&x!==el&&el.contains(x))continue;s+=origOf(n)}return s.replace(/\s+/g,' ').trim()};
+const otext=el=>{if(!el)return '';let s='';const w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT);let n;while((n=w.nextNode())&&s.length<80){const p=n.parentElement,x=p&&p.closest('button,small,.fun-edit');if(x&&x!==el&&el.contains(x)||part(n))continue;s+=origOf(n)}return s.replace(/\s+/g,' ').trim()};
 const DIST=['lastres','fun-mascot','fun-qday','goal','tipcta','hero','tiles','fun-grid','fun-top','ahero','trn','fun-tm'];
 function keyOf(el,sibs){
  if(el.dataset.ok)return 'k:'+el.dataset.ok;if(el.id)return '#'+el.id;if(el.dataset.sec)return 's:'+el.dataset.sec;
@@ -87,14 +87,15 @@ function setMode(m){
 function textAt(e){
  let n=null;
  try{if(document.caretRangeFromPoint){const r=document.caretRangeFromPoint(e.clientX,e.clientY);n=r&&r.startContainer}else if(document.caretPositionFromPoint){const p=document.caretPositionFromPoint(e.clientX,e.clientY);n=p&&p.offsetNode}}catch{}
- if(n&&n.nodeType===3&&n.data.trim()&&e.target.contains(n)&&!n.parentElement.closest(SKIP))return n;
- const w=document.createTreeWalker(e.target,NodeFilter.SHOW_TEXT);let x;while((x=w.nextNode()))if(x.data.trim()&&!x.parentElement.closest(SKIP))return x;return null;
+ if(n&&window.Ikony)n=Ikony.main(n);
+ if(n&&n.nodeType===3&&raw(n).trim()&&e.target.contains(n)&&!n.parentElement.closest(SKIP))return n;
+ const w=document.createTreeWalker(e.target,NodeFilter.SHOW_TEXT);let x;while((x=w.nextNode()))if(!part(x)&&raw(x).trim()&&!x.parentElement.closest(SKIP))return x;return null;
 }
 function editText(node){
  const o=origOf(node).trim(),cur=raw(node).trim(),map=tmap(),has=Object.prototype.hasOwnProperty.call(map,o);
  const d=document.getElementById('dlg');
  d.innerHTML='<div data-noxl><h2>✏️ Upravit text</h2><p class="small mut">Změna platí všude na webu, kde je přesně stejný text. Čísla a jména, která web počítá sám, se mohou příště zase změnit.</p>'+
-  '<p class="small"><b>Původní:</b> '+esc(o)+'</p><form id="uprf"><label>Nový text<textarea name="t" rows="3" maxlength="500">'+esc(cur)+'</textarea></label>'+
+  '<p class="small" data-bezikon><b>Původní:</b> '+esc(o)+'</p><form id="uprf"><label>Nový text<textarea name="t" rows="3" maxlength="500">'+esc(cur)+'</textarea></label>'+
   '<p id="err" class="err" role="alert"></p><div class="row"><button class="pri">Uložit</button>'+(has?'<button type="button" data-upr="reset">↩ Vrátit původní</button>':'')+'<button type="button" data-close>Zrušit</button></div></form></div>';
  if(!d.open)d.showModal();
  const save=async v=>{const m={...tmap()};if(v==null||v===o)delete m[o];else m[o]=v;try{await db.doc('nastaveni/texty').set({map:m});d.close()}catch{const er=document.getElementById('err');if(er)er.textContent='Uložení se nepovedlo. Zkus to znovu.'}};

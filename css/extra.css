@@ -25,8 +25,21 @@ nav:has(#xnav) a.insta{margin-top:auto}
 
 .xdevg{display:grid;gap:10px;margin:8px 0}.xdevp{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0}
 .xdev{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:6px}
-/* ikony v nadpisech (js/ikony.js) */
-html.vz svg.xh{display:inline-block;width:1em;height:1em;max-width:none;margin:0 .36em 0 0;vertical-align:-.13em;flex:none;color:var(--accent)}
-html.vz :is(button,a.btn) svg.xh{width:1.15em;height:1.15em;margin-right:.45em;vertical-align:-.22em;color:inherit}
-html.vz small svg.xh{margin-right:.3em;color:inherit}
-html.vz :is(h1,h2,h3) button.fun-edit svg.xh{margin:0;vertical-align:-.15em}
+/* ikony místo emoji (js/ikony.js) */
+html.vz svg.xh{display:inline-block;width:1.1em;height:1.1em;max-width:none;margin:0;vertical-align:-.18em;flex:none;color:inherit;pointer-events:none}
+html.vz svg.xh.xl{margin-right:.4em}
+html.vz :is(h1,h2,h3,h4,summary) svg.xh{width:1em;height:1em;vertical-align:-.13em;color:var(--accent)}
+html.vz :is(h1,h2,h3,h4) svg.xh.xl{margin-right:.36em}
+html.vz :is(h1,h2,h3,h4,summary) :is(button,small) svg.xh,html.vz .hero svg.xh{color:inherit}
+html.vz :is(.tile>i,.fx-gi,.xbn-i) svg.xh{color:var(--accent);width:1.2em;height:1.2em;vertical-align:top}
+html.vz .xw{display:inline-block}
+html.vz svg.xm1{color:#facc15!important}html.vz svg.xm2{color:#cbd5e1!important}html.vz svg.xm3{color:#e0935a!important}html.vz svg.xm4{color:#b08968!important}
+html.vz[data-theme=light] svg.xm1{color:#b07d00!important}html.vz[data-theme=light] svg.xm2{color:#6b7683!important}html.vz[data-theme=light] svg.xm3{color:#a85a1f!important}html.vz[data-theme=light] svg.xm4{color:#7a5a3a!important}
+html.vz .tile[data-chart]::after,html.vz #menu a.hid::after{content:"";width:14px;height:14px;background:currentColor;-webkit-mask:var(--im) center/contain no-repeat;mask:var(--im) center/contain no-repeat}
+html.vz .tile[data-chart]::after{--im:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 3v16a2 2 0 0 0 2 2h16'/%3E%3Cpath d='m19 9-5 5-4-4-3 3'/%3E%3C/svg%3E")}
+html.vz #menu a.hid::after{display:inline-block;flex:none;margin-left:8px;--im:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.8 10.8 0 0 1-1.444 2.49'/%3E%3Cpath d='M14.084 14.158a3 3 0 0 1-4.242-4.242'/%3E%3Cpath d='M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143'/%3E%3Cpath d='m2 2 20 20'/%3E%3C/svg%3E")}
+html.vz input#q[type=search]{padding-left:38px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238a8f80' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m21 21-4.34-4.34'/%3E%3Ccircle cx='11' cy='11' r='8'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:12px center;background-size:17px}
+/* malé dlaždice na mobilu: ikona nesmí překrýt popisek */
+@media(max-width:480px){html.vz .tiles>.tile{padding-left:12px;padding-right:10px}html.vz .tile>i{top:10px;right:9px}html.vz .tile>i svg.xh{width:15px;height:15px}html.vz .tile>span{font-size:.66rem;letter-spacing:.03em}}
+/* na počítači je vpravo nahoře Přihlásit/Odhlásit, ať nezakrývá křížek banneru */
+@media (min-width:1100px){.xbn{margin-right:130px}}

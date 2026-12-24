@@ -304,7 +304,7 @@ function installApp(){
   ios:'<ol class="xsteps"><li>Otevři web v <b>Safari</b> (v jiném prohlížeči to na iPhonu nejde).</li><li>Dole klepni na <b>Sdílet</b> (čtvereček se šipkou nahoru).</li><li>Sjeď v nabídce dolů a vyber <b>Přidat na plochu</b>.</li><li>Vpravo nahoře potvrď <b>Přidat</b>.</li><li>Ikonu <b>SDH Krásná</b> najdeš na ploše. Web otevírej odtud.</li></ol><p class="mut small">Upozornění na iPhonu fungují jen z aplikace přidané na plochu (iOS 16.4 a novější).</p>',
   and:(deferred?'<div class="row" style="margin:0 0 10px"><button class="pri" data-xinstgo>📲 Nainstalovat teď</button></div><p class="mut small">Nebo ručně:</p>':'')+'<ol class="xsteps"><li>Otevři web v <b>Chrome</b>.</li><li>Vpravo nahoře klepni na <b>⋮</b> (tři tečky).</li><li>Vyber <b>Přidat na plochu</b> nebo <b>Nainstalovat aplikaci</b>.</li><li>Potvrď <b>Nainstalovat</b> a ikonu <b>SDH Krásná</b> najdeš na ploše.</li></ol>'
  };
- const draw=k=>{d.innerHTML='<h2>📲 Aplikace na ploše</h2><div class="xtabs" role="tablist"><button type="button" role="tab" class="'+(k==='ios'?'on':'')+'" data-xtab="ios" aria-selected="'+(k==='ios')+'">🍎 iPhone</button><button type="button" role="tab" class="'+(k==='and'?'on':'')+'" data-xtab="and" aria-selected="'+(k==='and')+'">🤖 Android</button></div>'+tabs[k]+'<p class="mut small">Aplikace se otevře na celou obrazovku a rychleji se načítá i při slabém signálu.</p><div class="row"><button data-close>Zavřít</button></div>'};
+ const draw=k=>{d.innerHTML='<h2>📲 Aplikace na ploše</h2><div class="xtabs" role="tablist"><button type="button" role="tab" class="'+(k==='ios'?'on':'')+'" data-xtab="ios" aria-selected="'+(k==='ios')+'">🍎 iPhone</button><button type="button" role="tab" class="'+(k==='and'?'on':'')+'" data-xtab="and" aria-selected="'+(k==='and')+'">🤖 Android</button></div>'+tabs[k]+'<p class="mut small">Aplikace se otevře na celou obrazovku a rychleji se načítá i při slabém signálu. Otevři ji z plochy a v menu tam najdeš i <b>Upozornění</b>.</p><div class="row"><button data-close>Zavřít</button></div>'};
  draw(isIOS?'ios':'and');
  d.onclick=async e=>{const t=e.target.closest('[data-xtab]');if(t){draw(t.dataset.xtab);return}
   if(e.target.closest('[data-xinstgo]')&&deferred){deferred.prompt();try{await deferred.userChoice}catch{}deferred=null;d.close();navPlace()}};
@@ -448,14 +448,14 @@ function navPlace(){
  if(!box){box=document.createElement('div');box.id='xnav';const insta=nav.querySelector('a.insta');nav.insertBefore(box,insta||null)}
  box.innerHTML=''+
   (standalone()?'':'<button type="button" data-xinst>📲 Aplikace na ploše</button>')+
-  (pushOk()||isIOS?'<button type="button" data-xnotif>🔔 Upozornění</button>':'');
+  (standalone()&&pushOk()?'<button type="button" data-xnotif>🔔 Upozornění</button>':'');
  applyTheme();
 }
 function badge(){
  const el=document.getElementById('spbadge');if(!el)return;
  let n=0;
  try{if(admin()){n=(window.Sezona?Sezona.openCount():0)+(window.Vazba?Vazba.openCount():0)}}catch{}
- el.textContent=n?String(n):'';el.hidden=!n;
+ const s=n?String(n):'';if(el.textContent!==s)el.textContent=s;if(el.hidden!==!n)el.hidden=!n;
 }
 function toolsCard(){
  if(!admin())return '';

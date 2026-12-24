@@ -1612,7 +1612,7 @@ function openRozd(){
   '<rect x="146" y="76" width="108" height="42" rx="12" fill="transparent" pointer-events="all"/></g>'+
   '<g id="rzpuff" opacity="0" pointer-events="none"><circle cx="152" cy="28" r="8" fill="#f4f3ec"/><circle cx="142" cy="16" r="6" fill="#f4f3ec"/><circle cx="134" cy="6" r="4" fill="#f4f3ec"/></g>'+
   '<g id="rzspray" opacity="0" pointer-events="none"><path d="M160 42 Q135 14 110 20 M160 42 Q160 12 160 4 M160 42 Q185 14 210 20" stroke="#38bdf8" stroke-width="5" fill="none" stroke-linecap="round"/></g>'+
-  '<text id="rzbub" x="236" y="250" class="ses-lbl" opacity="0">💨 vzduch!</text></svg>'+
+  '<text id="rzbub" x="236" y="250" class="ses-lbl" opacity="0">vzduch!</text></svg>'+
   '<div class="row"><button class="pri" id="rzgo">▶️ Start</button><button id="rzbtn" class="roz-btn" aria-pressed="false" disabled>🔧 Páčka</button></div>'+
   '<p id="rzmsg" class="small" role="status">Ťukni na Start. Strojník dá plyn a voda se rozběhne hadicí.</p><div id="rzres"></div><div class="row"><button data-fun="rozdelovac">🔄 Znovu</button><button data-close>Zavřít</button></div>');
  const svg=$('#rzs'),lev=$('#rzlev');

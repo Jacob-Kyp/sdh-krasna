@@ -335,7 +335,7 @@ const section=(t,b)=>'<section class="card"><h2>'+t+'</h2>'+b+'</section>';
 
 function filters(search){
  const years=[...new Set(['2026','2027',...data.zavody.map(r=>String(r.date).slice(0,4))])].sort().reverse();
- return '<div class="row">'+(search?'<input id="q" type="search" placeholder="🔍 Hledat závod" aria-label="Hledat" value="'+esc(F.q)+'">':'')+
+ return '<div class="row">'+(search?'<input id="q" type="search" placeholder="Hledat závod" aria-label="Hledat" value="'+esc(F.q)+'">':'')+
  '<select data-f="c" aria-label="Kategorie">'+opt([['muzi','Muži'],['dorost','Dorost'],['','Muži i dorost']],F.c)+'</select>'+
  '<select data-f="y" aria-label="Rok">'+opt([['','Všechny roky'],...years.map(y=>[y,y])],F.y)+'</select>'+
  '<select data-f="l" aria-label="Liga">'+opt([['','Všechny ligy'],...Object.keys(LEAGUES).filter(l=>l!=='Trénink').map(l=>[l,l])],F.l)+'</select></div>';
@@ -483,7 +483,7 @@ function sprava(){
  const cnt=n=>n?' <small class="mut">('+n+' nových)</small>':'';
  const nab=adm&&window.Sezona?fold('Nábor','✋ Nábor – formulář a zájemci'+cnt(Sezona.openCount()),inner(Sezona.form())+'<h3 style="margin:14px 0 6px;font-size:1rem">Zájemci o nábor</h3>'+inner(Sezona.list())):'';
  const vaz=adm&&window.Vazba?fold('Zpětná vazba','💬 Zpětná vazba – formulář a odpovědi'+cnt(Vazba.openCount()),inner(Vazba.list())):'';
- return '<h1 data-ikony="vse">⚙️ Admin panel</h1><p class="mut">Tohle vidí jen správci. Návštěvníci tu nic nemají.</p>'+
+ return '<h1>⚙️ Admin panel</h1><p class="mut">Tohle vidí jen správci. Návštěvníci tu nic nemají.</p>'+
   (asVisitor?'<section class="card" style="border:2px dashed var(--accent)"><p>👀 Právě si prohlížíš web jako návštěvník. Náhled vypneš v části „Co uvidí návštěvníci“ níž.</p></section>':'')+
   (adm&&X?X.weeklyCard():'')+
   (adm?backupCard()+migrateCard():'')+
@@ -1110,7 +1110,7 @@ function deep(){
 async function shareLink(key,title,b){
  const url=location.origin+location.pathname+'#'+key;
  if(navigator.share){try{await navigator.share({title:title+' · SDH Krásná',url});return}catch(e){if(e.name==='AbortError')return}}
- try{await navigator.clipboard.writeText(url);const t=b.textContent;b.textContent='✓ Odkaz zkopírován';setTimeout(()=>{b.textContent=t},2000)}
+ try{await navigator.clipboard.writeText(url);const t=window.Ikony?Ikony.text(b):b.textContent;b.textContent='✓ Odkaz zkopírován';setTimeout(()=>{b.textContent=t},2000)}
  catch{prompt('Zkopírujte odkaz:',url)}
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-share]');if(!b||!b.dataset.share)return;e.stopPropagation();shareLink(b.dataset.share,b.dataset.title||'',b)});
