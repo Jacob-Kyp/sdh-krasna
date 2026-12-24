@@ -22,3 +22,10 @@ nav:has(#xnav) a.insta{margin-top:auto}
 .xask{position:fixed;left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:60;max-width:420px;margin:0 auto;background:var(--card2);border:1px solid var(--accent);border-radius:16px;padding:14px 16px;display:grid;gap:6px;box-shadow:0 14px 40px rgba(0,0,0,.45)}.xask i{color:var(--mut)}.xpres{flex-wrap:wrap}
 .xflash{bottom:calc(70px + env(safe-area-inset-bottom))}
 .spbadge{margin-left:8px;background:var(--accent);color:var(--on);border-radius:10px;padding:1px 8px;font-size:.8rem;font-weight:700;vertical-align:middle}
+
+.xdevg{display:grid;gap:10px;margin:8px 0}.xdevp{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0}
+.xdev{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:6px}
+svg.xic{width:20px;height:20px;vertical-align:-4px;margin-right:8px;flex:none}
+button svg.xic,a.btn svg.xic{width:18px;height:18px;margin-right:6px}
+h3 svg.xic,summary b svg.xic{width:18px;height:18px}
+html.vz button svg.xic,html.vz a.btn svg.xic{color:inherit}

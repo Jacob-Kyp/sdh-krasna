@@ -231,7 +231,8 @@ function remind(id){
  if(!ms.length)t=one?'Hráč nemá žádný dluh. 👏':'Nikdo nemá dluh. 👏';
  else if(one){const x=ms[0];t='💰 '+x.m.name+', máš nezaplacené pokuty za '+kc(sumOf(x.l))+':\n'+x.l.map(p=>'• '+(p.nazev||'Pokuta')+' ('+day(p.datum)+') – '+kc(p.castka)).join('\n')+'\nPlatbu předej správci. 🙏'}
  else t='💰 Dluhy v týmu ('+day(today)+'):\n'+ms.sort((a,b)=>sumOf(b.l)-sumOf(a.l)).map(x=>'• '+x.m.name+' – '+kc(sumOf(x.l))).join('\n')+'\nCelkem '+kc(ms.reduce((a,x)=>a+sumOf(x.l),0))+'. Platbu předejte správci. 🙏';
- dlg('<h2>📣 Připomenutí dluhu</h2><p class="mut small">Zkopíruj text a pošli ho do skupiny nebo hráči.</p><textarea id="pkrt" rows="'+Math.min(14,t.split('\n').length+1)+'" style="width:100%">'+esc(t)+'</textarea><div class="row"><button class="pri" data-pk-rcopy>📋 Zkopírovat</button>'+(navigator.share?'<button data-pk-rshare>📤 Sdílet</button>':'')+'<button data-close>Zavřít</button></div>',one?id:'');
+ const push=ms.length&&window.Extra&&Extra.pushTo?'<h3 style="margin:16px 0 6px;font-size:1rem">Poslat upozornění do telefonu</h3><p class="mut small" style="margin:0 0 6px">Zprávu dostane jen ten, koho zaškrtneš. Přijde jen členům se zapnutými upozorněními.</p><fieldset class="full pk-who" id="pkrwho"><legend>Komu</legend>'+ms.map(x=>'<label><input type="checkbox" name="rcl" value="'+esc(x.m.id)+'" checked> '+esc(x.m.name)+' <span class="mut small">'+kc(sumOf(x.l))+'</span></label>').join('')+'</fieldset><label class="full">Text zprávy <span class="mut small">({jmeno}, {castka} a {pocet} se doplní u každého zvlášť)</span><textarea id="pkrpt" rows="3" style="width:100%">{jmeno}, máš nezaplacené pokuty za {castka} ({pocet}). Platbu předej správci.</textarea></label><div class="row"><button class="pri" data-pk-rsend>📣 Poslat upozornění vybraným</button></div><p id="pkrmsg" class="small" role="status"></p>':'';
+ dlg('<h2>📣 Připomenutí dluhu</h2><p class="mut small">Zkopíruj text a pošli ho do skupiny nebo hráči.</p><textarea id="pkrt" rows="'+Math.min(14,t.split('\n').length+1)+'" style="width:100%">'+esc(t)+'</textarea><div class="row"><button class="pri" data-pk-rcopy>📋 Zkopírovat</button>'+(navigator.share?'<button data-pk-rshare>📤 Sdílet</button>':'')+'<button data-close>Zavřít</button></div>'+push,one?id:'');
 }
 
 function dashCard(){
@@ -253,13 +254,26 @@ const finePay=(p,d)=>put('pokuty',p.id,{...stripId(p),stav:'zaplacena',zaplaceno
 const stripId=p=>{const {id,...r}=p;return r};
 const reopen=id=>()=>{if(id&&$('#dlg').open)detail(id)};
 document.addEventListener('click',async e=>{
- const t=e.target.closest('[data-pk-tab],[data-pk-remind],[data-pk-rcopy],[data-pk-rshare],[data-pk-rpm],[data-pk-rpo],[data-pk-rpprint],[data-pk-rpcsv],[data-pk-new],[data-pk-new2],[data-pk-dl],[data-pk-f],[data-pk-clen],[data-pk-pay],[data-pk-unpay],[data-pk-delf],[data-pk-payall],[data-pk-ok],[data-pk-no],[data-pk-ok-all],[data-pk-bnew],[data-pk-delb],[data-pk-knew],[data-pk-seed],[data-pk-kup],[data-pk-kdn],[data-pk-kedit],[data-pk-kdel],[data-pk-udel]');
+ const t=e.target.closest('[data-pk-tab],[data-pk-remind],[data-pk-rcopy],[data-pk-rshare],[data-pk-rsend],[data-pk-rpm],[data-pk-rpo],[data-pk-rpprint],[data-pk-rpcsv],[data-pk-new],[data-pk-new2],[data-pk-dl],[data-pk-f],[data-pk-clen],[data-pk-pay],[data-pk-unpay],[data-pk-delf],[data-pk-payall],[data-pk-ok],[data-pk-no],[data-pk-ok-all],[data-pk-bnew],[data-pk-delb],[data-pk-knew],[data-pk-seed],[data-pk-kup],[data-pk-kdn],[data-pk-kedit],[data-pk-kdel],[data-pk-udel]');
  if(!t||!isA())return;const d=t.dataset,inDlg=!!t.closest('dialog'),cl=inDlg?($('#dlg').dataset.pkc||''):'';
  const finById=id=>P.pokuty.find(p=>p.id===id);
  if(d.pkTab){P.tab=d.pkTab;render();return}
  if('pkNew' in d){fineForm();return}
  if(d.pkNew2!==undefined){fineForm({clen:d.pkNew2});return}
  if(d.pkRemind){remind(d.pkRemind);return}
+ if('pkRsend' in d){
+  const ids=[...document.querySelectorAll('#pkrwho input[name=rcl]:checked')].map(i=>i.value),tpl=($('#pkrpt').value||'').trim(),msg=$('#pkrmsg');
+  if(!ids.length){msg.textContent='Zaškrtni aspoň jednoho člena.';return}
+  if(!tpl){msg.textContent='Napiš text zprávy.';return}
+  if(!confirm('Poslat upozornění '+ids.length+' '+(ids.length===1?'členovi':'členům')+'?'))return;
+  t.disabled=true;msg.textContent='Odesílám…';const ok=[],no=[],bad=[];
+  for(const id of ids){
+   const m=memb(id),l=P.pokuty.filter(p=>p.clen===id&&p.stav==='potvrzena');if(!m||!l.length)continue;
+   const body=tpl.replace(/\{jmeno\}/g,m.name).replace(/\{castka\}/g,kc(sumOf(l))).replace(/\{pocet\}/g,l.length+(l.length===1?' pokuta':l.length<5?' pokuty':' pokut'));
+   try{(await Extra.pushTo(id,'Nezaplacené pokuty',body,'/#pokuty'))?ok.push(m.name):no.push(m.name)}catch{bad.push(m.name)}
+  }
+  t.disabled=false;
+  msg.textContent=(ok.length?'✓ Odesláno: '+ok.join(', ')+'. ':'')+(no.length?'Nemají zapnutá upozornění: '+no.join(', ')+'. ':'')+(bad.length?'Nepovedlo se: '+bad.join(', ')+'.':'');return}
  if('pkRcopy' in d){const ta=$('#pkrt');try{await navigator.clipboard.writeText(ta.value);t.textContent='✓ Zkopírováno'}catch{ta.select();document.execCommand('copy');t.textContent='✓ Zkopírováno'}return}
  if('pkRshare' in d){try{await navigator.share({text:$('#pkrt').value})}catch{}return}
  if(d.pkRpm){P.rp={m:d.pkRpm,o:0};render();return}

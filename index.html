@@ -265,7 +265,7 @@ body.upr-txt :is(#view,#dlg,#menu) :is(h1,h2,h3,h4,p,li,td,th,span,b,a,button,la
 <div id="shade" hidden></div>
 <nav id="menu" aria-label="Menu">
 <div class="brand">SDH Krásná</div>
-<a href="#sprava" id="m-sprava" hidden>⚙️ Správa<span id="spbadge" class="spbadge" hidden></span></a><a href="#dashboard">📊 Dashboard</a><a href="#aktuality">📰 Aktuality</a><a class="subm" href="#tipovacka">🎯 Tipovačka</a><a class="subm" href="#galerie">🖼️ Galerie</a><a href="#zabava">🎉 Zábava</a><a href="#kalendar">📅 Kalendář</a><a href="#statistiky">📈 Detailní statistiky</a><a class="subm" href="#denik">📓 Tréninkový deník</a><a class="subm" href="#trener">🤖 AI Trenér</a><a href="#mapa">🗺️ Mapa závodů</a><a href="#onas">🚒 O nás</a><a class="subm" href="#tym">👥 Náš Tým</a><a href="#pokuty" hidden>💰 Pokuty</a><a class="subm" href="#partneri">🤝 Partneři</a>
+<a href="#sprava" id="m-sprava" hidden>⚙️ Admin panel<span id="spbadge" class="spbadge" hidden></span></a><a href="#dashboard">📊 Dashboard</a><a href="#aktuality">📰 Aktuality</a><a class="subm" href="#tipovacka">🎯 Tipovačka</a><a class="subm" href="#galerie">🖼️ Galerie</a><a href="#zabava">🎉 Zábava</a><a href="#kalendar">📅 Kalendář</a><a href="#statistiky">📈 Detailní statistiky</a><a class="subm" href="#denik">📓 Tréninkový deník</a><a class="subm" href="#trener">🤖 AI Trenér</a><a href="#mapa">🗺️ Mapa závodů</a><a href="#onas">🚒 O nás</a><a class="subm" href="#tym">👥 Náš Tým</a><a href="#pokuty" hidden>💰 Pokuty</a><a class="subm" href="#partneri">🤝 Partneři</a>
 <a class="insta" href="https://www.instagram.com/sdh_krasna" target="_blank" rel="noopener">📷 Náš Instagram</a>
 </nav>
 <div class="wrap">
@@ -477,18 +477,24 @@ function pointsTile(done){
 }
 function sprava(){
  if(!canWrite)return '';
- const adm=!asVisitor;
- return '<h1>⚙️ Správa</h1><p class="mut">Tohle vidí jen správci. Návštěvníci tu nic nemají.</p>'+
+ const adm=!asVisitor,X=window.Extra,I=h=>X&&X.ico?X.ico(h):h;
+ const inner=h=>String(h).replace(/^<section class="card"[^>]*>(<h2>[\s\S]*?<\/h2>)?/,'').replace(/<\/section>$/,'');
+ const fold=(k,t,b)=>'<details class="card fold" data-sec="'+esc(k)+'"'+(secState().includes(k)?' open':'')+'><summary><h2>'+t+'</h2></summary>'+b+'</details>';
+ const cnt=n=>n?' <small class="mut">('+n+' nových)</small>':'';
+ const nab=adm&&window.Sezona?fold('Nábor','✋ Nábor – formulář a zájemci'+cnt(Sezona.openCount()),inner(Sezona.form())+'<h3 style="margin:14px 0 6px;font-size:1rem">Zájemci o nábor</h3>'+inner(Sezona.list())):'';
+ const vaz=adm&&window.Vazba?fold('Zpětná vazba','💬 Zpětná vazba – formulář a odpovědi'+cnt(Vazba.openCount()),inner(Vazba.list())):'';
+ return I('<h1>⚙️ Admin panel</h1><p class="mut">Tohle vidí jen správci. Návštěvníci tu nic nemají.</p>'+
   (asVisitor?'<section class="card" style="border:2px dashed var(--accent)"><p>👀 Právě si prohlížíš web jako návštěvník. Náhled vypneš v části „Co uvidí návštěvníci“ níž.</p></section>':'')+
-  (adm&&window.Extra?Extra.weeklyCard():'')+
+  (adm&&X?X.weeklyCard():'')+
   (adm?backupCard()+migrateCard():'')+
   visCard()+
-  (adm&&window.Sezona?Sezona.form()+Sezona.list():'')+(adm&&window.Vazba?Vazba.list():'')+
+  nab+vaz+
   (adm&&window.Logy?Logy.card():'')+
-  (adm&&window.Extra?Extra.toolsCard():'')+
+  (adm&&X&&X.devicesCard?X.devicesCard():'')+
+  (adm&&X?X.toolsCard():'')+
   (adm&&downloads?foldSec('💾 Záloha dat','<p class="mut small">Stáhne závody, tým, odznaky i náklady do jednoho souboru.</p><div class="row"><button data-backup>💾 Stáhnout zálohu</button></div><p data-backupmsg role="status"></p>'):'')+
   (adm?'<section class="card"><h2>📊 Přehled sezóny</h2><p class="mut small">Výsledky, bedny a časy za celý rok na jedné stránce. Odkaz můžeš poslat komukoli, i bez přihlášení.</p><a class="btn" href="#sezona">Otevřít přehled sezóny</a></section>':'')+
-  (adm?'<section class="card"><h2>🛠️ Úpravy textů a pořadí</h2><p class="mut small">Přepiš jakýkoli text na webu nebo změň pořadí bloků. Otevři stránku, kterou chceš upravit, a klepni na tlačítko 🛠️ vpravo dole.</p></section>':'');
+  (adm?'<section class="card"><h2>🛠️ Úpravy textů a pořadí</h2><p class="mut small">Přepiš jakýkoli text na webu nebo změň pořadí bloků. Otevři stránku, kterou chceš upravit, a klepni na tlačítko 🛠️ vpravo dole.</p></section>':''));
 }
 function dashboard(){
  const all=filt(races()),done=all.filter(ran),t=done.filter(counted).map(time),best=t.length?Math.min(...t):null;

@@ -1,6 +1,6 @@
 // SDH Krásná – Zábava (hry, vtipné statistiky a hasičské hovadiny).
 // Načítá se až po hlavním skriptu v index.html a používá jeho funkce a data.
-// Každá část jde vypnout v Dashboard → ⚙️ Správa → „Co uvidí návštěvníci“ → skupina Zábava.
+// Každá část jde vypnout v Dashboard → ⚙️ Admin panel → „Co uvidí návštěvníci“ → skupina Zábava.
 /* global data,races,ran,counted,time,fmt,day,esc,lineup,errWhos,errPosts,playerStats,memberBadges,badgesOn,catOf,medal,
    sb,db,canWrite,see,today,render,$,opt,tbl,section,result,leagueLabel,going,training,byDate,isImg,POSTS,VIS,openDetail,
    downloads,armed,num,openTipRaces,tipsOk,seasonYear,sum,asVisitor,shrink,training */
