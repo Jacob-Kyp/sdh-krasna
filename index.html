@@ -10,7 +10,7 @@
 <link rel="icon" href="obrazky/ikony/icon-192.png">
 <link rel="apple-touch-icon" href="obrazky/ikony/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-title" content="SDH Krásná">
-<title>SDH Krásná – požární útok, výsledky a statistiky</title>
+<title>Hasiči Krásná (SDH) – požární útok, výsledky a kalendář</title>
 <meta name="google-site-verification" content="BlCzcxNF79KM1mtFWAydegVk03fjp_PiG8yMLOHISsc">
 <meta name="seznam-wmt" content="f9axjSdS7eVcpWeW15dgZSOoLbTtfNED">
 <meta name="description" content="Sbor dobrovolných hasičů Krásná (Beskydy): výsledky požárního útoku mužů a dorostu, kalendář soutěží MSL, BLHPS a VSP, statistiky a náš tým.">
@@ -264,7 +264,7 @@ body.upr-txt :is(#view,#dlg,#menu) :is(h1,h2,h3,h4,p,li,td,th,span,b,a,button,la
 <header><button id="burger" aria-label="Otevřít menu">☰</button><b>SDH Krásná</b><button id="lock" data-login>🔒 Přihlásit</button></header>
 <p class="mut" id="status">Načítám data…</p>
 <div id="live"></div>
-<main id="view"></main>
+<main id="view"><!--seo--><section class="card"><h1>Hasiči Krásná – SDH Krásná</h1><p>Sbor dobrovolných hasičů z obce Krásná v Beskydech. Běháme požární útok v Beskydské lize (BLHPS), Východoslezském poháru (VSP) a na pohárových soutěžích.</p><p><a href="/kalendar">Kalendář a výsledky závodů</a> · <a href="/aktuality">Aktuality</a> · <a href="/onas">O nás a nábor</a></p></section><!--/seo--></main>
 </div>
 <dialog id="dlg"></dialog>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
@@ -318,7 +318,7 @@ const gap=r=>winT(r)!=null&&time(r)!=null?Math.round((time(r)-winT(r))*1000)/100
 const skipAbs=m=>m.skipAbsence==='ano'||(!m.skipAbsence&&m.role==='Náhradník');
 const going=r=>Array.isArray(r.going)?r.going:[];
 const page=()=>{const p=pageRaw();return p==='dashboard'||p==='sezona'||see('tab_'+p)?p:'dashboard'};
-const pageRaw=()=>{const h=location.hash.slice(1);if(h.startsWith('clen-'))return 'tym';if(h.startsWith('aktualita-'))return 'aktuality';if(/^sezona(-\d{4})?$/.test(h))return 'sezona';return ['kalendar','statistiky','tym','galerie','onas','mapa','aktuality','tipovacka','partneri','zprava','zabava','trener','denik','pokuty'].includes(h)?h:'dashboard'};
+const pageRaw=()=>{const h=location.hash.slice(1)||location.pathname.slice(1);if(h.startsWith('clen-'))return 'tym';if(h.startsWith('aktualita-'))return 'aktuality';if(/^sezona(-\d{4})?$/.test(h))return 'sezona';return ['kalendar','statistiky','tym','galerie','onas','mapa','aktuality','tipovacka','partneri','zprava','zabava','trener','denik','pokuty'].includes(h)?h:'dashboard'};
 const CH=k=>' data-chart="'+k+'" role="button" tabindex="0" title="Ukázat graf"';
 const tile=(i,l,v,extra='',attr='')=>'<div class="tile"'+attr+'><i>'+i+'</i><span>'+l+'</span><b>'+v+'</b>'+extra+'</div>';
 const opt=(vals,sel)=>vals.map(([v,t])=>'<option value="'+esc(v)+'"'+(v===sel?' selected':'')+'>'+esc(t)+'</option>').join('');
@@ -1583,7 +1583,7 @@ document.addEventListener('click',async e=>{
 });
 document.addEventListener('change',e=>{const d=e.target.dataset;if(d.f){F[d.f]=e.target.value;limit=10;render()}if(d.cmp){cmp[d.cmp]=e.target.value;render()}});
 document.addEventListener('input',e=>{if(e.target.id==='q'){F.q=e.target.value;render()}});
-addEventListener('hashchange',()=>{menu(false);render();scrollTo(0,0);deep()});
+addEventListener('hashchange',()=>{if(location.pathname!=='/'&&location.hash)history.replaceState(null,'','/'+location.hash);menu(false);render();scrollTo(0,0);deep()});
 $('#dlg').addEventListener('close',()=>{if(location.hash.startsWith('#zavod-'))history.replaceState(null,'',location.pathname+location.search)});
 render();
 // --- Supabase: ukládání dat a přihlášení ---

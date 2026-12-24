@@ -1,0 +1,76 @@
+// Adresy /kalendar, /aktuality a /onas pro vyhledávače (přesměrování je ve vercel.json).
+// Vrátí index.html s vlastním titulkem, popisem a textem stránky přímo v HTML.
+// Web si po načtení obsah překreslí sám, takže pro návštěvníky se nic nemění.
+const fs = require('fs');
+const path = require('path');
+
+const WEB = 'https://sdh-krasna.vercel.app';
+const PAGES = {
+  kalendar: { title: 'Kalendář a výsledky závodů – Hasiči Krásná (SDH)', desc: 'Kalendář soutěží a výsledky požárního útoku hasičů z Krásné v Beskydech (BLHPS, VSP a pohárové soutěže).', h1: 'Kalendář a výsledky závodů' },
+  aktuality: { title: 'Aktuality – Hasiči Krásná (SDH)', desc: 'Novinky ze sboru dobrovolných hasičů Krásná v Beskydech: závody, akce a dění v týmu.', h1: 'Aktuality SDH Krásná' },
+  onas: { title: 'O nás a nábor – Hasiči Krásná (SDH)', desc: 'Sbor dobrovolných hasičů Krásná v Beskydech: kdo jsme, kde běháme požární útok a jak se k nám přidat.', h1: 'O nás – hasiči z Krásné' }
+};
+
+const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const day = d => String(d).split('-').reverse().map(Number).join('. ');
+const par = t => String(t || '').split(/\n{2,}/).map(p => '<p>' + esc(p) + '</p>').join('');
+
+function config(root) {
+  const cfg = fs.readFileSync(path.join(root, 'config.js'), 'utf8');
+  return { url: cfg.match(/url\s*:\s*['"]([^'"]+)['"]/)[1], key: cfg.match(/anonKey\s*:\s*['"]([^'"]+)['"]/)[1] };
+}
+
+async function rows({ url, key }, table) {
+  const r = await fetch(url + '/rest/v1/' + table + '?select=id,data', { headers: { apikey: key }, signal: AbortSignal.timeout(4000) });
+  if (!r.ok) throw new Error(table + ' ' + r.status);
+  return (await r.json()).map(x => ({ id: x.id, ...(x.data || {}) }));
+}
+
+// Text stránky. Skryté části (nastavení „Co uvidí návštěvníci“) se nevypisují.
+async function content(p, cfg) {
+  const settings = await rows(cfg, 'nastaveni');
+  const vis = settings.find(x => x.id === 'zobrazeni') || {};
+  const on = k => vis[k] !== false;
+  if (p === 'onas') {
+    const a = settings.find(x => x.id === 'onas') || {};
+    return (on('on_text') ? par(a.text) : '') + (on('on_nabor') ? '<h2>Nábor</h2>' + par(a.nabor) : '');
+  }
+  if (!on('tab_' + p)) return '';
+  if (p === 'aktuality') {
+    const l = (await rows(cfg, 'aktuality')).sort((a, b) => String(b.date).localeCompare(String(a.date))).slice(0, 10);
+    return l.map(n => '<h2>' + esc(n.title) + '</h2><p>' + esc(n.date ? day(n.date) : '') + '</p>' + par(n.text)).join('');
+  }
+  const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Prague' });
+  const all = (await rows(cfg, 'zavody')).filter(r => r.league !== 'Trénink' && /^\d{4}-\d{2}-\d{2}$/.test(r.date));
+  const item = r => '<li>' + day(r.date) + ' – ' + esc(r.name) + (r.league ? ' (' + esc(r.league === 'Jiné' && r.leagueOther ? r.leagueOther : r.league) + ')' : '') + (r.cat === 'dorost' ? ', dorost' : '') + (+r.rank > 0 ? ': ' + esc(r.rank) + '. místo' : '') + '</li>';
+  const next = all.filter(r => r.date >= today).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 20);
+  const past = all.filter(r => r.date < today).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 30);
+  return (next.length ? '<h2>Nadcházející závody</h2><ul>' + next.map(item).join('') + '</ul>' : '') +
+    (past.length ? '<h2>Poslední výsledky</h2><ul>' + past.map(item).join('') + '</ul>' : '');
+}
+
+function build(html, p, body) {
+  const m = PAGES[p], url = WEB + '/' + p;
+  const inner = '<section class="card"><h1>' + esc(m.h1) + '</h1>' + body + '<p><a href="/">Hasiči Krásná – úvod</a> · ' +
+    Object.keys(PAGES).filter(x => x !== p).map(x => '<a href="/' + x + '">' + esc(PAGES[x].h1) + '</a>').join(' · ') + '</p></section>';
+  // náhrada přes funkci, aby znaky $ v textech nic nerozbily
+  const swap = (s, re, to) => s.replace(re, () => to);
+  html = swap(html, /<title>[^<]*<\/title>/, '<title>' + esc(m.title) + '</title>');
+  html = swap(html, /<meta name="description" content="[^"]*">/, '<meta name="description" content="' + esc(m.desc) + '">');
+  html = swap(html, /<link rel="canonical" href="[^"]*">/, '<link rel="canonical" href="' + url + '">');
+  html = swap(html, /<meta property="og:url" content="[^"]*">/, '<meta property="og:url" content="' + url + '">');
+  return swap(html, /<!--seo-->[\s\S]*?<!--\/seo-->/, inner);
+}
+
+module.exports = async (req, res) => {
+  const p = new URL(req.url || '/', 'https://x').searchParams.get('p') || (req.query && req.query.p);
+  if (!Object.prototype.hasOwnProperty.call(PAGES, p)) { res.statusCode = 404; return res.end('Stránka nenalezena'); }
+  const root = process.cwd();
+  const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+  let body = '', ok = true;
+  try { body = await content(p, config(root)); } catch (e) { ok = false; console.error(e.message); }
+  res.setHeader('Content-Type', 'text/html; charset=utf-8');
+  res.setHeader('Cache-Control', ok ? 'public, max-age=0, s-maxage=600, stale-while-revalidate=3600' : 'no-store');
+  res.statusCode = 200;
+  res.end(build(html, p, body || '<p>' + esc(PAGES[p].desc) + '</p>'));
+};

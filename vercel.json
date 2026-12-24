@@ -1,0 +1,8 @@
+{
+  "functions": { "api/stranka.js": { "includeFiles": "{index.html,config.js}" } },
+  "rewrites": [
+    { "source": "/kalendar", "destination": "/api/stranka?p=kalendar" },
+    { "source": "/aktuality", "destination": "/api/stranka?p=aktuality" },
+    { "source": "/onas", "destination": "/api/stranka?p=onas" }
+  ]
+}
