@@ -18,3 +18,4 @@ nav:has(#xnav) a.insta{margin-top:auto}
 .log-last{display:block;margin-top:2px}
 @media(max-width:520px){.xform{grid-template-columns:1fr}.xbn b{font-size:1.25rem}}
 .xform label.chk{display:flex;flex-direction:row;align-items:center;justify-content:flex-start;text-align:left;gap:8px}.xform label.chk input{width:auto;flex:none;margin:0}
+.xtabs{display:flex;gap:6px;margin:8px 0 12px}.xtabs button{flex:1;padding:10px;border-radius:12px;border:1px solid var(--line);background:var(--card2);color:var(--fg);font:inherit;font-weight:600;cursor:pointer}.xtabs button.on{background:var(--accent);color:var(--on);border-color:var(--accent)}.xsteps{padding-left:22px;line-height:1.75;margin:0 0 10px}
