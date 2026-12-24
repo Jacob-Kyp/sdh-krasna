@@ -26,6 +26,22 @@ async function rows({ url, key }, table) {
   return (await r.json()).map(x => ({ id: x.id, ...(x.data || {}) }));
 }
 
+// Aktuality = ručně psané zprávy + automatické zprávy z výsledků závodů (stejně jako na webu)
+async function news(cfg, auto) {
+  const own = (await rows(cfg, 'aktuality')).map(n => ({ date: n.date, title: n.title, text: n.text }));
+  const num = v => parseFloat(String(v == null ? '' : v).replace(',', '.')) || 0;
+  const results = !auto ? [] : (await rows(cfg, 'zavody')).filter(r => r.league !== 'Trénink').map(r => {
+    const t = !r.np && num(r.left) > 0 && num(r.right) > 0 ? Math.max(num(r.left), num(r.right)) : 0;
+    const rank = num(r.rank);
+    if (!(r.np || r.text || rank || t)) return null;
+    const head = r.np ? 'neplatný pokus' : rank > 0 ? rank + '. místo' : 'výsledek';
+    const text = [t ? 'čas ' + t.toFixed(2).replace('.', ',') + ' s' : '', rank > 0 ? rank + '. místo' : '', r.cat === 'dorost' ? 'dorost' : 'muži'].filter(Boolean).join(', ');
+    return { date: r.date, title: r.name + ': ' + head, text: 'Požární útok, ' + text + '.' };
+  }).filter(Boolean);
+  return own.concat(results).sort((a, b) => String(b.date).localeCompare(String(a.date))).slice(0, 15)
+    .map(n => '<h2>' + esc(n.title) + '</h2><p>' + esc(n.date ? day(n.date) : '') + '</p>' + par(n.text)).join('');
+}
+
 // Text stránky. Skryté části (nastavení „Co uvidí návštěvníci“) se nevypisují.
 async function content(p, cfg) {
   const settings = await rows(cfg, 'nastaveni');
@@ -36,10 +52,7 @@ async function content(p, cfg) {
     return (on('on_text') ? par(a.text) : '') + (on('on_nabor') ? '<h2>Nábor</h2>' + par(a.nabor) : '');
   }
   if (!on('tab_' + p)) return '';
-  if (p === 'aktuality') {
-    const l = (await rows(cfg, 'aktuality')).sort((a, b) => String(b.date).localeCompare(String(a.date))).slice(0, 10);
-    return l.map(n => '<h2>' + esc(n.title) + '</h2><p>' + esc(n.date ? day(n.date) : '') + '</p>' + par(n.text)).join('');
-  }
+  if (p === 'aktuality') return news(cfg, on('autonews'));
   const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Prague' });
   const all = (await rows(cfg, 'zavody')).filter(r => r.league !== 'Trénink' && /^\d{4}-\d{2}-\d{2}$/.test(r.date));
   const item = r => '<li>' + day(r.date) + ' – ' + esc(r.name) + (r.league ? ' (' + esc(r.league === 'Jiné' && r.leagueOther ? r.leagueOther : r.league) + ')' : '') + (r.cat === 'dorost' ? ', dorost' : '') + (+r.rank > 0 ? ': ' + esc(r.rank) + '. místo' : '') + '</li>';
