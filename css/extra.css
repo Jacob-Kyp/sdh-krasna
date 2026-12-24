@@ -1,0 +1,20 @@
+/* Extra: banery, nabídky v menu, formuláře nástrojů */
+.xbn{display:flex;align-items:center;gap:14px;margin:0 0 14px;padding:14px 16px;border-radius:16px;border:1px solid var(--line);background:linear-gradient(120deg,color-mix(in srgb,var(--accent) 22%,var(--card)),var(--card))}
+.xbn-i{font-size:2.2rem;line-height:1}
+.xbn b{display:block;font-family:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;font-size:1.5rem;letter-spacing:.01em}
+.xbn span:not(.xbn-i){display:block;color:var(--mut);font-size:.95rem}
+.xbn>div{flex:1;min-width:0}
+.xbn-x{flex:none;border:0;background:transparent;color:var(--mut);font-size:1.1rem;padding:6px 10px;cursor:pointer}
+#xnav{display:grid;gap:8px;margin-top:18px}
+#xnav button{width:100%;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--fg);font:inherit;font-weight:600;cursor:pointer;text-align:center}
+nav a.insta{margin-top:12px}
+nav:has(#xnav) a.insta{margin-top:auto}
+.xform{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0}
+.xform label{display:grid;gap:4px;font-size:.9rem;color:var(--mut);min-width:0}
+.xform label.full{grid-column:1/-1}
+.xform label.chk{display:flex;align-items:center;gap:8px;color:var(--fg)}
+.xform input:not([type=checkbox]),.xform select,.xform textarea{width:100%;box-sizing:border-box;min-width:0}
+.xwk textarea,#dlg textarea[data-wk]{width:100%;box-sizing:border-box;font:inherit;font-size:.95rem;line-height:1.45;background:var(--card2);color:var(--fg);border:1px solid var(--line);border-radius:12px;padding:10px}
+.log-last{display:block;margin-top:2px}
+@media(max-width:520px){.xform{grid-template-columns:1fr}.xbn b{font-size:1.25rem}}
+.xform label.chk{display:flex;flex-direction:row;align-items:center;justify-content:flex-start;text-align:left;gap:8px}.xform label.chk input{width:auto;flex:none;margin:0}

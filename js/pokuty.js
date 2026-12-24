@@ -133,7 +133,7 @@ function tabNavrhy(){
 function tabPokuty(){
  const l=P.pokuty.filter(p=>(p.stav==='potvrzena'||p.stav==='zaplacena')&&(P.f==='vse'||(P.f==='dluh'?p.stav==='potvrzena':p.stav==='zaplacena')));
  return '<div class="row">'+[['vse','Vše'],['dluh','Nezaplacené'],['zapl','Zaplacené']].map(([k,t])=>'<button data-pk-f="'+k+'" class="'+(P.f===k?'on':'')+'">'+t+'</button>').join('')+'</div>'+
-  '<section class="card">'+tbl(['Datum','Hráč','Za co','Částka','Stav',''],l.sort((a,b)=>String(b.datum).localeCompare(String(a.datum))).map(p=>[day(p.datum),esc(nm(p.clen)),label(p)+(p.poznamka?'<br><span class="mut small">'+esc(p.poznamka)+'</span>':''),'<b>'+kc(p.castka)+'</b>',p.stav==='zaplacena'?'<span class="badge pk-ok">Zaplaceno</span>':'<span class="badge pk-due">Dluh</span>',fineBtns(p)]))+'</section>';
+  '<section class="card">'+tbl(['Datum','Hráč','Za co','Částka','Stav',''],l.sort((a,b)=>String(b.datum).localeCompare(String(a.datum))).map(p=>[day(p.datum),esc(nm(p.clen)),label(p)+(p.poznamka?'<br><span class="mut small">'+esc(p.poznamka)+'</span>':'')+(window.Logy&&Logy.stamp?'<br>'+Logy.stamp('pokuty',p.id):''),'<b>'+kc(p.castka)+'</b>',p.stav==='zaplacena'?'<span class="badge pk-ok">Zaplaceno</span>':'<span class="badge pk-due">Dluh</span>',fineBtns(p)]))+'</section>';
 }
 const fineBtns=p=>'<div class="pk-act">'+(p.stav==='zaplacena'?'<button data-pk-unpay="'+esc(p.id)+'" title="Vrátit platbu">↩</button>':'<button class="pri" data-pk-pay="'+esc(p.id)+'">Zaplaceno</button>')+'<button data-pk-delf="'+esc(p.id)+'" title="Smazat" aria-label="Smazat">🗑️</button></div>';
 

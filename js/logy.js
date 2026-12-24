@@ -20,8 +20,8 @@ const LBL=()=>LBLc||(LBLc={
  pokuty_katalog:{nazev:'Název',popis:'Popis',castka:'Částka',auto:'Navrhovat automaticky',poradi:'Pořadí',od:'Návrhy od data'},
  nastaveni:typeof VIS!=='undefined'?Object.fromEntries(VIS.flatMap(([,l])=>l)):{}
 });
-const CO={zavody:'závod',tym:'člena týmu',galerie:'položku v galerii',aktuality:'aktualitu',partneri:'partnera',odznaky:'odznak',nastaveni:'nastavení',hlasky:'hlášku',tipy:'tip',hra:'výsledek reakční hry',skore:'skóre ve hře',hlasy:'hlas v anketě',pokuty:'pokutu',pokladna:'záznam v pokladně',pokuty_katalog:'položku sazebníku pokut',pokuty_ucty:'účet člena pro pokuty'};
-const NAST={zobrazeni:'Co uvidí návštěvníci',cil:'Cíl sezóny',onas:'O nás',memfoto:'Fotky do memů',oscary:'Hasičské Oscary',zabava:'Zábava',zaloha:'Záloha dat'};
+const CO={zavody:'závod',tym:'člena týmu',galerie:'položku v galerii',aktuality:'aktualitu',partneri:'partnera',odznaky:'odznak',nastaveni:'nastavení',hlasky:'hlášku',tipy:'tip',hra:'výsledek reakční hry',skore:'skóre ve hře',hlasy:'hlas v anketě',nabor:'zájemce o nábor',zpetna_vazba:'zpětnou vazbu',pokuty:'pokutu',pokladna:'záznam v pokladně',pokuty_katalog:'položku sazebníku pokut',pokuty_ucty:'účet člena pro pokuty'};
+const NAST={zobrazeni:'Co uvidí návštěvníci',cil:'Cíl sezóny',onas:'O nás',memfoto:'Fotky do memů',oscary:'Hasičské Oscary',zabava:'Zábava',zaloha:'Záloha dat',nabor_form:'Formulář náboru',vazba_form:'Formulář zpětné vazby',banery:'Úvodní banery'};
 const UNDO=['zavody','tym','odznaky','nastaveni','galerie','aktuality','partneri'];
 const ICON={pridani:'➕',uprava:'✏️',smazani:'🗑️',prihlaseni:'🔑'};
 
@@ -36,6 +36,7 @@ function what(r){
  const t=r.tabulka,id=r.zaznam,n=isoDay(r.nazev||id||'');
  if(t==='zavody'&&race(id))return '<a href="#zavod-'+esc(id)+'">'+esc(n)+'</a>';
  if(t==='tym'&&member(id))return '<a href="#clen-'+esc(id)+'">'+esc(n)+'</a>';
+ if(t==='zpetna_vazba')return '';
  if(t==='nastaveni')return '„'+esc(NAST[id]||id)+'“';
  return n?'<b>'+esc(n)+'</b>':'';
 }
@@ -155,5 +156,27 @@ document.addEventListener('click',async e=>{
  try{await db.doc(r.tabulka+'/'+r.zaznam).set(r.pred);L.msg=r.akce==='smazani'?'✓ Záznam je zpátky na webu.':'✓ Vráceno do stavu před změnou.';L.rows=null;load(false,true)}
  catch{b.disabled=false;b.classList.remove('pri');b.textContent='Nepovedlo se, zkus to znovu'}
 });
-window.Logy={card};
+// ---------- „Naposledy upravil…“ u závodů a pokut (jen správci) ----------
+const LAST={};
+async function lastMap(t){
+ const c=LAST[t];if(c&&Date.now()-c.at<60000)return c.m;
+ const cl=client();if(!cl)return {};
+ let m={};
+ try{const {data:r}=await cl.from('logy').select('cas,kdo,akce,zaznam').eq('tabulka',t).order('cas',{ascending:false}).limit(500);
+  (r||[]).forEach(x=>{if(!m[x.zaznam])m[x.zaznam]=x})}catch{}
+ LAST[t]={at:Date.now(),m};return m;
+}
+const ago=c=>{const d=new Date(c),k=dkey(c),t=new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Prague'});
+ return (k===t?'dnes':new Date(c).toLocaleDateString('cs-CZ',{day:'numeric',month:'numeric',year:'numeric',timeZone:'Europe/Prague'}))+' v '+hhmm(c)};
+const who2=k=>!k?'neznámý':k==='mimo web'?'mimo web':String(k).split('@')[0];
+const stamp=(t,id)=>canWrite?'<span class="log-last small mut" data-loglast="'+esc(t)+'" data-logid="'+esc(id)+'"></span>':'';
+async function fill(){
+ if(!canWrite)return;
+ const els=[...document.querySelectorAll('[data-loglast]:not([data-logdone])')];if(!els.length)return;
+ const by={};els.forEach(e=>{(by[e.dataset.loglast]=by[e.dataset.loglast]||[]).push(e)});
+ for(const t of Object.keys(by)){const m=await lastMap(t);by[t].forEach(e=>{e.dataset.logdone='1';const x=m[e.dataset.logid];
+  e.textContent=x?'✏️ '+(x.akce==='pridani'?'Přidal ':'Naposledy upravil ')+who2(x.kdo)+' · '+ago(x.cas):''})}
+}
+let ft=0;new MutationObserver(()=>{clearTimeout(ft);ft=setTimeout(fill,150)}).observe(document.body,{childList:true,subtree:true});
+window.Logy={card,stamp};
 })();

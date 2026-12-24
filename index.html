@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#121311">
 <link rel="manifest" href="manifest.webmanifest">
+<script>try{if(localStorage.getItem("sdh-theme")==="light")document.documentElement.dataset.theme="light"}catch(e){}</script>
 <link rel="stylesheet" href="css/zabava.css">
 <link rel="stylesheet" href="css/trener.css">
 <link rel="icon" href="/favicon.ico" sizes="48x48">
@@ -254,6 +255,8 @@ body.upr-txt :is(#view,#dlg,#menu) :is(h1,h2,h3,h4,p,li,td,th,span,b,a,button,la
 <script defer src="/_vercel/insights/script.js"></script>
 <script>window.si=window.si||function(){(window.siq=window.siq||[]).push(arguments)}</script>
 <script defer src="/_vercel/speed-insights/script.js"></script>
+<link rel="stylesheet" href="css/extra.css">
+<link rel="stylesheet" href="css/svetly.css">
 </head>
 <body>
 <div id="shade" hidden></div>
@@ -476,7 +479,7 @@ function dashboard(){
  const shown=(planned?all.filter(r=>!ran(r)):done.slice().reverse()).filter(r=>!F.q||r.name.toLowerCase().includes(F.q.toLowerCase()));
  pbId=best==null?null:(done.find(r=>counted(r)&&time(r)===best)||{}).id||null;
  const nw=newsSorted()[0],ot=openTipRaces()[0];
- return '<h1>Týmový Dashboard</h1><p class="mut">Výsledky & Analýza SDH Krásná</p>'+filters(true)+
+ return (window.Extra?Extra.banner():'')+'<h1>Týmový Dashboard</h1><p class="mut">Výsledky & Analýza SDH Krásná</p>'+filters(true)+(window.Extra?Extra.weeklyCard():'')+
  resultCard()+backupCard()+migrateCard()+
  (see('countdown')?countdown():'')+
  (see('lastres')?lastResultCard():'')+
@@ -496,7 +499,7 @@ function dashboard(){
  (nw&&see('news')&&see('tab_aktuality')?newsCard(nw,true):'')+
  (see('costs')?costs():'')+
  (see('partners')?'<section class="card"><h2>💛 Podporují nás</h2><div class="lstrip">'+partners().map(p=>'<a href="#partneri" title="'+esc(p.name)+'">'+(logoSrc(p)?'<img src="'+esc(logoSrc(p))+'" alt="'+esc(p.name)+'" loading="lazy">':'<span>'+esc(p.name)+'</span>')+'</a>').join('')+'</div>'+(see('tab_partneri')?'<p style="margin-top:10px"><a href="#partneri">Všichni partneři a sponzoři →</a></p>':'')+'</section>':'')+
- (canWrite?'<h2 style="margin-top:26px">⚙️ Správa</h2>'+visCard()+(window.Logy?Logy.card():'')+(downloads?foldSec('💾 Záloha dat','<p class="mut small">Stáhne závody, tým, odznaky i náklady do jednoho souboru.</p><div class="row"><button data-backup>💾 Stáhnout zálohu</button></div><p data-backupmsg role="status"></p>'):''):'');
+ (canWrite?'<h2 style="margin-top:26px">⚙️ Správa</h2>'+visCard()+(window.Logy?Logy.card():'')+(window.Extra?Extra.toolsCard():'')+(downloads?foldSec('💾 Záloha dat','<p class="mut small">Stáhne závody, tým, odznaky i náklady do jednoho souboru.</p><div class="row"><button data-backup>💾 Stáhnout zálohu</button></div><p data-backupmsg role="status"></p>'):''):'');
 }
 
 const seasonYear=()=>F.y||(data.zavody.filter(r=>!training(r)&&ran(r)).map(r=>r.date.slice(0,4)).sort().pop()||today.slice(0,4));
@@ -1398,7 +1401,7 @@ function openDetail(id){
  const day2=data.zavody.filter(x=>x.date===r.date).sort(byDate);
  const ig=igLink(r.insta),link=(/^https:\/\//.test(r.video||'')?'<p><a href="'+esc(r.video)+'" target="_blank" rel="noopener">▶ Video útoku</a></p>':'')+(ig?'<p><a href="'+esc(ig)+'" target="_blank" rel="noopener">📷 Příspěvek na Instagramu</a></p>':'');
  const kv=a=>tbl(['',''],a.filter(x=>x[1]!==''&&x[1]!=null).map(([k,v])=>[k,esc(v)]));
- $('#dlg').innerHTML='<h2 data-detail="'+esc(r.id)+'">'+esc(r.name)+'</h2><p><span class="badge" '+col(r)+'>'+esc(leagueLabel(r))+'</span> '+day(r.date)+(r.cat==='dorost'?' · dorost':'')+'</p>'+(window.Fx?Fx.raceHero(r):'<h3>Výsledek</h3><p style="font-size:2rem"><b>'+result(r)+'</b></p>')+(typeof Fun!=='undefined'?Fun.excuseBlock(r):'')+
+ $('#dlg').innerHTML='<h2 data-detail="'+esc(r.id)+'">'+esc(r.name)+'</h2><p><span class="badge" '+col(r)+'>'+esc(leagueLabel(r))+'</span> '+day(r.date)+(r.cat==='dorost'?' · dorost':'')+'</p>'+(window.Logy?'<p style="margin:-6px 0 8px">'+Logy.stamp('zavody',r.id)+'</p>':'')+(window.Fx?Fx.raceHero(r):'<h3>Výsledek</h3><p style="font-size:2rem"><b>'+result(r)+'</b></p>')+(typeof Fun!=='undefined'?Fun.excuseBlock(r):'')+
  kv(window.Fx?[['Startovné (vidí jen správci)',canWrite&&feeOf(r)!=null?feeOf(r)+' Kč':''],['Spotřeba (vidí jen správci)',canWrite&&num(r.fuelUse)?String(num(r.fuelUse)).replace('.',',')+' l/100 km':'']]:[['Umístění',r.rank?r.rank+'.':''],['Vítěz',r.winner||winT(r)!=null?(r.winner||'?')+(winT(r)!=null?' ('+fmt(winT(r))+')':''):''],['Ztráta na vítěze',gap(r)!=null?(gap(r)<=0?'vítězství':'+'+fmt(gap(r))+' s'):winT(r)!=null?(r.np?'NP':'chybí náš čas'):''],['Levý proud',r.left?sec(r.left):''],['Pravý proud',r.right?sec(r.right):''],['Body',r.points],['Varianta',r.variant],['Povrch tratě',r.surface],['Povrch náběhu',r.surfaceRun],['Chyba / zdržení',errPosts(r).join(', ')],['Kdo chyboval',errWhos(r).map(id=>data.tym.find(m=>m.id===id)?.name).filter(Boolean).join(', ')],['Koš v kádi',r.kos],['Voda z mašiny',r.voda],['Voda na rozdělovači',r.rozd],['Výstřik',r.vystrik],['Poznámka',r.note],['Km tam',r.kmTam],['Km zpět',r.kmZpet],['Startovné (vidí jen správci)',canWrite&&feeOf(r)!=null?feeOf(r)+' Kč':''],['Spotřeba (vidí jen správci)',canWrite&&num(r.fuelUse)?String(num(r.fuelUse)).replace('.',',')+' l/100 km':'']])+errNotesHtml(r)+
  (!ran(r)&&data.tym.length?'<h3>Kdo jede ('+going(r).length+' / '+data.tym.length+')</h3><p>'+(going(r).map(i=>data.tym.find(m=>m.id===i)?.name).filter(Boolean).map(esc).join(', ')||'<span class="mut">Zatím nikdo nepotvrdil</span>')+'</p>':'')+(r.focus?'<h3>Trénink</h3><p>'+esc(r.focus)+'</p>':'')+(window.Fx?'':'<h3>Sestava na startu</h3><p>'+(names.map(esc).join(', ')||'<span class="mut">Nezapsána</span>')+'</p>')+(day2.length>1?'<p class="small mut">Ten den: '+day2.map(x=>esc(x.name)).join(' → ')+'</p>':'')+link+rozborHtml(r)+
  (!ran(r)?wxLine(r):'')+'<div class="row">'+(canWrite&&!training(r)&&r.date<=today?'<button class="pri" data-result="'+esc(r.id)+'">📝 Zapsat výsledek</button>':'')+(ran(r)&&canWrite&&!asVisitor?'<button class="pri" data-story="'+esc(r.id)+'">📸 Do stories</button>':'')+(window.Fx?Fx.detailBtns(r):'')+'<button data-share="zavod-'+esc(r.id)+'" data-title="'+esc(r.name)+'">🔗 Sdílet</button>'+(canWrite?'<button data-edit="'+esc(r.id)+'">Upravit</button><button data-del="zavody/'+esc(r.id)+'">Smazat</button>'+(canWrite&&r.series&&data.zavody.filter(x=>x.series===r.series&&x.date>=r.date).length>1?'<button data-delseries="'+esc(r.series)+'|'+esc(r.date)+'">Smazat tento a další v sérii ('+data.zavody.filter(x=>x.series===r.series&&x.date>=r.date).length+')</button>':'')+'':'')+'<button data-close>Zavřít</button></div><p id="err" role="alert"></p>';
@@ -1669,7 +1672,9 @@ document.addEventListener('click',e=>{if(e.target.closest('[data-login]'))openLo
 <script src="js/logy.js"></script>
 <script src="js/pokuty.js"></script>
 <script src="js/sezona.js"></script>
+<script src="js/qr.js"></script>
 <script src="js/vazba.js"></script>
+<script src="js/extra.js"></script>
 <script src="js/hromadne.js"></script>
 <script src="js/funkce.js"></script>
 <script src="js/upravy.js">

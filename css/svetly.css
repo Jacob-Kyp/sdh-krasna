@@ -1,0 +1,25 @@
+/* Světlý režim: přepíše barvy tmavého panelu. Zapíná se tlačítkem v menu. */
+html[data-theme=light]{--bg:#f4f3ec;--card:#ffffff;--card2:#ebe9dd;--line:#d4d2c3;--fg:#1c1e1a;--mut:#5b5f52;--silver:#4b5058;--red:#dc2626;--accent:#a16207;--on:#ffffff;--gold:#b45309;--blue:#0369a1;--green:#047857;--msl:#dc2626;--blhps:#d97706;--netr:#a21caf;--vsp:#0369a1;--poh:#047857;--tren:#737373;--jine:#6d28d9;color-scheme:light}
+html[data-theme=light] body{background:var(--bg);color:var(--fg)}
+html[data-theme=light] .card,html[data-theme=light] .tile{box-shadow:0 1px 3px rgba(40,40,20,.08)}
+html[data-theme=light] dialog{background:var(--card);color:var(--fg)}
+html[data-theme=light] dialog::backdrop{background:rgba(30,30,20,.45)}
+html[data-theme=light] nav{background:radial-gradient(circle at 100% 15%,color-mix(in srgb,var(--accent) 14%,transparent),transparent 55%),var(--bg)}
+html[data-theme=light] input,html[data-theme=light] select,html[data-theme=light] textarea{background:#fff;color:var(--fg);border-color:var(--line)}
+html[data-theme=light] .leaflet-container{background:#ddd}
+/* přepisy průhledných tmavých ploch z vzhled.css */
+html.vz[data-theme=light]{--card:rgba(255,255,255,.88);--card2:rgba(235,233,221,.9);--line:rgba(40,40,20,.13);--line2:rgba(40,40,20,.22);--vglass:rgba(255,255,255,.88);--vglass2:rgba(235,233,221,.9)}
+html.vz[data-theme=light] header{background:rgba(244,243,236,.82)}
+html.vz[data-theme=light] nav{background:rgba(244,243,236,.92)}
+html.vz[data-theme=light] .card .card,html.vz[data-theme=light] .card .tile,html.vz[data-theme=light] .tile .tile,html.vz[data-theme=light] dialog .card,html.vz[data-theme=light] dialog .tile{background:rgba(40,40,20,.05)}
+html.vz[data-theme=light] textarea,html.vz[data-theme=light] select,html.vz[data-theme=light] .v-seg{background-color:rgba(255,255,255,.75)}
+html.vz[data-theme=light] input:focus,html.vz[data-theme=light] textarea:focus,html.vz[data-theme=light] select:focus{background:#fff}
+html.vz[data-theme=light] select option{background:#fff;color:var(--fg)}
+html.vz[data-theme=light] dialog{background:rgba(255,255,255,.97);box-shadow:0 30px 70px -20px rgba(30,30,10,.45)}
+html.vz[data-theme=light] .leaflet-popup-content-wrapper,html.vz[data-theme=light] .leaflet-popup-tip,html.vz[data-theme=light] .leaflet-tooltip{background:#fff;color:var(--fg)!important;box-shadow:0 8px 24px rgba(30,30,10,.25)}
+html.vz[data-theme=light] .leaflet-popup-content,html.vz[data-theme=light] .mpop b,html.vz[data-theme=light] .mpop td{color:var(--fg)}
+html.vz[data-theme=light] .v-orbs i{opacity:.12}
+html.vz[data-theme=light] .xbn{background:linear-gradient(120deg,color-mix(in srgb,var(--accent) 16%,#fff),#fff)}
+html.vz[data-theme=light] input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=color]){background:rgba(255,255,255,.8);color:var(--fg)}
+html.vz[data-theme=light] a.tipcta{color:var(--accent);border-color:var(--accent);background:color-mix(in srgb,var(--accent) 7%,transparent)}
+html[data-theme=light]{--acc:#a16207}
