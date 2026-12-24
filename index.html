@@ -1653,7 +1653,7 @@ document.addEventListener('click',e=>{if(e.target.closest('[data-login]'))openLo
  db={
   collection:k=>({onSnapshot:(cb,err)=>{subs[k]={cb,err};load(k)}}),
   doc:p=>{const [k,id]=p.split('/');return{
-   set:async o=>{await authTry(()=>sb.from(k).upsert({id,data:o}));await load(k)},
+   set:async o=>{const prev=k==='zavody'&&data.zavody?data.zavody.find(x=>x.id===id):null;await authTry(()=>sb.from(k).upsert({id,data:o}));await load(k);if(k==='zavody'&&window.Extra&&Extra.raceSaved)try{Extra.raceSaved(prev,{...o,id})}catch{}},
    delete:async()=>{await authTry(()=>sb.from(k).delete().eq('id',id));await load(k)}}}
  };
  const timer=setTimeout(()=>{$('#status').textContent='Data se zatím nenačetla. Zkuste stránku otevřít znovu.'},10000);

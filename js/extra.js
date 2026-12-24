@@ -299,21 +299,70 @@ async function pushToggle(on){
   toast('✅ Hotovo, upozornění máš zapnutá.');setTimeout(openPush,900);
  }catch(er){toast('Zapnutí se nepovedlo: '+(er&&(er.message||er.name)||'neznámá chyba'))}
 }
+const PRESETS=[
+ ['Nový závod','Nový závod v kalendáři','Podívej se, kam pojedeme.','/#kalendar'],
+ ['Výsledek','Nový výsledek','Máme čerstvé výsledky ze závodu.','/#dashboard'],
+ ['Závod zítra','Zítra závodíme!','Nezapomeň na sraz a výbavu. Detaily v kalendáři.','/#kalendar'],
+ ['Trénink','Trénink','Dnes je trénink. Přijď včas a nezapomeň si rukavice.','/#kalendar'],
+ ['Sraz a odjezd','Sraz před závodem','Sejdeme se na hasičárně. Čas a místo v kalendáři.','/#kalendar'],
+ ['Zrušeno / změna','Změna termínu','Pozor, upravili jsme termín nebo místo. Mrkni do kalendáře.','/#kalendar'],
+ ['Přijď fandit','Přijď nám fandit','Domácí soutěž se blíží. Čím víc fanoušků, tím rychlejší útok.','/#kalendar'],
+ ['Brigáda','Brigáda','Potřebujeme pomocníky. Napiš, jestli můžeš.','/'],
+ ['Nové fotky','Nové fotky v galerii','Podívej se na fotky z posledního závodu.','/#galerie'],
+ ['Aktualita','Nová aktualita','Na webu je něco nového.','/#aktuality'],
+ ['Pokuty','Pokuty a pokladna','Mrkni, jestli nemáš nezaplacenou pokutu.','/#pokuty'],
+ ['Přání','SDH Krásná','Přejeme všem pevné zdraví a rychlé útoky!','/']
+];
 function openSend(){
  const d=$('#dlg');
- d.innerHTML='<h2>📣 Poslat upozornění</h2><p class="mut small">Přijde všem, kdo si zapnuli upozornění. Piš krátce.</p>'+
- '<div class="row" style="margin:0 0 8px"><button class="small" data-xpre="Nový závod v kalendáři|Podívej se, kam pojedeme.|#kalendar">+ Nový závod</button><button class="small" data-xpre="Nový výsledek|Máme čerstvé výsledky ze závodu.|#dashboard">+ Výsledek</button></div>'+
+ d.innerHTML='<h2>📣 Poslat upozornění</h2><p class="mut small">Přijde všem, kdo si zapnuli upozornění. Vyber předvolbu a případně uprav text.</p>'+
+ '<div class="row xpres" style="margin:0 0 8px">'+PRESETS.map((x,i)=>'<button type="button" class="small" data-xpre="'+i+'">'+esc(x[0])+'</button>').join('')+'</div>'+
  '<form id="xs" class="xform" onsubmit="return false"><label class="full">Nadpis<input name="t" maxlength="60" value="SDH Krásná"></label><label class="full">Text<textarea name="b" rows="3" maxlength="160"></textarea></label><input type="hidden" name="u" value="/"></form>'+
  '<p class="small" id="xmsg" role="status"></p><div class="row"><button class="pri" data-xsend>📣 Odeslat všem</button><button data-close>Zavřít</button></div>';
  if(!d.open)d.showModal();
+}
+async function pushNow(title,body,url){
+ const {data:r,error}=await sb.functions.invoke('poslat-push',{body:{title,body,url}});
+ if(error)throw error;return r&&r.odeslano!=null?r.odeslano:0;
 }
 async function sendPush(){
  const f=$('#xs');if(!f||!f.b.value.trim()){toast('Napiš text zprávy.');return}
  if(!confirm('Opravdu odeslat upozornění všem odběratelům?'))return;
  toast('Odesílám…');
- try{const {data:r,error}=await sb.functions.invoke('poslat-push',{body:{title:f.t.value.trim()||'SDH Krásná',body:f.b.value.trim(),url:f.u.value||'/'}});
-  if(error)throw error;toast('✅ Odesláno ('+(r&&r.odeslano!=null?r.odeslano:'?')+' zařízení).')}
+ try{const n=await pushNow(f.t.value.trim()||'SDH Krásná',f.b.value.trim(),f.u.value||'/');toast('✅ Odesláno ('+n+' zařízení).')}
  catch(er){let m='';try{const j=await er.context.json();m=j.error||''}catch{}toast('Odeslání se nepovedlo'+(m?': '+m:'')+'.')}
+}
+
+/* Po uložení závodu s výsledkem (nebo nového závodu) se správce zeptá, jestli poslat upozornění */
+let raceQ=[],raceT=0;
+function raceSaved(prev,cur){
+ if(!admin()||training(cur))return;
+ const wasRan=prev?ran(prev):false,isRan=ran(cur);
+ let kind=null;
+ if(isRan&&!wasRan)kind='vysledek';else if(!prev&&!isRan)kind='novy';
+ if(!kind)return;
+ raceQ.push({kind,r:cur});clearTimeout(raceT);raceT=setTimeout(askRace,1200);
+}
+async function askRace(){
+ const q=raceQ;raceQ=[];if(!q.length||ls.get('xask-off')==='1')return;
+ let n=null;try{const {count}=await sb.from('push_odber').select('id',{count:'exact',head:true});n=count}catch{}
+ if(!n)return;
+ let title,body,url;
+ if(q.length===1){const {kind,r}=q[0];
+  if(kind==='vysledek'){title='Nový výsledek: '+r.name;body=(stripTags(result(r))||'')+(+r.rank>0?' · '+r.rank+'. místo':'')||'Máme čerstvý výsledek.';url='/#zavod-'+r.id}
+  else{title='Nový závod v kalendáři';body=r.name+' ('+day(r.date)+')';url='/#kalendar'}}
+ else{title=q.every(x=>x.kind==='vysledek')?'Nové výsledky':'Změny v kalendáři';body=q.slice(0,3).map(x=>x.r.name).join(', ')+(q.length>3?' a další':'');url='/#dashboard'}
+ document.querySelector('.xask')?.remove();
+ const el=document.createElement('div');el.className='xask';el.setAttribute('role','alertdialog');
+ el.innerHTML='<b>📣 Poslat upozornění?</b><span>'+esc(title)+'<br><i>'+esc(body)+'</i></span><span class="mut small">Přijde '+n+' '+(n===1?'zařízení':n<5?'zařízením':'zařízením')+'.</span><div class="row"><button class="pri small" data-xaskyes>Odeslat</button><button class="small" data-xaskno>Ne</button></div>';
+ document.body.appendChild(el);
+ el.onclick=async e=>{
+  if(e.target.closest('[data-xaskno]')){el.remove();return}
+  if(e.target.closest('[data-xaskyes]')){const b=e.target.closest('button');b.disabled=true;b.textContent='Odesílám…';
+   try{const k=await pushNow(title,body,url);el.innerHTML='<b>✅ Odesláno</b><span class="mut small">'+k+' zařízení</span>'}catch{el.innerHTML='<b>Odeslání se nepovedlo</b><span class="mut small">Zkus to ručně ve Správě.</span>'}
+   setTimeout(()=>el.remove(),2500)}
+ };
+ setTimeout(()=>{if(el.isConnected&&el.querySelector('[data-xaskyes]'))el.remove()},45000);
 }
 
 /* ---------- 7) Nabídky v menu a ve Správě ---------- */
@@ -354,7 +403,7 @@ document.addEventListener('click',async e=>{
  if(q('[data-xweek]')){openWeek();return}
  if(q('[data-xsendopen]')){openSend();return}
  if(q('[data-xsend]')){sendPush();return}
- const pre=q('[data-xpre]');if(pre){const [a,b,u]=pre.dataset.xpre.split('|'),f=$('#xs');if(f){f.t.value=a;f.b.value=b;f.u.value=u}return}
+ const pre=q('[data-xpre]');if(pre){const x=PRESETS[+pre.dataset.xpre],f=$('#xs');if(f){f.t.value=x[1];f.b.value=x[2];f.u.value=x[3]}return}
  if(q('[data-xcopy]')){const ta=t.closest('dialog,section').querySelector('textarea[data-wk]');toast(ta&&await copyText(ta.value)?'Zkopírováno. Vlož to do zprávy.':'Kopírování se nepovedlo, označ text ručně.');return}
  if(q('[data-xwa]')){const ta=t.closest('dialog,section').querySelector('textarea[data-wk]');if(ta)window.open('https://wa.me/?text='+encodeURIComponent(ta.value),'_blank','noopener');return}
  if(q('[data-xwkx]')){ls.set('xwk-'+today,'1');render();return}
@@ -365,5 +414,5 @@ document.addEventListener('click',async e=>{
 let ft=0;
 new MutationObserver(()=>{clearTimeout(ft);ft=setTimeout(()=>{if(!document.getElementById('xnav'))navPlace();fillWeekly()},120)}).observe(document.body,{childList:true,subtree:true});
 document.addEventListener('DOMContentLoaded',navPlace);if(document.readyState!=='loading')navPlace();
-window.Extra={banner,weeklyCard,toolsCard,weeklyText};
+window.Extra={raceSaved,banner,weeklyCard,toolsCard,weeklyText};
 })();
