@@ -9,7 +9,7 @@ const cfgDoc=id=>(typeof data!=='undefined'&&data.nastaveni||[]).find(x=>x.id===
 const stripTags=s=>String(s==null?'':s).replace(/<[^>]*>/g,'').replace(/&nbsp;/g,' ').replace(/&amp;/g,'&');
 const isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const standalone=()=>matchMedia('(display-mode:standalone)').matches||navigator.standalone===true;
-const toast=t=>{const m=document.getElementById('xmsg');if(m)m.textContent=t};
+const toast=t=>{const d=document.getElementById('dlg'),x=document.getElementById('xmsg'),m=(d&&d.open&&x)||document.querySelector('[data-xhmsg]')||x;if(m)m.textContent=t};
 
 /* ---------- 1) Světlý / tmavý režim ---------- */
 const MODES=['auto','light','dark'],MODE_TXT={auto:'🌓 Vzhled: podle telefonu',light:'☀️ Vzhled: světlý',dark:'🌙 Vzhled: tmavý'};
@@ -45,6 +45,21 @@ function banner(){
  const b=bannerDef();if(!b)return '';
  if(ls.get('xbn-'+b.id+'-'+today.slice(0,4))==='1')return '';
  return '<div class="xbn" role="note"><span class="xbn-i" aria-hidden="true">'+b.ico+'</span><div><b>'+esc(b.t)+'</b><span>'+esc(b.s)+'</span></div><button type="button" class="xbn-x" data-xbn="'+b.id+'" aria-label="Skrýt">✕</button></div>';
+}
+
+/* ---------- Výzva: web na plochu a zapnutí upozornění (jen na telefonu, zmizí po „Teď ne“ nebo po zapnutí) ---------- */
+function pushHint(){
+ if(typeof asVisitor!=='undefined'&&asVisitor)return '';
+ const mob=isIOS||/Android/.test(navigator.userAgent);if(!mob)return '';
+ const perm='Notification' in window?Notification.permission:'';
+ const card=(k,ico,t,s,b)=>'<div class="xbn xhint" role="note"><span class="xbn-i" aria-hidden="true">'+ico+'</span><div><b>'+t+'</b><span>'+s+'</span><div class="row">'+b+'<button type="button" class="small" data-xhint="'+k+'">Teď ne</button></div><p class="small" data-xhmsg role="status"></p></div></div>';
+ if(standalone()){
+  // v aplikaci z plochy se ptáme každého: na iPhonu je tam člověk po přidání vždycky nejdřív odhlášený
+  if(!pushOk()||perm!=='default'||ls.get('xhint-push')==='1')return '';
+  return card('push','🔔','Zapni si upozornění','Dáme ti vědět o novém závodě nebo výsledku. Vypnout je můžeš kdykoli v menu.','<button type="button" class="pri small" data-xpush="on">🔔 Zapnout</button>');
+ }
+ if(typeof session==='undefined'||!session||perm&&perm!=='default'||ls.get('xhint-inst')==='1')return '';
+ return card('inst','📲','Přidej si web na plochu','Pak si v něm můžeš zapnout upozornění na závody, výsledky a svoje pokuty.','<button type="button" class="pri small" data-xinst>Ukázat, jak na to</button>');
 }
 
 /* ---------- 3) Týdenní souhrn ---------- */
@@ -301,7 +316,7 @@ if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWor
 function installApp(){
  const d=$('#dlg');
  const tabs={
-  ios:'<ol class="xsteps"><li>Otevři web v <b>Safari</b> (v jiném prohlížeči to na iPhonu nejde).</li><li>Dole klepni na <b>Sdílet</b> (čtvereček se šipkou nahoru).</li><li>Sjeď v nabídce dolů a vyber <b>Přidat na plochu</b>.</li><li>Vpravo nahoře potvrď <b>Přidat</b>.</li><li>Ikonu <b>SDH Krásná</b> najdeš na ploše. Web otevírej odtud.</li></ol><p class="mut small">Upozornění na iPhonu fungují jen z aplikace přidané na plochu (iOS 16.4 a novější).</p>',
+  ios:'<ol class="xsteps"><li>Otevři web v <b>Safari</b> (v jiném prohlížeči to na iPhonu nejde).</li><li>Dole klepni na <b>Sdílet</b> (čtvereček se šipkou nahoru).</li><li>Sjeď v nabídce dolů a vyber <b>Přidat na plochu</b>.</li><li>Vpravo nahoře potvrď <b>Přidat</b>.</li><li>Ikonu <b>SDH Krásná</b> najdeš na ploše. Web otevírej odtud.</li><li>Jsi člen týmu? <b>Přihlas se</b> v aplikaci znovu, ať ti chodí i zprávy jen pro tebe.</li></ol><p class="mut small">Upozornění na iPhonu fungují jen z aplikace přidané na plochu (iOS 16.4 a novější).</p>',
   and:(deferred?'<div class="row" style="margin:0 0 10px"><button class="pri" data-xinstgo>📲 Nainstalovat teď</button></div><p class="mut small">Nebo ručně:</p>':'')+'<ol class="xsteps"><li>Otevři web v <b>Chrome</b>.</li><li>Vpravo nahoře klepni na <b>⋮</b> (tři tečky).</li><li>Vyber <b>Přidat na plochu</b> nebo <b>Nainstalovat aplikaci</b>.</li><li>Potvrď <b>Nainstalovat</b> a ikonu <b>SDH Krásná</b> najdeš na ploše.</li></ol>'
  };
  const draw=k=>{d.innerHTML='<h2>📲 Aplikace na ploše</h2><div class="xtabs" role="tablist"><button type="button" role="tab" class="'+(k==='ios'?'on':'')+'" data-xtab="ios" aria-selected="'+(k==='ios')+'">🍎 iPhone</button><button type="button" role="tab" class="'+(k==='and'?'on':'')+'" data-xtab="and" aria-selected="'+(k==='and')+'">🤖 Android</button></div>'+tabs[k]+'<p class="mut small">Aplikace se otevře na celou obrazovku a rychleji se načítá i při slabém signálu. Otevři ji z plochy a v menu tam najdeš i <b>Upozornění</b>.</p><div class="row"><button data-close>Zavřít</button></div>'};
@@ -475,6 +490,7 @@ document.addEventListener('click',async e=>{
  const t=e.target,q=s=>t.closest(s);
   if(q('[data-xinst]')){installApp();return}
  if(q('[data-xnotif]')){openPush();return}
+ const hx=q('[data-xhint]');if(hx){ls.set('xhint-'+hx.dataset.xhint,'1');hx.closest('.xhint').remove();return}
  const px=q('[data-xpush]');if(px){pushToggle(px.dataset.xpush==='on');return}
  const bx=q('[data-xbn]');if(bx){ls.set('xbn-'+bx.dataset.xbn+'-'+today.slice(0,4),'1');bx.closest('.xbn').remove();return}
  if(!admin())return;
@@ -497,5 +513,5 @@ document.addEventListener('click',async e=>{
 let ft=0;
 new MutationObserver(()=>{clearTimeout(ft);ft=setTimeout(()=>{if(!document.getElementById('xnav'))navPlace();fillWeekly();linkPush();badge()},120)}).observe(document.body,{childList:true,subtree:true});
 document.addEventListener('DOMContentLoaded',navPlace);if(document.readyState!=='loading')navPlace();
-window.Extra={pushTo,devicesCard,fineAdded,raceSaved,banner,weeklyCard,toolsCard,weeklyText};
+window.Extra={pushHint,pushTo,devicesCard,fineAdded,raceSaved,banner,weeklyCard,toolsCard,weeklyText};
 })();

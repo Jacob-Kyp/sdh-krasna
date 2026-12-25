@@ -9,7 +9,7 @@ const client=()=>{try{return typeof sb!=='undefined'?sb:null}catch{return null}}
 const lbl=a=>Object.fromEntries((Array.isArray(a)?a:[]).map(([k,l])=>[k,String(l).split(/ \(| – |, např/)[0]]));
 let LBLc=null;
 const LBL=()=>LBLc||(LBLc={
- zavody:{...lbl(typeof RACE!=='undefined'?RACE:[]),lineup:'Sestava na startu',going:'Kdo jede',rozbor:'Rozbor AI Trenéra',insta:'Instagram',kde:'Kde'},
+ zavody:{...lbl(typeof RACE!=='undefined'?RACE:[]),lineup:'Sestava na startu',going:'Kdo jede',rozbor:'Rozbor AI Trenéra',insta:'Instagram',kde:'Kde',odhad:'Odhad, kdy poběžíme',utoky_list:'Útoky v deníku'},
  tym:lbl(typeof MEMBER!=='undefined'?MEMBER:[]),galerie:lbl(typeof GALLERY!=='undefined'?GALLERY:[]),
  aktuality:lbl(typeof NEWS!=='undefined'?NEWS:[]),partneri:lbl(typeof PARTNER!=='undefined'?PARTNER:[]),
  odznaky:{icon:'Ikona',name:'Název',desc:'Popis',metric:'Co se počítá',threshold:'Hranice',scope:'Rozsah',order:'Pořadí'},
@@ -57,6 +57,7 @@ function val(k,v,t,id){
  if(t==='nastaveni'&&id==='zobrazeni'&&typeof v==='boolean')return v?'👁️ vidí':'🙈 skryto';
  if(v==null||v==='')return '<span class="mut">–</span>';
  if(v===true)return 'ano';if(v===false)return 'ne';
+ if(k==='odhad'&&v&&typeof v==='object')return esc('číslo '+v.cislo+', '+String(v.tempo).replace('.',',')+' min na tým'+(v.start?', začátek '+v.start:'')+(v.ted?', běželo číslo '+v.ted:''));
  if(typeof v==='object')return '<code>'+esc(JSON.stringify(v).slice(0,160))+'</code>';
  const s=String(v),m=member(s);if(m)return esc(m.name);
  const ids=s.split(',').map(x=>x.trim());if(ids.length>1&&ids.every(member))return esc(ids.map(x=>member(x).name).join(', '));
