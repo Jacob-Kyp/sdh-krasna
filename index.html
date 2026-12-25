@@ -494,7 +494,7 @@ function sprava(){
   (adm&&window.Logy?Logy.card():'')+
   (adm&&X&&X.devicesCard?X.devicesCard():'')+
   (adm&&X?X.toolsCard():'')+
-  (adm&&downloads?foldSec('💾 Záloha dat','<p class="mut small">Stáhne závody, tým, odznaky i náklady do jednoho souboru.</p><div class="row"><button data-backup>💾 Stáhnout zálohu</button></div><p data-backupmsg role="status"></p>'):'')+
+  (adm&&downloads?foldSec('💾 Záloha dat','<p class="mut small">Stáhne do jednoho souboru závody, tým, odznaky, náklady, aktuality, galerii, tipy, pokuty, pokladnu, účty členů, hlášky, žebříčky her, zájemce o nábor a zpětnou vazbu. Fotky jsou v záloze jen jako odkazy.</p><p class="mut small">Jsou v ní i kontakty zájemců a pokuty, proto ji neposílej dál.</p><div class="row"><button data-backup>💾 Stáhnout zálohu</button></div><p data-backupmsg role="status"></p>'):'')+
   (adm?'<section class="card"><h2>📊 Přehled sezóny</h2><p class="mut small">Výsledky, bedny a časy za celý rok na jedné stránce. Odkaz můžeš poslat komukoli, i bez přihlášení.</p><a class="btn" href="#sezona">Otevřít přehled sezóny</a></section>':'')+
   (adm?'<section class="card"><h2>🛠️ Úpravy textů a pořadí</h2><p class="mut small">Přepiš jakýkoli text na webu nebo změň pořadí bloků. Otevři stránku, kterou chceš upravit, a klepni na tlačítko 🛠️ vpravo dole.</p></section>':'');
 }
@@ -502,10 +502,10 @@ function dashboard(){
  const all=filt(races()),done=all.filter(ran),t=done.filter(counted).map(time),best=t.length?Math.min(...t):null;
  const medals=done.filter(r=>+r.rank>=1&&+r.rank<=3).length,last=done.slice(-5);
  const km=sum(data.zavody.filter(r=>r.date<=today&&(!F.y||r.date.startsWith(F.y))),'km');
- const shown=(planned?all.filter(r=>!ran(r)):done.slice().reverse()).filter(r=>!F.q||r.name.toLowerCase().includes(F.q.toLowerCase()));
+ const shown=(planned?(F.y===autoY?races().filter(r=>r.date>=today&&(!F.c||(r.cat||'muzi')===F.c)&&(!F.l||r.league===F.l)):all).filter(r=>!ran(r)):done.slice().reverse()).filter(r=>!F.q||r.name.toLowerCase().includes(F.q.toLowerCase()));
  pbId=best==null?null:(done.find(r=>counted(r)&&time(r)===best)||{}).id||null;
  const nw=newsSorted()[0],ot=openTipRaces()[0];
- return (window.Extra?Extra.banner()+Extra.pushHint():'')+'<h1>Týmový Dashboard</h1><p class="mut">Výsledky & Analýza SDH Krásná</p>'+filters(true)+
+ return (window.Extra?Extra.banner()+Extra.pushHint():'')+'<h1>Týmový Dashboard</h1><p class="mut">Výsledky & Analýza SDH Krásná</p>'+filters(true)+yearNote()+
  resultCard()+
  (see('countdown')?countdown():'')+
  (see('lastres')?lastResultCard():'')+
@@ -528,21 +528,40 @@ function dashboard(){
  '';
 }
 
+// Která sezóna se ukazuje sama od sebe: letošní až od prvního výsledku, do té doby poslední odběhnutá.
+const liveYear=()=>{const yy=today.slice(0,4),ys=data.zavody.filter(r=>!training(r)&&ran(r)&&r.date<=today).map(r=>String(r.date).slice(0,4)).sort();return ys.pop()||yy};
+let autoY=null;
+const inWinter=()=>autoY!=null&&F.y===autoY&&autoY<today.slice(0,4);
+// tréninky v zimě patří už do nového roku, i když se ještě ukazuje minulá sezóna
+const trainYear=()=>inWinter()&&pastTrainings(today.slice(0,4)).length?today.slice(0,4):F.y||'';
+const yearNote=()=>inWinter()?'<p class="mut small">Ukazujeme sezónu '+esc(autoY)+'. Po prvním výsledku z roku '+today.slice(0,4)+' se web přepne sám.</p>':'';
 const seasonYear=()=>F.y||(data.zavody.filter(r=>!training(r)&&ran(r)).map(r=>r.date.slice(0,4)).sort().pop()||today.slice(0,4));
 let downloads=null;
 async function save(filename,blob){
  try{await downloads.save({filename,data:blob});return true}catch{return false}
 }
+// Zbytek databáze do zálohy (co web nemá načtené pořád). Hesla, klíče a seznam správců v záloze nejsou.
+const BACKUP_T=[['pokuty','id','pokuty'],['pokladna','id','pokladna'],['pokuty_katalog','id','sazebník pokut'],['pokuty_ucty','email','účty členů'],['hlasky','id','hlášky'],['hlasky_srdce','id','srdíčka u hlášek'],['hlasy','id','hlasy do Oscarů'],['hra','id','reakční hra'],['skore','id','žebříčky her'],['fandeni','id','fandění'],['nabor','id','zájemci o nábor'],['zpetna_vazba','id','zpětná vazba'],['navstevnost','den','návštěvnost']];
+async function backupRest(){
+ const out={},bad=[];
+ await Promise.all(BACKUP_T.map(async([t,k,n])=>{
+  try{const all=[];for(let i=0;;i+=1000){const {data:x,error}=await sb.from(t).select('*').order(k).range(i,i+999);if(error)throw error;all.push(...(x||[]));if(!x||x.length<1000)break}out[t]=all}catch{bad.push(n)}
+ }));
+ return {out,bad};
+}
+let backupBusy=false;
 async function backup(){
- const ok=await save('sdh-krasna-zaloha-'+today+'.json',JSON.stringify({datum:today,...data},null,1));
- document.querySelectorAll('[data-backupmsg]').forEach(m=>m.textContent=ok?'Záloha uložena. Schovej si soubor třeba na Google Disk nebo do e-mailu.':'Záloha se neuložila. Zkuste to znovu a stažení potvrďte.');
- if(ok&&canWrite){backupJust=true;try{await db.doc('nastaveni/zaloha').set({last:today})}catch{}}
+ if(backupBusy)return;backupBusy=true;const say=t=>document.querySelectorAll('[data-backupmsg]').forEach(m=>m.textContent=t);
+ say('Připravuji zálohu…');let rest={out:{},bad:['všechno mimo závody a tým']};try{rest=await backupRest()}catch{}
+ const ok=await save('sdh-krasna-zaloha-'+today+'.json',JSON.stringify({datum:today,verze:2,...data,databaze:rest.out,...(rest.bad.length?{chybi:rest.bad}:{})},null,1));backupBusy=false;
+ say(!ok?'Záloha se neuložila. Zkuste to znovu a stažení potvrďte.':rest.bad.length?'Pozor, záloha není celá. Chybí: '+rest.bad.join(', ')+'. Zkus to znovu.':'Záloha uložena. Schovej si ji třeba na Google Disk nebo do svého e-mailu.');
+ if(ok&&!rest.bad.length&&canWrite){backupJust=true;try{await db.doc('nastaveni/zaloha').set({last:today})}catch{}}
 }
 // Připomínka zálohy: správci se jednou za 30 dní ukáže na Dashboardu
 const BACKUP_DAYS=30;let backupJust=false;
 function backupCard(){
  if(!canWrite||!downloads)return '';const last=data.nastaveni.find(x=>x.id==='zaloha')?.last,d=last?Math.round((Date.parse(today)-Date.parse(last))/864e5):null;
- if(backupJust&&d===0)return '<section class="card" style="border:2px solid var(--accent)"><h2>✅ Záloha stažená</h2><p>Díky! Soubor najdeš ve Stažených souborech. Schovej si ho mimo web, třeba na Google Disk nebo do e-mailu. Další připomínka přijde za '+BACKUP_DAYS+' dní.</p></section>';
+ if(backupJust&&d===0)return '<section class="card" style="border:2px solid var(--accent)"><h2>✅ Záloha stažená</h2><p>Díky! Soubor najdeš ve Stažených souborech. Schovej si ho mimo web, třeba na Google Disk nebo do svého e-mailu. Jsou v něm i kontakty zájemců a pokuty, proto ho neposílej dál. Další připomínka přijde za '+BACKUP_DAYS+' dní.</p></section>';
  if(d!=null&&d<BACKUP_DAYS)return '';
  return '<section class="card" style="border:2px dashed var(--accent)"><h2>💾 Je čas na zálohu</h2><p>'+(last?'Poslední záloha byla '+day(last)+', tedy před '+d+' dny.':'Zatím jste si nestáhli žádnou zálohu.')+' Stáhni si soubor se všemi daty webu a schovej ho mimo web, třeba na Google Disk nebo do e-mailu.</p><div class="row"><button class="pri" data-backup>💾 Stáhnout zálohu</button></div><p data-backupmsg role="status" class="small"></p></section>';
 }
@@ -815,7 +834,7 @@ function stats(){
  const posts=POSTS.concat('Náběr').map(p=>[p,done.filter(r=>errPosts(r).includes(p)).length]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]);
  const sel=i=>'<select data-cmp="'+i+'" aria-label="Závodník '+(i+1)+'">'+opt([['','Vyberte závodníka'],...data.tym.map(m=>[m.id,m.name])],cmp[i])+'</select>';
  const person=id=>{const p=pl.find(x=>x.m.id===id);return p?'<div class="card"><b>'+esc(p.m.name)+'</b><p>Starty: '+p.starts+'<br>Bedny: '+p.medals+'<br>Vítězství: '+p.wins+'<br>Chyby: '+p.err+'<br>Docházka: '+(p.att??'–')+' %</p></div>':'<div></div>'};
- return '<h1>Hloubková analýza</h1><p class="mut">Sestřiky, mezičasy a osobní karty</p>'+filters(false)+'<div class="foldbar">'+(see('report')?'<button data-report>📄 Výroční zpráva</button>':'')+'<button data-fold="1">Rozbalit vše</button><button data-fold="0">Sbalit vše</button></div>'+
+ return '<h1>Hloubková analýza</h1><p class="mut">Sestřiky, mezičasy a osobní karty</p>'+filters(false)+yearNote()+'<div class="foldbar">'+(see('report')?'<button data-report>📄 Výroční zpráva</button>':'')+'<button data-fold="1">Rozbalit vše</button><button data-fold="0">Sbalit vše</button></div>'+
  attendanceSec()+seasons()+(window.Doplnky?Doplnky.srovnani():'')+
  foldSec('Průběh sezóny',(()=>{const T=tbl(['Měsíc','Závody','Tréninky','Bedny','NP'],[...new Set(filt(data.zavody).filter(ran).map(r=>r.date.slice(0,7)))].sort().map(mm=>{const g=done.filter(r=>r.date.startsWith(mm));return [MONTHS[+mm.slice(5)-1]+' '+mm.slice(0,4),g.length,data.zavody.filter(r=>training(r)&&r.date<=today&&r.date.startsWith(mm)).length,g.filter(r=>+r.rank>=1&&+r.rank<=3).length,g.filter(r=>r.np).length]}));return window.Fx?Fx.seasonChart(ok,T):T})())+
  foldSec('Podíl útoků',window.Fx?Fx.shareBars(done):'<svg viewBox="0 0 42 42" style="max-width:170px;margin:auto" role="img" aria-label="Podíl útoků">'+donut.map(d=>d[0]).join('')+'</svg><div class="legend">'+donut.map(d=>d[1]).join('')+'</div>')+
@@ -951,16 +970,16 @@ function badgeList(){
  tbl(['','Odznak','Přidává se',''],badges2().map(b=>['<span data-bezikon>'+esc(b.icon||'🎖️')+'</span>','<b>'+esc(b.name)+'</b>'+(b.desc?'<div class="mut small">'+esc(b.desc)+'</div>':''),esc(rule(b)),canWrite?'<button data-badge="'+esc(b.id)+'">Upravit</button>':''])));
 }
 function team(){
- const season=races().filter(r=>ran(r)),year=today.slice(0,4);
+ const season=races().filter(r=>ran(r)),year=liveYear(),yB=Math.max(2027,+today.slice(0,4)),YS=[+year<yB?year:String(yB-1),String(yB)];
  const card=m=>{
-  const s=playerStats(m,season.filter(r=>r.date.startsWith(year))),c=playerStats(m,season),cols=[...['2026','2027'].map(y=>({...playerStats(m,season.filter(r=>r.date.startsWith(y))),y})),{...c,y:''}];
+  const s=playerStats(m,season.filter(r=>r.date.startsWith(year))),c=playerStats(m,season),cols=[...YS.map(y=>({...playerStats(m,season.filter(r=>r.date.startsWith(y))),y})),{...c,y:''}];
   const age=m.birth?Math.floor((new Date(today)-new Date(m.birth))/31557600000):null;
   const years=[...new Set(season.map(r=>r.date.slice(0,4)))].sort(),perYear=years.map(y=>[y,playerStats(m,season.filter(r=>r.date.startsWith(y)))]);
   const badges=memberBadges(m).map(badgeLabel);
   const insta=/^https:\/\//.test(m.instagram||'')?'<a href="'+esc(m.instagram)+'" target="_blank" rel="noopener">Instagram</a>':'';
   return '<article class="card" id="clen-'+esc(m.id)+'"><h2>'+(isImg(m.photo)&&see('tm_fotky')?'<img data-zoom="'+esc(m.id)+'" role="button" tabindex="0" title="Zvětšit fotku" src="'+m.photo+'" alt="Fotka: '+esc(m.name)+'" loading="lazy" decoding="async" style="cursor:zoom-in;width:44px;height:44px;object-fit:cover;border-radius:50%;vertical-align:middle;margin-right:8px">':'👨‍🚒 ')+esc(m.name)+(m.nick?' <span class="mut">„'+esc(m.nick)+'“</span>':'')+'</h2><p><span class="badge" style="--c:var(--blue)">'+esc(m.role||'Bez postu')+'</span> '+(age!=null&&see('tm_vek')?age+' let':'')+'</p>'+
   (see('tm_osobni')?'<p class="small mut">'+[m.status,m.drink&&'🍺 '+m.drink,m.power&&'⚡ '+m.power].filter(Boolean).map(esc).join(' · ')+'</p>':'')+(see('tm_bio')?(m.bio?'<p>'+esc(m.bio)+'</p>':'')+insta:'')+
-  (!see('tm_tabulka')?'':tbl(['','2026','2027','Kariéra'],[['Starty',x=>x.starts],['Bedny',x=>x.medals],['Winrate',x=>x.starts?Math.round(x.wins/x.starts*100)+' %':'–'],['Docházka závody',x=>x.att==null?'–':x.att+' %'],['Chyběl',x=>x.att==null?'–':x.absent+'×'],['🔥 Impact',x=>window.Fx?Fx.impactHtml(x):'–'],['Docházka tréninky',x=>{const t=trainAtt(x);return t==null?'–':t.pct+' % <span class="mut small">('+t.n+'/'+t.of+')</span>'}],['Tréninky chyběl',x=>{const t=trainAtt(x);return t==null?'–':(t.of-t.n)+'×'}],['Chyby',x=>x.err],['Km',x=>x.km]].map(([n,f])=>[n,...cols.map(f)])))+
+  (!see('tm_tabulka')?'':tbl(['',...YS,'Kariéra'],[['Starty',x=>x.starts],['Bedny',x=>x.medals],['Winrate',x=>x.starts?Math.round(x.wins/x.starts*100)+' %':'–'],['Docházka závody',x=>x.att==null?'–':x.att+' %'],['Chyběl',x=>x.att==null?'–':x.absent+'×'],['🔥 Impact',x=>window.Fx?Fx.impactHtml(x):'–'],['Docházka tréninky',x=>{const t=trainAtt(x);return t==null?'–':t.pct+' % <span class="mut small">('+t.n+'/'+t.of+')</span>'}],['Tréninky chyběl',x=>{const t=trainAtt(x);return t==null?'–':(t.of-t.n)+'×'}],['Chyby',x=>x.err],['Km',x=>x.km]].map(([n,f])=>[n,...cols.map(f)])))+
   (!see('tm_odznaky')?'':!badgesOn(m)?'<p class="small mut">Odznaky má vypnuté.</p>':badges.length?'<div class="badges" data-bezikon>'+badges.map(b=>'<span>'+b+'</span>').join('')+'</div>':'<p class="small mut">Zatím bez odznaků.</p>')+(see('tm_postup')?badgeProgress(m):'')+
   '<div class="row">'+(typeof Fun!=='undefined'?Fun.memberExtra(m):'')+'<button class="small" data-share="clen-'+esc(m.id)+'" data-title="'+esc(m.name)+'">🔗 Sdílet</button>'+(canWrite?'<button data-member="'+esc(m.id)+'">✏️ Upravit</button>':'')+'</div></article>';
  };
@@ -1184,7 +1203,7 @@ function trainingAttendance(y,cat){
 }
 const attBar=p=>'<div class="attbar" role="img" aria-label="'+p+' %"><i style="width:'+p+'%"></i><span>'+p+' %</span></div>';
 function attendanceSec(){
- const y=F.y||'',{t,rows}=trainingAttendance(y,F.c);
+ const y=trainYear(),{t,rows}=trainingAttendance(y,F.c);
  if(!t.length)return foldSec('Docházka na tréninky','<p class="mut">Zatím žádný trénink se zapsanou docházkou. V Kalendáři u tréninku dejte Upravit a zaškrtněte, kdo na tréninku byl.</p>');
  return foldSec('Docházka na tréninky','<p class="mut small">'+t.length+' '+(t.length===1?'trénink':t.length<5?'tréninky':'tréninků')+' se zapsanou docházkou'+(y?' v roce '+esc(y):'')+'.</p>'+tbl(['Jméno','Tréninky','Docházka'],rows.map(x=>[esc(x.m.name),x.n+' / '+x.of,attBar(x.pct)])));
 }
@@ -1386,7 +1405,8 @@ function openAbout(){
 document.addEventListener('click',e=>{if(e.target.closest('[data-about]'))openAbout()});
 let yearInit=false;
 function render(){
- if(!yearInit&&data.zavody.length){yearInit=true;const yy=today.slice(0,4);if(data.zavody.some(r=>!training(r)&&String(r.date).startsWith(yy)))F.y=yy}
+ // rok ve filtru se drží aktuální sezóny, dokud ho člověk sám nepřepne
+ if(data.zavody.length){const a=liveYear();if(!yearInit||(F.y===autoY&&a!==autoY)){if(data.zavody.some(r=>!training(r)&&String(r.date).startsWith(a)))F.y=a;yearInit=true}autoY=a}
  const pg=page(),focus=document.activeElement?.id,pos=document.activeElement?.selectionStart;
  document.querySelectorAll('#menu a[href^="#"]').forEach(a=>a.hash==='#'+pg?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
  $('#view').innerHTML=({dashboard,kalendar:calendar,statistiky:stats,tym:team,galerie:gallery,onas:about,mapa,aktuality:news,tipovacka,partneri,zprava:report,sezona:()=>window.Sezona?Sezona.page():'',zabava:()=>(typeof Fun!=='undefined'?Fun.page():'<p>Zábava se nenačetla, obnov stránku.</p>'),trener,denik:()=>window.Fx?Fx.diary():'',pokuty:()=>window.Pokuty?Pokuty.page():'',sprava})[pg]();

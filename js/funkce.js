@@ -171,7 +171,7 @@ function impactHtml(x){
 // ---------- vršek stránky Tým: nejvíc startů + Impact, přepínač Sezóna / Kariéra ----------
 const TM={mode:'season'};
 function teamTop(){
- const all=races().filter(ran),year=today.slice(0,4),list=TM.mode==='season'?all.filter(r=>r.date.startsWith(year)):all;
+ const all=races().filter(ran),year=liveYear(),list=TM.mode==='season'?all.filter(r=>r.date.startsWith(year)):all;
  const rows=data.tym.map(m=>({m,s:playerStats(m,list),x:{m,list}})).filter(o=>o.s.starts>0).sort((a,b)=>b.s.starts-a.s.starts||String(a.m.name).localeCompare(String(b.m.name),'cs'));
  const nm=m=>esc(m.nick||String(m.name).split(' ')[0]);
  let h='<section class="card fx-top"><div class="row between"><h2 style="margin:0">🏅 Nejvíc startů</h2><div class="fx-seg" role="group" aria-label="Období">'+
@@ -329,7 +329,7 @@ function mapExtras(L,m,groups){
 // ---------- Náš tým: karty jako v testovací verzi (avatar, 6 čísel, odznaky) ----------
 const RC={'Koš':['#38bdf8','#0ea5e9'],'Savice':['#a78bfa','#7c3aed'],'Stroj':['#f87171','#dc2626'],'Béčka':['#fb923c','#ea580c'],'Rozdělovač':['#facc15','#ca8a04'],'Levý proud':['#4ade80','#16a34a'],'Pravý proud':['#f472b6','#db2777'],'Náhradník':['#94a3b8','#475569']};
 function restyleTeam(){
- const year=today.slice(0,4);
+ const year=liveYear();
  document.querySelectorAll('article.card[id^="clen-"]:not([data-fxm])').forEach(a=>{
   const h=a.querySelector('h2');const tb=a.querySelector('table');if(!h||!tb)return;
   a.dataset.fxm='1';
