@@ -1386,6 +1386,8 @@ document.addEventListener('click',async e=>{
 document.addEventListener('change',e=>{const d=e.target.dataset;if(d.f){F[d.f]=e.target.value;limit=10;render()}if(d.cmp){cmp[d.cmp]=e.target.value;render()}});
 document.addEventListener('input',e=>{if(e.target.id==='q'){F.q=e.target.value;render()}});
 addEventListener('hashchange',()=>{if(location.pathname!=='/'&&location.hash)history.replaceState(null,'','/'+location.hash);menu(false);render();scrollTo(0,0);deep()});
+// Okno nesmí samo označit výběr nebo datum: na iPhonu by pak klepnutí na ně nabídku neotevřelo.
+{const d=$('#dlg'),otevri=d.showModal.bind(d);d.tabIndex=-1;d.showModal=()=>{otevri();const a=document.activeElement;if(a&&d.contains(a)&&a.matches('select,input[type=date],input[type=time]'))d.focus({preventScroll:true})}}
 $('#dlg').addEventListener('close',()=>{if(location.hash.startsWith('#zavod-'))history.replaceState(null,'',location.pathname+location.search)});
 // --- Supabase: ukládání dat a přihlášení ---
 // Knihovna se stahuje souběžně a stránka na ni nečeká: data ke čtení si web bere rovnou (window.__rano v index.html).

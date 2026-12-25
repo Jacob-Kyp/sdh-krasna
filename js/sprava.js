@@ -108,7 +108,7 @@ function gearCard(){
  let b='';const grp=(t,l,jm,pr)=>'<div class="gg"><h4>'+t+'</h4>'+(l.length?'<div class="grl">'+l.sort(radG).map(g=>gearRow(g,jm)).join('')+'</div>':'<p class="mut small">'+(pr||'Nic nemá zapsané.')+'</p>')+'</div>';
  const vid=G.rows.filter(hit);
  if(G.f==='clen'){const l=data.tym.slice().sort((a,b)=>String(a.name).localeCompare(String(b.name),'cs')).map(m=>[m,vid.filter(g=>g.clen===m.id)]).filter(([m,x])=>x.length||!q||m.name.toLowerCase().includes(q));
-  b=l.map(([m,x])=>grp(esc(m.name)+chybiS(m.id),x)).join('')||'<p class="mut">Nic neodpovídá hledání.</p>'}
+  b=l.map(([m,x])=>grp(esc(m.name)+chybiS(m.id)+' <button class="small" data-gearset="'+esc(m.id)+'" aria-label="Vydat výstroj: '+esc(m.name)+'">+ Vydat</button>',x)).join('')||'<p class="mut">Nic neodpovídá hledání.</p>'}
  else if(G.f==='typ'){const ts=[...new Set(vid.filter(g=>g.stav!=='vyrazeno').map(g=>g.typ))].sort((a,b)=>typI(a)-typI(b));b=ts.map(t=>grp(esc(t),vid.filter(g=>g.typ===t&&g.stav!=='vyrazeno'),true)).join('')||'<p class="mut">Zatím tu nic není.</p>'}
  else if(G.f==='kontrola'){const l=vid.filter(g=>g.dalsi&&g.stav!=='vyrazeno').sort((a,b)=>a.dalsi.localeCompare(b.dalsi));b=l.length?'<div class="grl">'+l.map(g=>'<button class="gr '+stavK(g)+'" data-gear="'+esc(g.id)+'"><b>'+day(g.dalsi)+'</b><span>'+esc([g.typ,clenJ(g.clen)||'sklad',popisG(g)].filter(Boolean).join(' · '))+'</span></button>').join('')+'</div>':'<p class="mut">U žádného kusu není zapsaný termín příští kontroly.</p>'}
  else b=grp('Na skladě',vid.filter(g=>!g.clen&&g.stav!=='vyrazeno'),false,'Všechno je rozdané.')+grp('Vyřazené',vid.filter(g=>g.stav==='vyrazeno'),true,'Nic vyřazeného.');
@@ -122,12 +122,13 @@ async function saveGear(id,o){
  o.name=jmG(o);const {id:_,...d}=o,{error}=await sb.from('vystroj').upsert({id,data:d});if(error)throw error;
  const i=(G.rows||(G.rows=[])).findIndex(g=>g.id===id);i<0?G.rows.push({...d,id}):G.rows[i]={...d,id};
 }
-const clenOpt=(v,pr)=>opt([['',pr],...data.tym.slice().sort((a,b)=>String(a.name).localeCompare(String(b.name),'cs')).map(m=>[m.id,m.name])],v||'');
+// výběr člena klepnutím na jméno (funguje stejně na telefonu i počítači)
+const clenVyb=(v,pr)=>'<div class="gcl" role="group" aria-label="Vybrat člena"><input type="hidden" name="clen" value="'+esc(v||'')+'">'+[...(pr?[['',pr]]:[]),...data.tym.slice().sort((a,b)=>String(a.name).localeCompare(String(b.name),'cs')).map(m=>[m.id,m.name])].map(([k,t])=>'<button type="button" class="rzch" data-gcl="'+esc(k)+'" aria-pressed="'+(k===(v||''))+'">'+esc(t)+'</button>').join('')+'</div>';
 function gearDlg(id){
  const g=id?G.rows.find(x=>x.id===id):{typ:TYPY[0],od:today};if(!g)return;const d=$('#dlg'),kon=(g.kontroly||[]).map(k=>({...k})),jiny=g.typ&&!TYPY.includes(g.typ);
  const klist=()=>kon.length?'<ul class="gkl">'+kon.map((k,i)=>[k,i]).sort((a,b)=>String(b[0].d).localeCompare(String(a[0].d))).map(([k,i])=>'<li><span><b>'+esc(day(k.d))+'</b> '+esc(k.co)+(k.p?' – '+esc(k.p):'')+'</span><button type="button" class="small" data-gkdel="'+i+'" aria-label="Smazat záznam">✕</button></li>').join('')+'</ul>':'<p class="mut small">Zatím žádný záznam.</p>';
- d.innerHTML='<h2>'+(id?'✏️ Upravit výstroj':'+ Nový kus výstroje')+'</h2><form id="gef" autocomplete="off"><div class="rzg"><label>Co to je<select name="typ">'+opt([...TYPY,...(jiny?[g.typ]:[])].map(t=>[t,t]),g.typ)+'</select></label><label>Velikost<input name="vel" maxlength="20" value="'+esc(g.vel||'')+'"></label><label>Inventární číslo<input name="inv" maxlength="40" value="'+esc(g.inv||'')+'"></label></div>'+
-  '<h3>Kdo ji má</h3><div class="rzg"><label>Člen<select name="clen">'+clenOpt(g.clen,'Nikdo (sklad)')+'</select></label><label>Přiděleno dne<input type="date" name="od" value="'+esc(g.od||'')+'"></label><label>Vráceno dne<input type="date" name="do" value=""></label></div><p class="mut small">Když vyplníš „Vráceno dne“, kus se vrátí na sklad a člen zůstane v historii.</p>'+
+ d.innerHTML='<h2>'+(id?'✏️ Upravit výstroj':'+ Nový kus výstroje')+'</h2><form id="gef" autocomplete="off"><div class="rzg"><label style="grid-column:1/-1">Co to je<select name="typ">'+opt([...TYPY,...(jiny?[g.typ]:[])].map(t=>[t,t]),g.typ)+'</select></label><label>Velikost<input name="vel" maxlength="20" value="'+esc(g.vel||'')+'"></label><label>Inventární číslo<input name="inv" maxlength="40" value="'+esc(g.inv||'')+'"></label></div>'+
+  '<h3>Kdo ji má</h3>'+clenVyb(g.clen,'Nikdo (sklad)')+'<div class="rzg"><label>Přiděleno dne<input type="date" name="od" value="'+esc(g.od||'')+'"></label><label>Vráceno dne<input type="date" name="do" value=""></label></div><p class="mut small">Když vyplníš „Vráceno dne“, kus se vrátí na sklad a člen zůstane v historii.</p>'+
   '<h3>Kontroly a výměny</h3><div id="gkl">'+klist()+'</div><div class="rzg"><label>Datum<input type="date" id="gkd" value="'+today+'"></label><label>Co se dělalo<select id="gkc">'+opt(CO.map(c=>[c,c]),'Kontrola')+'</select></label><label>Poznámka<input id="gkp" maxlength="120"></label></div><div class="row"><button type="button" class="small" data-gkadd>+ Přidat záznam</button></div>'+
   '<div class="rzg"><label>Příští kontrola<input type="date" name="dalsi" value="'+esc(g.dalsi||'')+'"></label><label>Stav<select name="stav">'+opt([['','V pořádku'],['oprava','K opravě'],['vyrazeno','Vyřazeno']],g.stav||'')+'</select></label></div><label>Poznámka<input name="pozn" maxlength="200" value="'+esc(g.pozn||'')+'" style="width:100%"></label>'+
   ((g.historie||[]).length?'<h3>Kdo ji měl dřív</h3><ul class="gkl">'+g.historie.slice().reverse().map(h=>'<li><span>'+esc(clenJ(h.clen)||h.jmeno||'?')+' <span class="mut small">'+(h.od?day(h.od):'?')+' – '+(h.do?day(h.do):'?')+'</span></span></li>').join('')+'</ul>':'')+
@@ -151,13 +152,13 @@ function gearDlg(id){
  };
  if(!d.open)d.showModal();
 }
-function gearSet(){
+function gearSet(komu){
  const d=$('#dlg');
- d.innerHTML='<h2>+ Vydat výstroj členovi</h2><form id="gsf" autocomplete="off"><div class="rzg"><label>Komu<select name="clen" required>'+clenOpt('','Vyber člena')+'</select></label><label>Přiděleno dne<input type="date" name="od" value="'+today+'"></label><label>Příští kontrola (nepovinné)<input type="date" name="dalsi"></label></div>'+
+ d.innerHTML='<h2>+ Vydat výstroj členovi</h2><form id="gsf" autocomplete="off"><h3>Komu</h3>'+clenVyb(komu)+'<div class="rzg"><label>Přiděleno dne<input type="date" name="od" value="'+today+'"></label><label>Příští kontrola (nepovinné)<input type="date" name="dalsi"></label></div>'+
   TYPY.map((t,i)=>'<fieldset class="gsr"><legend><label class="npl"><input type="checkbox" name="z'+i+'" checked> '+t+'</label></legend><div class="rzg"><label>Velikost<input name="v'+i+'" maxlength="20"></label><label>Inventární číslo<input name="n'+i+'" maxlength="40"></label></div></fieldset>').join('')+
   '<p id="err" class="err" role="alert"></p><div class="row"><button class="pri">Uložit</button><button type="button" data-close>Zrušit</button></div></form>';
  $('#gsf').onsubmit=async e=>{e.preventDefault();const f=e.target,b=f.querySelector('.pri'),l=TYPY.map((t,i)=>[t,i]).filter(([,i])=>f['z'+i].checked);
-  if(!f.clen.value)return $('#err').textContent='Vyber, komu výstroj vydáváš.';if(!l.length)return $('#err').textContent='Zaškrtni aspoň jeden kus.';
+  if(!f.clen.value){f.querySelector('.gcl').scrollIntoView({block:'center'});return $('#err').textContent='Nahoře klepni na jméno, komu výstroj vydáváš.'}if(!l.length)return $('#err').textContent='Zaškrtni aspoň jeden kus.';
   b.disabled=true;let ok=0;try{for(const [t,i] of l){await saveGear(nid(),{typ:t,vel:f['v'+i].value.trim(),inv:f['n'+i].value.trim(),clen:f.clen.value,od:f.od.value,dalsi:f.dalsi.value,stav:'',pozn:'',kontroly:[],historie:[]});f['z'+i].checked=false;ok++}d.close();render()}
   catch{b.disabled=false;$('#err').textContent=(ok?'Uložily se jen některé kusy ('+ok+'), zaškrtnuté ještě chybí.':'Uložení se nepovedlo.')+' Zkus to znovu.'}};
  if(!d.open)d.showModal();
@@ -258,7 +259,8 @@ document.addEventListener('click',async e=>{
  if(q('[data-grdl]')){const ok=await save(S.file.name,S.file);$('#grmsg').textContent=ok?'Obrázek je stažený.':'Stažení se nepovedlo.';return}
  if(q('[data-dochxls]'))return dochazkaXls();
  if(b=q('[data-gear]'))return gearDlg(b.dataset.gear);
- if(q('[data-gearnew]'))return gearDlg('');if(q('[data-gearset]'))return gearSet();if(q('[data-gearxls]'))return gearXls();
+ if(q('[data-gearnew]'))return gearDlg('');if(b=q('[data-gearset]'))return gearSet(b.dataset.gearset);
+ if(b=q('[data-gcl]')){const g=b.closest('.gcl');g.querySelector('input').value=b.dataset.gcl;g.querySelectorAll('[data-gcl]').forEach(x=>x.setAttribute('aria-pressed',x===b));const er=$('#err');if(er)er.textContent='';return}if(q('[data-gearxls]'))return gearXls();
  if(q('[data-gearref]')){G.err='';loadGear(true);return}
  if(b=q('[data-gearf]')){G.f=b.dataset.gearf;render()}
 });

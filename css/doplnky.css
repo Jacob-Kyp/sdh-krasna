@@ -133,3 +133,7 @@ html[data-theme=light] :is(.dochT td:first-child,.dochT th:first-child){backgrou
  .roz .rz-k::before{content:"Chyběl: ";color:var(--mut)}
 }
 #gsf,#gef,#rzf{display:block}#rzf .npl{margin:4px 0}
+.gcl{display:flex;flex-wrap:wrap;gap:7px;margin:4px 0 10px}
+.rzch[data-gcl][aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--on);font-weight:700}
+.gg h4{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}.gg h4 button{margin-left:auto}
+dialog:focus{outline:none}
