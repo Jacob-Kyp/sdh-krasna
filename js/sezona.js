@@ -9,7 +9,7 @@ function page(){
  const all=races().filter(r=>ran(r)&&!training(r)&&String(r.date).startsWith(y)).sort((a,b)=>String(a.date).localeCompare(String(b.date)));
  const cats=['muzi','dorost'].filter(c=>all.some(r=>catOf(r)===c)),cn=c=>c==='dorost'?'Dorost':'Muži';
  const km=all.reduce((a,r)=>a+(+r.km||0),0);
- let h='<section class="card ahero"><img src="obrazky/erb.png" alt="Znak" class="aerb"><h1>Sezóna '+esc(y)+'</h1><p class="mut">SDH Krásná · požární sport</p></section>';
+ let h=zpetSem(false)+'<section class="card ahero"><img src="obrazky/erb.png" alt="Znak" class="aerb"><h1>Sezóna '+esc(y)+'</h1><p class="mut">SDH Krásná · požární sport</p></section>';
  h+='<div class="row sz-bar">'+ys.slice().reverse().map(v=>'<a class="sz-y'+(v===y?' on':'')+'" href="#sezona-'+v+'">'+v+'</a>').join('')+'<button type="button" class="small" data-share="sezona-'+esc(y)+'" data-title="Sezóna '+esc(y)+'">🔗 Sdílet odkaz</button><button type="button" class="small" data-szprint>🖨️ Tisk / PDF</button></div>';
  if(!all.length)return h+'<section class="card"><p class="mut">V roce '+esc(y)+' zatím nemáme odběhnuté žádné soutěže.</p></section>';
  for(const c of cats){

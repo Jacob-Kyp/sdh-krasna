@@ -110,7 +110,7 @@ function devicesCard(){
  DV.rows.forEach(r=>{const u=DV.ucty.find(x=>String(x.email).toLowerCase()===String(r.email||'').toLowerCase()),m=u&&mem(u.clen);if(m)(by[m.id]=by[m.id]||{m,l:[]}).l.push(r);else free.push(r)});
  const one=r=>'<div class="xdev"><span>'+esc(devName(r.zarizeni))+' <span class="mut small">· od '+new Date(r.created_at).toLocaleDateString('cs-CZ')+'</span></span><button class="small" data-xdevdel="'+esc(r.id)+'" aria-label="Odebrat zařízení">Odebrat</button></div>';
  const ppl=Object.values(by).sort((a,b)=>a.m.name.localeCompare(b.m.name,'cs'));
- const without=(data.tym||[]).filter(m=>!by[m.id]&&!(m.squad?m.squad==='zalozni':m.role==='Náhradník'));
+ const without=(data.tym||[]).filter(m=>!by[m.id]&&!zalozni(m));
  return foldSec('📱 Zařízení s upozorněními',
   '<p class="mut small">Kdo má zapnutá upozornění. Zařízení se k členovi přiřadí, když se na něm přihlásí jeho účet (propojený v Pokutách).</p>'+
   '<p><b>'+DV.rows.length+'</b> '+(DV.rows.length===1?'zařízení':DV.rows.length>1&&DV.rows.length<5?'zařízení':'zařízení')+' · <b>'+ppl.length+'</b> '+(ppl.length===1?'člen':'členů')+' z týmu</p>'+

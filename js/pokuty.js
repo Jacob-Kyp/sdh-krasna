@@ -56,7 +56,7 @@ const dluh=id=>sumOf(P.pokuty.filter(p=>p.clen===id&&p.stav==='potvrzena'));
 const zapl=id=>sumOf(P.pokuty.filter(p=>p.clen===id&&p.stav==='zaplacena'));
 const bal=()=>P.pokladna.reduce((a,x)=>a+(x.typ==='vydaj'?-1:1)*(+x.castka||0),0);
 const label=p=>esc(p.nazev||'Pokuta');
-const isSub=m=>!!m&&(m.squad?m.squad==='zalozni':m.role==='Náhradník');
+const isSub=m=>!!m&&zalozni(m);
 const hraci=(keep)=>(data.tym||[]).filter(m=>!isSub(m)||(keep&&keep(m)));
 function suggestions(){
  const od=P.cfg.od;if(!od)return [];

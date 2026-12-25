@@ -1,7 +1,7 @@
 // SDH Krásná – nové funkce (část 2): klikací dlaždice s grafy.
 // Samostatný soubor. Nic v databázi nemění, jen čte data, která web už načetl.
 // Vypnutí: smazat řádek s js/funkce.js a css/funkce.css v index.html.
-/* global data,esc,fmt,day,today,F,filt,races,ran,counted,time,raceList,MONTHS,sum,mean,lineup,catOf,playerStats,skipAbs,render,training,going,byDate,HOME,coordsOf,result,canWrite,db,save,attendees,attacks,asVisitor,wxLine,tile */
+/* global data,esc,fmt,day,today,F,filt,races,ran,counted,time,raceList,MONTHS,sum,mean,lineup,catOf,playerStats,skipAbs,render,training,going,byDate,HOME,coordsOf,result,canWrite,db,save,attendees,dosli,attacks,asVisitor,wxLine,tile */
 (()=>{
 'use strict';
 const $=s=>document.querySelector(s);
@@ -371,7 +371,7 @@ const TYPY=['Plný útok','Koš','Náběr','Sestřik','Jiné'];
 const stars=n=>n>0?'<span class="fx-stars" role="img" aria-label="'+n+' z 5">'+'★'.repeat(n)+'<i>'+'★'.repeat(5-n)+'</i></span>':'';
 const isAdm=()=>canWrite&&!(typeof asVisitor!=='undefined'&&asVisitor);
 function denCard(r){
- const al=Array.isArray(r.utoky_list)?r.utoky_list:[],old=attacks(r),n=attendees(r).length;
+ const al=Array.isArray(r.utoky_list)?r.utoky_list:[],old=attacks(r),n=dosli(r).length;
  let h='<article class="card fx-den"><div class="row between"><div><b>'+esc(r.name)+'</b><div class="mut small">'+day(r.date)+(r.pocasi?' · '+esc(r.pocasi):'')+(n?' · 👥 '+n:'')+(r.focus?' · '+esc(r.focus):'')+'</div></div>'+stars(+r.hodnoceni||0)+'</div>';
  if(r.gril)h+='<p class="fx-gril">🌭 Byl gril!</p>';
  if(al.length)h+='<div class="scroll"><table><tr><th>Typ</th><th>Čas</th><th>Chyba</th><th>Poznámka</th></tr>'+al.map(a=>{
@@ -411,13 +411,13 @@ const wxTxt=r=>{const w=trWx[r.id];return w?wxIcon(w.code)+' '+Math.round(w.t)+'
 const alist=r=>Array.isArray(r.utoky_list)?r.utoky_list:[];
 const atime=a=>a.cas!==''&&a.cas!=null&&isFinite(+String(a.cas).replace(',','.'))&&+String(a.cas).replace(',','.')>0?+String(a.cas).replace(',','.'):null;
 function denRow(r){
- const al=alist(r),ok=al.map(atime).filter(v=>v!=null),old=attacks(r).map(a=>a.t),best=ok.length?Math.min(...ok):old.length?Math.min(...old):null,n=attendees(r).length,cnt=al.length||old.length,np=al.filter(a=>atime(a)==null).length;
+ const al=alist(r),ok=al.map(atime).filter(v=>v!=null),old=attacks(r).map(a=>a.t),best=ok.length?Math.min(...ok):old.length?Math.min(...old):null,n=dosli(r).length,cnt=al.length||old.length,np=al.filter(a=>atime(a)==null).length;
  return '<button type="button" class="race" style="--c:#38bdf8" data-fxtr="'+esc(r.id)+'"><div><b>'+day(r.date)+' · '+esc(r.name)+'</b><br><span class="mut small">'+(wxTxt(r)?wxTxt(r)+' · ':'')+cnt+' '+(cnt===1?'útok':cnt>=2&&cnt<5?'útoky':'útoků')+(np?' · '+np+' NP':'')+(n?' · '+n+' lidí':'')+(r.gril?' · 🌭 gril':'')+'</span></div><div class="res">'+stars(+r.hodnoceni||0)+'<div class="mut small">nejlepší '+(best!=null?cz(best)+' s':'–')+'</div></div></button>';
 }
 function denModal(id){
  const r=data.zavody.find(x=>x.id===id);if(!r)return;
  if(!(id in trWx)&&!trTried[id])loadTrWx([r]).then(()=>{if($('#dlg')?.open&&$('#dlg').dataset.den===id)denModal(id)});
- const al=alist(r),old=attacks(r),n=attendees(r).length;
+ const al=alist(r),old=attacks(r),n=dosli(r).length;
  const W=trWx[r.id],tot=data.tym.filter(m=>!skipAbs(m)).length;
  const kvs=[['Počasí',W?wxIcon(W.code)+' '+Math.round(W.t)+' °C':(r.pocasi||'')],['Vítr',W?Math.round(W.w)+' km/h':''],['Hodnocení',''],['Docházka',n?n+(tot?' / '+tot:''):''],['Gril',r.gril?'🌭 ano':'ne'],['Útoků',al.length||old.length||'']].filter(x=>x[0]==='Hodnocení'?+r.hodnoceni>0:x[1]!=='');
  let h='<div class="row"><span class="mut small">'+day(r.date)+'</span></div><h2>Trénink · '+esc(r.name)+'</h2><div class="fx-kv">'+kvs.map(([k,v])=>'<div><span>'+k+'</span><b>'+(k==='Hodnocení'?stars(+r.hodnoceni):esc(v))+'</b></div>').join('')+'</div>';

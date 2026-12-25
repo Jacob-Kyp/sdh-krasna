@@ -61,7 +61,7 @@ const ukazChyb=()=>see('roz_chybel');
 
 function page(){
  const y=rok(),ys=roky(),l=rada(y),ch=ukazChyb(),adm=canWrite&&!asVisitor,nx=l.find(r=>r.date>=today&&!ran(r));
- const h='<h1>Rozpis sezóny '+esc(y)+'</h1><p class="mut">Všechny závody roku na jedné stránce. Jakmile do kalendáře přibude soutěž nebo výsledek, objeví se i tady.</p>';
+ const h=zpetSem(true)+'<h1>Rozpis sezóny '+esc(y)+'</h1><p class="mut">Všechny závody roku na jedné stránce. Jakmile do kalendáře přibude soutěž nebo výsledek, objeví se i tady.</p>';
  const bar='<div class="row sz-bar">'+ys.map(v=>'<a class="sz-y'+(v===y?' on':'')+'" href="#rozpis-'+v+'">'+v+'</a>').join('')+
   '<select data-f="c" aria-label="Kategorie">'+opt([['muzi','Muži'],['dorost','Dorost'],['','Muži i dorost']],F.c)+'</select>'+
   (l.length?'<button data-rozprint>🖨️ Vytisknout</button>'+(downloads?'<button data-rozxls>📊 Stáhnout do Excelu</button>':''):'')+(adm?'<button class="pri" data-new="zavody">+ Přidat akci</button>':'')+'</div><p class="small mut" id="rozmsg" role="status"></p>';
@@ -69,7 +69,7 @@ function page(){
  const hot=l.filter(ran),bed=hot.filter(r=>+r.rank>=1&&+r.rank<=3).length;
  return h+bar+'<section class="card rozpis" data-rozpis="'+esc(y)+'"><h2 class="rozh">SDH Krásná – rozpis sezóny '+esc(y)+'</h2><table class="roz"><thead><tr><th>Název soutěže</th><th>Datum a čas</th><th>Liga</th><th>Čas</th><th>Umístění</th>'+(ch?'<th>Kdo chyběl</th>':'')+(adm?'<th class="rozed"></th>':'')+'</tr></thead><tbody>'+
   l.map(r=>'<tr class="'+(r===nx?'nx':'')+(ran(r)?' hot':'')+'"><td class="rz-n"><button class="fx-link" data-open="'+esc(r.id)+'">'+esc(jmZav(r))+'</button></td><td class="rz-d">'+esc(den(r))+(zac(r)?' <b>'+esc(zac(r))+'</b>':'')+'</td><td class="rz-l">'+esc(leagueLabel(r)||'')+'</td><td class="rz-c">'+esc(casTxt(r))+'</td><td class="rz-m">'+esc(misto(r))+'</td>'+(ch?'<td class="rz-k">'+esc(chybTxt(r))+'</td>':'')+(adm?'<td class="rozed"><button class="small" data-rozed="'+esc(r.id)+'" aria-label="Zapsat výsledek a kdo chyběl: '+esc(r.name)+'">'+(ran(r)?'✏️ Upravit':'✏️ Vyplnit')+'</button></td>':'')+'</tr>').join('')+
-  '</tbody></table><p class="mut small rozs">Závodů: '+l.length+' · odběhnuto: '+hot.length+(hot.length?' · na bedně: '+bed:'')+'</p></section>';
+  '</tbody></table><p class="mut small rozs">Závodů: '+l.length+' · odběhnuto: '+hot.length+(hot.length?' · na bedně: '+bed:'')+'</p></section>'+zpetSem(true);
 }
 
 // ===== vyplnění řádku (čas, umístění, kdo chyběl) =====

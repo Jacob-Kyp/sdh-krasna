@@ -35,7 +35,7 @@ const dlg=html=>{$('#dlg').innerHTML=html;if(!$('#dlg').open)$('#dlg').showModal
 const store={get:k=>{try{return localStorage.getItem('fun_'+k)}catch{return null}},set:(k,v)=>{try{localStorage.setItem('fun_'+k,v)}catch{}}};
 const sanitizeName=s=>String(s||'').replace(/\s+/g,' ').trim().slice(0,20);
 // Zábava počítá jen s aktuální sestavou, náhradníci (záložní sestava) se nikde nepočítají.
-const reserve=m=>m.squad?m.squad==='zalozni':m.role==='Náhradník';
+const reserve=m=>zalozni(m);
 const crew=()=>data.tym.filter(m=>!reserve(m));
 const admin=()=>!!canWrite&&!(typeof asVisitor!=='undefined'&&asVisitor);
 const reduced=()=>{try{return matchMedia('(prefers-reduced-motion: reduce)').matches}catch{return false}};
