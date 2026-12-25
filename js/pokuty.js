@@ -324,6 +324,13 @@ document.addEventListener('submit',async e=>{
   run(()=>put('pokuty_katalog','_nastaveni',{...P.cfg,od:v.od}));
  }
 });
-window.Pokuty={page,dashCard,init,access,reset,isMember:()=>!!P.me,state:P};
+// průběžné hlídání (js/zive.js): pokuty, pokladna a účty
+async function obnov(){
+ if(!P.loaded||P.loading||P.err||!sess()||!(isA()||P.me))return {};
+ const otisk=()=>JSON.stringify([P.ucty,P.katalog,P.pokuty,P.pokladna,P.cfg]),pred=otisk();
+ const {data:u,error}=await client().from('pokuty_ucty').select('email,clen');if(!error&&u&&JSON.stringify(u)!==JSON.stringify(P.ucty))P.ucty=u;
+ await loadAll();return {zmena:otisk()!==pred};
+}
+window.Pokuty={obnov,page,dashCard,init,access,reset,isMember:()=>!!P.me,state:P};
 if(location.hash==='#pokuty'){try{render()}catch{}}
 })();

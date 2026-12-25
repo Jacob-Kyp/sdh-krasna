@@ -135,5 +135,12 @@ function dashCard(){
  return '<a class="card" href="#onas" style="display:block;margin:12px 0">💬 <b>'+n+' '+(n===1?'nová zpětná vazba':n<5?'nové zpětné vazby':'nových zpětných vazeb')+'</b> · <span class="mut">otevřít</span></a>';
 }
 const openCount=()=>{if(!admin())return 0;load();return(V.rows||[]).filter(x=>!x.vyrizeno).length};
-window.Vazba={list,dashCard,openCount};
+// průběžné hlídání (js/zive.js)
+async function obnov(){
+ if(!admin()||!sb||V.loading)return {};if(!V.rows){await load();return {}}
+ const {data:r,error}=await sb.from('zpetna_vazba').select('*').order('created_at',{ascending:false}).limit(200);if(error||!r||JSON.stringify(r)===JSON.stringify(V.rows))return {};
+ const zn=new Set(V.rows.map(x=>x.id)),nove=r.filter(x=>!zn.has(x.id)&&!x.vyrizeno);V.rows=r;
+ return {zmena:true,sekce:'Zpětná vazba',zprava:nove.length>1?'💬 Nové zpětné vazby: '+nove.length:nove.length?'💬 Přišla nová zpětná vazba':''};
+}
+window.Vazba={list,dashCard,openCount,obnov};
 })();

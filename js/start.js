@@ -29,7 +29,7 @@
  for(const [k,r] of got){if(r){if(JSON.stringify(r)!==raws[k]){setRows(k,r);ch=true}}else if(!ready[k]){if(OPTIONAL.includes(k)){setRows(k,[]);ch=true}else bad=true}else bad=true}
  if(!bad){dataT=Date.now();saveSnap();say('')}
  else say(snap?'Nejde se připojit. Ukazuji data uložená '+new Date(snap.t).toLocaleString('cs-CZ',{day:'numeric',month:'numeric',hour:'numeric',minute:'2-digit'})+'.':window.SDH_CONFIG&&window.SDH_CONFIG.url?'Data se nepodařilo načíst.':'Chybí nastavení databáze. Doplňte adresu a klíč v souboru config.js.');
- if(!hotovo||(ch&&!rozepsano()))show();
+ if(!hotovo||(ch&&!rozepsano()))show();else if(ch&&window.Zive)Zive.prekresli(true);
  // 3) zbytek, na který se nečeká: Zábava (karty na Dashboardu a u členů), přihlášení, tipy
  needThen('js/zabava.js');
  setTimeout(()=>need('js/rozpis.js').catch(()=>{}),4000);
@@ -39,6 +39,6 @@
  sb.auth.onAuthStateChange((ev,s)=>{session=s;const k=s?.user?.email||'';if(ev==='PASSWORD_RECOVERY')setTimeout(newPassDlg,300);if(k===kdoJe)return;kdoJe=k;setTimeout(checkAdmin,0)});
  if(/type=recovery/.test(location.hash)||/type=recovery/.test(location.search))setTimeout(()=>{if(session)newPassDlg()},1200);
  // po návratu do webu (hlavně v aplikaci z plochy, která zůstává otevřená) se data obnoví; v den závodu i průběžně
- document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-dataT>45e3)refreshAll()});
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-dataT>15e3)refreshAll()});
  setInterval(()=>{if(!document.hidden&&data.zavody.some(r=>r.date===today&&!training(r))&&Date.now()-dataT>9e4)refreshAll()},3e4);
 })();

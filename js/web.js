@@ -1410,7 +1410,8 @@ async function fetchRows(k){
 }
 async function load(k){try{setRows(k,await fetchRows(k));saveSnap();render()}catch{}}
 // Rozepsaný formulář přímo na stránce (nábor, tip…) překreslení nesmí smazat.
-const rozepsano=()=>[...document.querySelectorAll('#view :is(input,textarea)')].some(e=>e.id!=='q'&&!e.dataset.f&&(e.type==='checkbox'||e.type==='radio'?e.checked!==e.defaultChecked:e.type!=='range'&&e.type!=='file'&&e.value!==e.defaultValue));
+// rozepsaný formulář nebo políčko, ve kterém člověk právě je: stránka se pod rukama nesmí překreslit
+const rozepsano=()=>!!document.activeElement?.matches('#view :is(input,textarea,select):not(#q)')||[...document.querySelectorAll('#view :is(input,textarea)')].some(e=>e.id!=='q'&&!e.dataset.f&&(e.type==='checkbox'||e.type==='radio'?e.checked!==e.defaultChecked:e.type!=='range'&&e.type!=='file'&&e.value!==e.defaultValue));
 let obnova=false;
 async function refreshAll(){
  if(obnova||!dataT)return;obnova=true;
@@ -1419,7 +1420,7 @@ async function refreshAll(){
   const l=await Promise.all(TABLES.map(k=>fetchRows(k).then(r=>[k,r],()=>null)));let ch=false;
   for(const x of l)if(x&&JSON.stringify(x[1])!==raws[x[0]]){setRows(x[0],x[1]);ch=true}
   if(l.every(Boolean)){dataT=Date.now();saveSnap()}
-  if(ch&&!rozepsano())render();
+   if(ch){if(window.Zive)Zive.prekresli(true);else if(!rozepsano())render()}
  }finally{obnova=false}
 }
 // Části webu, které se stahují, až když jsou potřeba. Po nasazení mají jiná jména (window.__B, viz nastroje/sestav.mjs).

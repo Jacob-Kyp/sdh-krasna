@@ -92,6 +92,15 @@ async function loadGear(force){
  G.busy=false;G.err=error?'Výstroj se nepodařilo načíst.':'';if(!error)G.rows=(d||[]).map(x=>({...x.data,id:x.id}));
  if(page_()&&!$('#dlg').open)render();
 }
+async function obnov(){
+ if(!canWrite||!G.rows||G.busy)return {};const {data:d,error}=await sb.from('vystroj').select('*');if(error||!d)return {};
+ const n=d.map(x=>({...x.data,id:x.id})),o=l=>JSON.stringify(l.slice().sort((a,b)=>a.id<b.id?-1:1).map(x=>Object.keys(x).sort().map(k=>[k,x[k]])));if(o(n)===o(G.rows))return {};G.rows=n;return {zmena:true};
+}
+// otevře admin panel rovnou na dané části a rozbalí v ní oddíl
+function otevri(t,sec){
+ setTab(t);const jdi=()=>{if(sec&&!secState().includes(sec))secState().push(sec);render();const e=[...document.querySelectorAll('#view details[data-sec]')].find(x=>x.dataset.sec===sec);if(e)e.scrollIntoView({block:'start'})};
+ if(location.hash==='#sprava')jdi();else{location.hash='sprava';setTimeout(jdi,80)}
+}
 const page_=()=>pageRaw()==='sprava';
 const clenJ=id=>data.tym.find(m=>m.id===id)?.name||'';
 const stavK=g=>!g.dalsi||g.stav==='vyrazeno'?'':g.dalsi<=today?'po':(Date.parse(g.dalsi)-Date.parse(today))/864e5<=30?'brzy':'';
@@ -267,5 +276,5 @@ document.addEventListener('click',async e=>{
 });
 document.addEventListener('change',e=>{const t=e.target;if(t.matches('[data-doch]')){dY=t.value;render()}if(t.matches('[data-grsel]')&&t.value){openGr(t.value);t.value=''}});
 let qT=0;document.addEventListener('input',e=>{if(e.target.matches('[data-gearq]')){G.q=e.target.value;clearTimeout(qT);qT=setTimeout(()=>{const n=document.createElement('div');n.innerHTML=gearCard();const a=n.querySelector('#gearb'),c=$('#gearb');if(a&&c)c.innerHTML=a.innerHTML},150)}});
-window.Admin={page,openGr,reset:()=>{G.rows=null}};
+window.Admin={page,openGr,obnov,otevri,reset:()=>{G.rows=null}};
 })();

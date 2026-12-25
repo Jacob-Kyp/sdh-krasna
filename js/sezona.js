@@ -118,5 +118,12 @@ function dashCard(){
  return '<a class="card" href="#onas" style="display:block;margin:12px 0">📩 <b>'+n+' '+(n===1?'nový zájemce':n<5?'noví zájemci':'nových zájemců')+'</b> o nábor · <span class="mut">otevřít</span></a>';
 }
 const openCount=()=>{if(!admin())return 0;load();return(N.rows||[]).filter(x=>!x.vyrizeno).length};
-window.Sezona={page,form,list,dashCard,openCount};
+// průběžné hlídání (js/zive.js): stáhne zájemce znovu a řekne, jestli někdo přibyl
+async function obnov(){
+ if(!admin()||!sb||N.loading)return {};if(!N.rows){await load();return {}}
+ const {data:r,error}=await sb.from('nabor').select('*').order('created_at',{ascending:false}).limit(100);if(error||!r||JSON.stringify(r)===JSON.stringify(N.rows))return {};
+ const zn=new Set(N.rows.map(x=>x.id)),nove=r.filter(x=>!zn.has(x.id)&&!x.vyrizeno);N.rows=r;
+ return {zmena:true,sekce:'Nábor',zprava:nove.length>1?'✋ Noví zájemci o nábor: '+nove.length:nove.length?'✋ Nový zájemce o nábor'+(nove[0].jmeno?': '+nove[0].jmeno:''):''};
+}
+window.Sezona={page,form,list,dashCard,openCount,obnov};
 })();

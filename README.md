@@ -7,6 +7,7 @@
 | `js/web.js` | jádro webu: stránky, výpočty, formuláře, ukládání |
 | `js/start.js` | spuštění: ukáže data uložená z minula, stáhne čerstvá, přihlášení |
 | `js/sprava.js` | Admin panel po částech, grafika výsledku na Instagram, docházka za rok, výstroj (načte se jen správcům) |
+| `js/zive.js` | průběžné obnovování dat (nábor, zpětná vazba, pokuty, závody) bez restartu aplikace |
 | `js/rozpis.js` | Rozpis sezóny v jedné tabulce, tisk a ukládání do Excelu |
 | `css/zaklad.css`, `css/vzhled.css`, `css/svetly.css` | základní vzhled, tmavý vzhled a světlý režim |
 | `nastroje/sestav.mjs` | spustí se sám při nasazení na Vercelu: spojí a zmenší soubory do složky `b/`, aby se web načítal rychle. Ve zdrojích se nic nemění |

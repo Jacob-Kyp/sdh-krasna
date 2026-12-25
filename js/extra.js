@@ -101,6 +101,12 @@ async function loadDev(force){
  }catch(e){DV.rows=[];DV.err='Zařízení se nepodařilo načíst: '+(e.message||e)}
  DV.busy=false;render();
 }
+async function obnovZar(){
+ if(!admin()||!DV.rows||DV.busy)return {};
+ const [a,b]=await Promise.all([sb.from('push_odber').select('id,zarizeni,created_at,email').order('created_at',{ascending:false}),sb.from('pokuty_ucty').select('email,clen')]);
+ if(a.error||b.error||(!DV.err&&JSON.stringify([a.data,b.data])===JSON.stringify([DV.rows,DV.ucty])))return {};
+ DV.rows=a.data||[];DV.ucty=b.data||[];DV.err='';return {zmena:true};
+}
 const devName=z=>({iphone:'iPhone',android:'Android',pocitac:'Počítač'}[z]||'Neznámé zařízení');
 // komu z aktuální sestavy upozornění chybí (null = ještě se načítá nebo to nejde zjistit)
 function bezUpozorneni(){
@@ -550,5 +556,5 @@ document.addEventListener('click',async e=>{
 let ft=0;
 new MutationObserver(()=>{clearTimeout(ft);ft=setTimeout(()=>{if(!document.getElementById('xnav'))navPlace();fillWeekly();linkPush();planVyzvy();badge()},120)}).observe(document.body,{childList:true,subtree:true});
 document.addEventListener('DOMContentLoaded',navPlace);if(document.readyState!=='loading')navPlace();
-window.Extra={bezUpozorneni,pushHint,pushTo,devicesCard,fineAdded,raceSaved,banner,weeklyCard,tools,weeklyText};
+window.Extra={obnovZar,badge,bezUpozorneni,pushHint,pushTo,devicesCard,fineAdded,raceSaved,banner,weeklyCard,tools,weeklyText};
 })();
