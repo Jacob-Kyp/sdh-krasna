@@ -12,3 +12,5 @@
 #pku{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
 
 .pk-dash{display:block;text-decoration:none;color:inherit;margin:12px 0}.pk-dash h2{margin:0 0 8px;font-size:1.05rem}.pk-dash .tiles{margin:0}
+.pk-reg{color:#4ade80;font-weight:800}
+.pk-mail{white-space:normal;overflow-wrap:anywhere}

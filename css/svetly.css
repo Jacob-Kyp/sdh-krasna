@@ -30,7 +30,7 @@ html.vz[data-theme=light] .v-sw:not(.v-on) .v-trk{background:rgba(40,40,20,.24)}
 
 /* čitelnost: barvy laděné na tmavé pozadí mají ve světlém režimu tmavší odstín */
 html[data-theme=light]{--red:#c81e1e;--mut:#50544a}
-html[data-theme=light] :is(.fx-up,.fx-kv3 .imp.up b,.imp.up,.pk-ok-t,.log-add){color:#047857}
+html[data-theme=light] :is(.fx-up,.fx-kv3 .imp.up b,.imp.up,.pk-ok-t,.pk-reg,.log-add){color:#047857}
 html[data-theme=light] :is(.fx-down,.fx-kv3 .imp.down b,.imp.down,.pk-red,.pk-msg){color:#b91c1c}
 html[data-theme=light] .badge{color:color-mix(in srgb,var(--c) 52%,#000);border-color:color-mix(in srgb,var(--c) 75%,#000)}
 html[data-theme=light] .badge.pk-ok{--c:#059669}

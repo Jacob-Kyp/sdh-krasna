@@ -31,8 +31,14 @@ async function loadAll(){
  const cfg=k.find(r=>r.id==='_nastaveni');P.cfg=cfg?cfg.data:{};
  P.katalog=k.filter(r=>r.id!=='_nastaveni').map(r=>({...r.data,id:r.id})).sort((a,b)=>(a.poradi??1e9)-(b.poradi??1e9));
  P.pokuty=p.map(r=>({...r.data,id:r.id}));P.pokladna=b.map(r=>({...r.data,id:r.id}));
+ if(isA())await loadReg();
 }
-function reset(){Object.assign(P,{ucty:[],katalog:[],pokuty:[],pokladna:[],cfg:{},me:null,loaded:false,err:'',msg:''})}
+// kdo z propojených e-mailů se už zaregistroval (smí se ptát jen správce); když se to nepovede zjistit, nic se neukáže
+async function loadReg(){
+ try{const {data:d,error}=await client().rpc('ucty_registrovane');if(!error&&Array.isArray(d))P.reg=d.map(x=>String(x).toLowerCase()).sort()}catch{}
+}
+const jeReg=u=>!!P.reg&&P.reg.includes(String(u.email).toLowerCase());
+function reset(){Object.assign(P,{reg:null,ucty:[],katalog:[],pokuty:[],pokladna:[],cfg:{},me:null,loaded:false,err:'',msg:''})}
 async function init(){
  const c=client(),s=sess();if(!c||!s){reset();return}
  P.loading=true;P.err='';
@@ -44,7 +50,10 @@ async function init(){
  }catch(e){P.err='Pokuty se nepodařilo načíst: '+(e.message||e)}
  P.loading=false;P.loaded=true;render();
 }
-async function put(t,id,o){const prev=t==='pokuty'?P.pokuty.find(x=>x.id===id):null;const {error}=await client().from(t).upsert({id,data:o});if(error)throw error;if(t==='pokuty'&&o&&o.stav==='potvrzena'&&(!prev||(prev.stav!=='potvrzena'&&prev.stav!=='zaplacena'))&&window.Extra&&Extra.fineAdded)try{Extra.fineAdded({...o,id})}catch{}}
+async function put(t,id,o){const prev=t==='pokuty'?P.pokuty.find(x=>x.id===id):null;const {error}=await client().from(t).upsert({id,data:o});if(error)throw error;if(t==='pokuty'&&o&&o.stav==='potvrzena'&&(!prev||(prev.stav!=='potvrzena'&&prev.stav!=='zaplacena'))&&window.Extra&&Extra.fineAdded)try{Extra.fineAdded({...o,id})}catch{}
+ // dluh se přepnul na zaplaceno: dát vědět tomu, čí pokuta to je (vrácená platba zprávu zruší, pokud ještě neodešla)
+ if(t==='pokuty'&&prev&&o&&prev.stav!==o.stav&&window.Extra&&Extra.finePaid)try{if(prev.stav==='potvrzena'&&o.stav==='zaplacena')Extra.finePaid({...o,id});else if(prev.stav==='zaplacena')Extra.finePaid({...o,id},true)}catch{}
+}
 async function del(t,id){const {error}=await client().from(t).delete().eq('id',id);if(error)throw error}
 async function run(fn,keep){
  try{await fn();await loadAll();P.msg=''}catch(e){P.msg='Uložení se nepovedlo: '+(e.message||e)}
@@ -201,7 +210,7 @@ function tabUcty(){
  const free=hraci();
  return '<section class="card"><h2>🔑 Účty členů</h2><p class="mut">Nejdřív tady přidej e-mail člena a vyber jeho jméno. Teprve potom se může sám zaregistrovat (Přihlásit → Registrace) stejným e-mailem a svým heslem. Heslo nikdy nevidíš.</p>'+
   '<form id="pku"><label>E-mail člena<input type="email" name="email" required autocomplete="off"></label><label>Člen týmu<select name="clen" required><option value="">– vyber –</option>'+free.map(m=>'<option value="'+esc(m.id)+'">'+esc(m.name)+'</option>').join('')+'</select></label><div class="row full"><button class="pri">Propojit</button></div></form></section>'+
-  '<section class="card">'+tbl(['E-mail','Člen',''],P.ucty.map(u=>[esc(u.email),esc(nm(u.clen)),'<button data-pk-udel="'+esc(u.email)+'" aria-label="Odpojit">🗑️</button>']))+'</section>';
+  '<section class="card">'+(P.reg&&P.ucty.length?'<p class="small"><span class="pk-reg" aria-hidden="true">✓</span> už se zaregistroval ('+P.ucty.filter(jeReg).length+' z '+P.ucty.length+')</p>':'')+tbl(['E-mail','Člen',''],P.ucty.map(u=>['<span class="pk-mail">'+esc(u.email)+'</span>',(jeReg(u)?'<span class="pk-reg" role="img" aria-label="Zaregistrovaný" title="Zaregistrovaný">✓</span> ':'')+esc(nm(u.clen)),'<button data-pk-udel="'+esc(u.email)+'" aria-label="Odpojit">🗑️</button>']))+'</section>';
 }
 
 // ----- dialogy -----
@@ -327,7 +336,7 @@ document.addEventListener('submit',async e=>{
 // průběžné hlídání (js/zive.js): pokuty, pokladna a účty
 async function obnov(){
  if(!P.loaded||P.loading||P.err||!sess()||!(isA()||P.me))return {};
- const otisk=()=>JSON.stringify([P.ucty,P.katalog,P.pokuty,P.pokladna,P.cfg]),pred=otisk();
+ const otisk=()=>JSON.stringify([P.reg,P.ucty,P.katalog,P.pokuty,P.pokladna,P.cfg]),pred=otisk();
  const {data:u,error}=await client().from('pokuty_ucty').select('email,clen');if(!error&&u&&JSON.stringify(u)!==JSON.stringify(P.ucty))P.ucty=u;
  await loadAll();return {zmena:otisk()!==pred};
 }

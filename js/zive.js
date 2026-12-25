@@ -47,5 +47,22 @@ setInterval(()=>{
  const vse=++S.tik%VSE===0;obnov(vse);
  if(vse&&!HRA.includes(pageRaw()))refreshAll();
 },KROK);
+// klepnutí na upozornění pro správce: otevře rovnou zájemce, zpětnou vazbu nebo hlášky ke schválení (adresa z upozornění, počká se na přihlášení)
+const CILE={'#sprava-nabor':['sprava','Nábor'],'#sprava-vazba':['sprava','Zpětná vazba'],'#zabava-hlasky':['zabava']};
+function cil(){
+ const c=CILE[location.hash];if(!c)return;const [str,sec]=c,do_=Date.now()+25e3;
+ history.replaceState(null,'',location.pathname+location.search+'#'+str);if(hotovo)render();
+ const zkus=()=>{
+  if(pageRaw()!==str||Date.now()>do_)return;
+  if(spravce()&&hotovo){
+   if(sec&&window.Admin&&Sezona.openCount()>=0&&document.querySelector('.sprt')){Admin.otevri('zpravy',sec);return}
+   const zed=()=>{const b=document.querySelector('#fun-zed [data-fun=zok]'),d=b&&b.closest('details');if(d)d.open=true;return b};
+   if(!sec&&zed()){const jdi=()=>{if(pageRaw()===str)zed()?.closest('.fun-q').scrollIntoView({block:'center'})};setTimeout(jdi,60);setTimeout(jdi,700);return}
+  }
+  setTimeout(zkus,300);
+ };
+ zkus();
+}
+addEventListener('hashchange',cil);cil();
 window.Zive={obnov,prekresli};
 })();

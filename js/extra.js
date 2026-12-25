@@ -421,6 +421,25 @@ async function flushFines(){
   }catch{flash('Upozornění o pokutě se nepodařilo odeslat.')}
  }
 }
+/* Zaplacená pokuta: stejně soukromě dostane potvrzení ten, kdo ji dlužil */
+let paidQ={},paidT=0;
+function finePaid(f,zpet){
+ if(!admin()||!f.clen)return;
+ const l=(paidQ[f.clen]||[]).filter(p=>p.id!==f.id);if(!zpet)l.push(f);if(l.length)paidQ[f.clen]=l;else delete paidQ[f.clen];
+ clearTimeout(paidT);paidT=setTimeout(flushPaid,2500);
+}
+async function flushPaid(){
+ const q=paidQ;paidQ={};
+ for(const clen of Object.keys(q)){
+  const l=q[clen],kc=n=>n.toLocaleString('cs-CZ')+' Kč',sum=a=>a.reduce((s,p)=>s+(+p.castka||0),0),ids=l.map(p=>p.id);
+  const zb=sum(((window.Pokuty&&Pokuty.state.pokuty)||[]).filter(p=>p.clen===clen&&p.stav==='potvrzena'&&!ids.includes(p.id)));
+  const title=l.length===1?'Pokuta zaplacená':'Pokuty zaplacené';
+  const body=(l.length===1?String(l[0].nazev||'Pokuta').slice(0,70)+' – ':l.length+(l.length<5?' pokuty':' pokut')+' – celkem ')+kc(sum(l))+'. '+(zb>0?'Zbývá doplatit '+kc(zb)+'.':'Už nic nedlužíš.');
+  const m=(data.tym||[]).find(x=>x.id===clen),jm=m?m.name:'člen';
+  try{const n=await pushTo(clen,title,body,'/#pokuty');if(n)flash('📣 Potvrzení o zaplacení odesláno: '+jm)}
+  catch{flash('Potvrzení o zaplacení se nepodařilo odeslat.')}
+ }
+}
 function flash(t){
  const el=document.createElement('div');el.className='xask xflash';el.setAttribute('role','status');el.textContent=t;document.body.appendChild(el);setTimeout(()=>el.remove(),4500);
 }
@@ -556,5 +575,5 @@ document.addEventListener('click',async e=>{
 let ft=0;
 new MutationObserver(()=>{clearTimeout(ft);ft=setTimeout(()=>{if(!document.getElementById('xnav'))navPlace();fillWeekly();linkPush();planVyzvy();badge()},120)}).observe(document.body,{childList:true,subtree:true});
 document.addEventListener('DOMContentLoaded',navPlace);if(document.readyState!=='loading')navPlace();
-window.Extra={obnovZar,badge,bezUpozorneni,pushHint,pushTo,devicesCard,fineAdded,raceSaved,banner,weeklyCard,tools,weeklyText};
+window.Extra={obnovZar,badge,bezUpozorneni,pushHint,pushTo,devicesCard,fineAdded,finePaid,raceSaved,banner,weeklyCard,tools,weeklyText};
 })();
