@@ -586,7 +586,7 @@ function wrSlides(pid){
  if(lg.length)add('liga','<div class="wr-k wr-anim">'+(p?'Tvoje':'Naše')+' nejčastější liga</div><div class="wr-mid wr-anim">'+esc(lg[0][0])+'</div><div class="wr-list wr-anim">'+lg.slice(0,4).map(([l,n])=>'<div><span>'+esc(l)+'</span><b>'+n+'×</b></div>').join('')+'</div>');
  if(months)add('mesic','<div class="wr-k wr-anim">Měsíc sezóny</div><div class="wr-mid wr-anim">'+MONTHS[+months[0].slice(5)-1]+'</div><div class="wr-p wr-anim">'+months[1].length+' startů, '+months[1].filter(r=>+r.rank>=1&&+r.rank<=3).length+'× na bedně.</div>');
  add('np','<div class="wr-k wr-anim">Neplatné pokusy</div>'+big(np.length,'×')+'<div class="wr-p wr-anim">'+(errs.length?'Nejčastěji zlobil'+(errs[0][0].endsWith('a')?'a':'')+' <b>'+esc(errs[0][0].toLowerCase())+'</b> ('+errs[0][1]+'×).':np.length?'Úspěšnost '+Math.round((mine.length-np.length)/mine.length*100)+' %.':'Ani jeden NP. Čistá sezóna! ✨')+'</div>');
- if(p){const st=playerStats(p,season),bd=badgesOn(p)?badges2().filter(b=>earned(b,p,st,playerStats(p,races().filter(ran)))):[];add('odznaky','<div class="wr-k wr-anim">Tvoje odznaky</div>'+big(bd.length)+'<div class="wr-list wr-anim">'+(bd.slice(0,6).map(b=>'<div><span>'+esc(b.icon||'🎖️')+' '+esc(b.name)+'</span></div>').join('')||'<div><span>Zatím žádný, příště to bude!</span></div>')+'</div>')}
+ if(p){const st=playerStats(p,season),bd=badgesOn(p)?badges2().filter(b=>earned(b,p,st,playerStats(p,races().filter(ran)))):[];add('odznaky','<div class="wr-k wr-anim">Tvoje odznaky</div>'+big(bd.length)+'<div class="wr-list wr-anim">'+(bd.slice(0,6).map(b=>'<div><span data-bezikon>'+esc(b.icon||'🎖️')+' '+esc(b.name)+'</span></div>').join('')||'<div><span>Zatím žádný, příště to bude!</span></div>')+'</div>')}
  else{const top=data.tym.map(m=>[m,season.filter(r=>lineup(r).includes(m.id)).length]).filter(x=>x[1]&&x[0].role!=='Náhradník').sort((a,b)=>b[1]-a[1]);if(top.length)add('lide','<div class="wr-k wr-anim">Nejvíc startů</div><div class="wr-mid wr-anim">'+esc(top[0][0].nick||top[0][0].name)+'</div><div class="wr-list wr-anim">'+top.slice(0,5).map(([m,n])=>'<div><span>'+esc(m.name)+'</span><b>'+n+'×</b></div>').join('')+'</div>')}
  wrExtra(add,big,{y,p,mine,okM,best,kmAll});
  add('konec','<div class="wr-k wr-anim">'+esc(y)+' v kostce</div><div class="wr-list wr-anim">'+[['Závodů',mine.length],['Osobák',best?fmt(time(best)):'–'],['Na bedně',medals.length+'×'],['Najeto','≈ '+kmAll+' km']].map(([a,b])=>'<div><span>'+a+'</span><b>'+b+'</b></div>').join('')+'</div><div class="wr-mid wr-anim" style="margin-top:8px">Díky za sezónu'+(p?', '+name:'')+'! 💛</div><div class="row wr-anim"><button class="wr-btn" data-wr-again>Přehrát znovu</button>'+(p?'<button class="wr-btn ghost" data-wr-team>Týmový Wrapped</button>':'<button class="wr-btn ghost" data-summary>📸 Karta na Instagram</button>').replace(/<button[^>]*data-summary[^>]*>[^<]*<\/button>/,see('summary')?'$&':'')+'</div>');
@@ -915,7 +915,8 @@ document.addEventListener('focusin',e=>{if(e.target.matches?.('.btip'))tipShow(e
 document.addEventListener('focusout',e=>{if(e.target.matches?.('.btip')&&Date.now()-tipTouch>1500)tipHide()});
 document.addEventListener('click',e=>{const b=e.target.closest?.('.btip');if(b){tipShow(b);clearTimeout(tipHide.t);tipHide.t=setTimeout(tipHide,2500)}else tipHide()});
 function iconTips(l){const g=new Map();for(const {b,y} of l){const i=b.icon||'🎖️';if(!g.has(i))g.set(i,[]);g.get(i).push(b.name+(y?' '+y:''))}
- return [...g].map(([i,n])=>'<span class="btip" tabindex="0" role="img" aria-label="'+esc(n.join(', '))+'" data-tip="'+esc(n.join(' · '))+'">'+esc(i)+'</span>').join('')}
+ return [...g].map(([i,n])=>'<span data-bezikon class="btip" tabindex="0" role="img" aria-label="'+esc(n.join(', '))+'" data-tip="'+esc(n.join(' · '))+'">'+esc(i)+'</span>').join('')}
+// Odznaky mají schválně klasické emoji (data-bezikon = js/ikony.js je nevyměňuje).
 const badgeLabel=({b,y})=>esc(b.icon||'🎖️')+' '+esc(b.name)+(y?' '+esc(y):'');
 const NEWB_DAYS=14;
 function recentBadges(){
@@ -935,7 +936,7 @@ function recentBadges(){
 }
 function newBadgesCard(){
  const l=recentBadges();if(!l.length)return '';
- return '<section class="card newb"><h2>🎉 Nové odznaky</h2><ul>'+l.slice(0,8).map(({m,x,r})=>'<li><b>'+esc(m.nick||m.name)+'</b> získal'+(/á$/.test(String(m.name).trim().split(/\s+/).pop())?'a':'')+' <span class="nbb">'+badgeLabel(x)+'</span> <span class="mut small">· '+esc(r.name)+', '+day(r.date)+'</span></li>').join('')+'</ul>'+(l.length>8?'<p class="mut small">a dalších '+(l.length-8)+' odznaků</p>':'')+(see('tab_tym')?'<p><a href="#tym">Všechny odznaky v Náš Tým →</a></p>':'')+'</section>';
+ return '<section class="card newb"><h2>🎉 Nové odznaky</h2><ul>'+l.slice(0,8).map(({m,x,r})=>'<li><b>'+esc(m.nick||m.name)+'</b> získal'+(/á$/.test(String(m.name).trim().split(/\s+/).pop())?'a':'')+' <span class="nbb" data-bezikon>'+badgeLabel(x)+'</span> <span class="mut small">· '+esc(r.name)+', '+day(r.date)+'</span></li>').join('')+'</ul>'+(l.length>8?'<p class="mut small">a dalších '+(l.length-8)+' odznaků</p>':'')+(see('tab_tym')?'<p><a href="#tym">Všechny odznaky v Náš Tým →</a></p>':'')+'</section>';
 }
 function collectors(){
  const rows=data.tym.map(m=>({m,l:memberBadges(m)})).filter(x=>x.l.length).sort((a,b)=>b.l.length-a.l.length||String(a.m.name).localeCompare(String(b.m.name),'cs'));
@@ -945,7 +946,7 @@ function collectors(){
 }
 function badgeList(){
  return foldSec('Odznaky','<span id="odznaky-sekce"></span>'+(canWrite?'<div class="row" style="margin:0 0 8px"><button class="pri" data-new="odznaky">+ Nový odznak</button>'+(missingBadges().length?'<button data-addbadges>✨ Přidat '+missingBadges().length+' '+badgeWord(missingBadges().length)+'</button>':'')+'</div>':'')+
- tbl(['','Odznak','Přidává se',''],badges2().map(b=>[esc(b.icon||'🎖️'),'<b>'+esc(b.name)+'</b>'+(b.desc?'<div class="mut small">'+esc(b.desc)+'</div>':''),esc(rule(b)),canWrite?'<button data-badge="'+esc(b.id)+'">Upravit</button>':''])));
+ tbl(['','Odznak','Přidává se',''],badges2().map(b=>['<span data-bezikon>'+esc(b.icon||'🎖️')+'</span>','<b>'+esc(b.name)+'</b>'+(b.desc?'<div class="mut small">'+esc(b.desc)+'</div>':''),esc(rule(b)),canWrite?'<button data-badge="'+esc(b.id)+'">Upravit</button>':''])));
 }
 function team(){
  const season=races().filter(r=>ran(r)),year=today.slice(0,4);
@@ -958,7 +959,7 @@ function team(){
   return '<article class="card" id="clen-'+esc(m.id)+'"><h2>'+(isImg(m.photo)&&see('tm_fotky')?'<img data-zoom="'+esc(m.id)+'" role="button" tabindex="0" title="Zvětšit fotku" src="'+m.photo+'" alt="Fotka: '+esc(m.name)+'" loading="lazy" decoding="async" style="cursor:zoom-in;width:44px;height:44px;object-fit:cover;border-radius:50%;vertical-align:middle;margin-right:8px">':'👨‍🚒 ')+esc(m.name)+(m.nick?' <span class="mut">„'+esc(m.nick)+'“</span>':'')+'</h2><p><span class="badge" style="--c:var(--blue)">'+esc(m.role||'Bez postu')+'</span> '+(age!=null&&see('tm_vek')?age+' let':'')+'</p>'+
   (see('tm_osobni')?'<p class="small mut">'+[m.status,m.drink&&'🍺 '+m.drink,m.power&&'⚡ '+m.power].filter(Boolean).map(esc).join(' · ')+'</p>':'')+(see('tm_bio')?(m.bio?'<p>'+esc(m.bio)+'</p>':'')+insta:'')+
   (!see('tm_tabulka')?'':tbl(['','2026','2027','Kariéra'],[['Starty',x=>x.starts],['Bedny',x=>x.medals],['Winrate',x=>x.starts?Math.round(x.wins/x.starts*100)+' %':'–'],['Docházka závody',x=>x.att==null?'–':x.att+' %'],['Chyběl',x=>x.att==null?'–':x.absent+'×'],['🔥 Impact',x=>window.Fx?Fx.impactHtml(x):'–'],['Docházka tréninky',x=>{const t=trainAtt(x);return t==null?'–':t.pct+' % <span class="mut small">('+t.n+'/'+t.of+')</span>'}],['Tréninky chyběl',x=>{const t=trainAtt(x);return t==null?'–':(t.of-t.n)+'×'}],['Chyby',x=>x.err],['Km',x=>x.km]].map(([n,f])=>[n,...cols.map(f)])))+
-  (!see('tm_odznaky')?'':!badgesOn(m)?'<p class="small mut">Odznaky má vypnuté.</p>':badges.length?'<div class="badges">'+badges.map(b=>'<span>'+b+'</span>').join('')+'</div>':'<p class="small mut">Zatím bez odznaků.</p>')+(see('tm_postup')?badgeProgress(m):'')+
+  (!see('tm_odznaky')?'':!badgesOn(m)?'<p class="small mut">Odznaky má vypnuté.</p>':badges.length?'<div class="badges" data-bezikon>'+badges.map(b=>'<span>'+b+'</span>').join('')+'</div>':'<p class="small mut">Zatím bez odznaků.</p>')+(see('tm_postup')?badgeProgress(m):'')+
   '<div class="row">'+(typeof Fun!=='undefined'?Fun.memberExtra(m):'')+'<button class="small" data-share="clen-'+esc(m.id)+'" data-title="'+esc(m.name)+'">🔗 Sdílet</button>'+(canWrite?'<button data-member="'+esc(m.id)+'">✏️ Upravit</button>':'')+'</div></article>';
  };
  const isReserve=m=>m.squad?m.squad==='zalozni':m.role==='Náhradník';
@@ -1223,7 +1224,7 @@ function badgeProgress(m){
  const have=new Set(memberBadges(m).filter(x=>!x.y||x.y===y).map(x=>x.b.id));
  const l=badges2().filter(b=>metric[b.metric]&&!have.has(b.id)&&badgeAt(b)>=3).map(b=>{const v=metric[b.metric](b.scope==='sezona'?s:c),t=badgeAt(b);return {b,v,t,p:v/t}}).filter(x=>x.v>0&&x.p<1).sort((a,b)=>b.p-a.p).slice(0,3);
  if(!l.length)return '';
- return '<div class="bprog"><p class="mut small">Na cestě k odznakům</p>'+l.map(x=>'<div class="bp"><span>'+esc(x.b.icon||'🎖️')+' '+esc(x.b.name)+(x.b.scope==='sezona'?' '+esc(y):'')+'</span><b>'+Math.floor(x.v)+' / '+x.t+'</b><div class="bar"><i style="width:'+Math.round(x.p*100)+'%"></i></div></div>').join('')+'</div>';
+ return '<div class="bprog"><p class="mut small">Na cestě k odznakům</p>'+l.map(x=>'<div class="bp"><span data-bezikon>'+esc(x.b.icon||'🎖️')+' '+esc(x.b.name)+(x.b.scope==='sezona'?' '+esc(y):'')+'</span><b>'+Math.floor(x.v)+' / '+x.t+'</b><div class="bar"><i style="width:'+Math.round(x.p*100)+'%"></i></div></div>').join('')+'</div>';
 }
 
 // ---------- Narozeniny ----------
@@ -1288,7 +1289,7 @@ function report(){
  (pod.length?sec2('Umístění na bedně ('+pod.length+'×)',tbl(['Datum','Závod','Liga','Místo','Čas'],pod.map(r=>[day(r.date),esc(r.name)+(catOf(r)==='dorost'?' (dorost)':''),esc(leagueLabel(r)||'Pohárová soutěž'),['🥇 1.','🥈 2.','🥉 3.'][+r.rank-1],result(r)]))):'')+
  (leagues.length?sec2('Ligy a soutěže',tbl(['Liga','Starty','Nejlepší čas','Nejlepší umístění','Body'],leagues)):'')+
  (people.length?sec2('Závodníci a docházka',tbl(['Jméno','Starty','Bedny','Docházka na závody','Tréninky'],people.map(x=>[esc(x.m.name),x.ps.starts,x.ps.medals,x.ps.att==null?'–':x.ps.att+' %',x.ta&&x.ta.of?x.ta.n+' / '+x.ta.of:'–']))):'')+
- (bAll.length?sec2('Odznaky získané v sezóně',tbl(['Jméno','Odznaky'],bAll.map(x=>[esc(x.m.name),x.l.map(b=>esc((b.icon||'🎖️')+' '+b.name)).join(', ')]))):'')+
+ (bAll.length?sec2('Odznaky získané v sezóně',tbl(['Jméno','Odznaky'],bAll.map(x=>[esc(x.m.name),'<span data-bezikon>'+x.l.map(b=>esc((b.icon||'🎖️')+' '+b.name)).join(', ')+'</span>']))):'')+
  sec2('Náklady (odhad)',tbl(['Položka','Částka'],[['Startovné ('+cc.r.length+' startů'+(cc.own?', u '+cc.own+' zapsané přesně':', průměr '+esc(c.fee)+' Kč')+')',kc(fee)],['Nafta (≈ '+Math.round(cc.km)+' km, ≈ '+Math.round(cc.l)+' l'+(cc.avgUse!=null?', průměrně '+String(Math.round(cc.avgUse*10)/10).replace('.',',')+' l/100 km':'')+', '+esc(c.price)+' Kč/l)',kc(fuel)],...(other?[['Ostatní'+(c.otherNote?' ('+esc(c.otherNote)+')':''),kc(other)]]:[]),['<b>Celkem</b>','<b>'+kc(fee+fuel+other)+'</b>']]))+
  sec2('Všechny závody ('+all.length+')',tbl(['Datum','Závod','Liga','Čas','Místo'],all.map(r=>[day(r.date),esc(r.name)+(catOf(r)==='dorost'?' (dorost)':''),esc(leagueLabel(r)||'Pohárová soutěž'),result(r),r.rank?r.rank+'.':'–'])))+
  '<div class="small rfoot">Zdroj: web SDH Krásná ('+esc(location.host||'sdh-krasna.vercel.app')+'). Náklady jsou odhad podle zadaných cen.</div></article>';
@@ -1514,7 +1515,7 @@ function openForm(k,rec={},quick=false){
  };
  $('#dlg').innerHTML='<h2>'+(k==='aktuality'?(rec.id?'Upravit aktualitu':'Nová aktualita'):k==='partneri'?(rec.id?'Upravit partnera':'Nový partner'):k==='galerie'?(rec.id?'Upravit položku':'Přidat do galerie'):k==='nastaveni'?'Náklady sezóny '+esc(rec.id):isRace?(rec.id?'Upravit záznam':'Nový záznam'):k==='odznaky'?(rec.id?'Upravit odznak':'Nový odznak'):(rec.id?'Upravit člena':'Nový člen'))+'</h2><form id="f">'+(isRace&&!quick?raceFieldsHtml(field,rec):'')+(isRace&&!quick?[]:isRace?RACE.filter(f=>QUICK.includes(f[0])):k==='galerie'?GALLERY:k==='aktuality'?NEWS:k==='partneri'?PARTNER:k==='nastaveni'?COSTS:k==='odznaky'?BADGE:MEMBER).map(field).join('')+
  (isRace&&!rec.id&&!quick?'<label data-f="repeatUntil" class="full">🔁 Opakovat každý týden až do (nepovinné)<input type="date" name="repeatUntil"><span class="small mut" id="rephint">Nech prázdné, když jde o jeden trénink.</span></label>':'')+
- (k==='tym'&&data.odznaky.some(b=>!metric[b.metric])?'<div class="full"><p class="mut small">Ručně přidělené odznaky</p><div class="checks">'+badges2().filter(b=>!metric[b.metric]).map(b=>'<label><input type="checkbox" name="badges" value="'+esc(b.id)+'"'+(Array.isArray(rec.badges)&&rec.badges.includes(b.id)?' checked':'')+'>'+esc(b.icon||'🎖️')+' '+esc(b.name)+'</label>').join('')+'</div></div>':'')+
+ (k==='tym'&&data.odznaky.some(b=>!metric[b.metric])?'<div class="full"><p class="mut small">Ručně přidělené odznaky</p><div class="checks">'+badges2().filter(b=>!metric[b.metric]).map(b=>'<label data-bezikon><input type="checkbox" name="badges" value="'+esc(b.id)+'"'+(Array.isArray(rec.badges)&&rec.badges.includes(b.id)?' checked':'')+'>'+esc(b.icon||'🎖️')+' '+esc(b.name)+'</label>').join('')+'</div></div>':'')+
  (isRace&&!quick?'<div class="full" data-goingbox><p class="mut small">Kdo jede (docházka předem)</p><div class="checks">'+data.tym.map(m=>'<label><input type="checkbox" name="going" value="'+esc(m.id)+'"'+(going(rec).includes(m.id)?' checked':'')+'>'+esc(m.name)+'</label>').join('')+'</div></div>':'')+
  (isRace?'<div class="full"><p class="mut small" data-lineuplbl>Sestava na startu</p><div class="checks">'+(data.tym.map(m=>'<label><input type="checkbox" name="lineup" value="'+esc(m.id)+'"'+(lineup(rec).includes(m.id)?' checked':'')+'>'+esc(m.name)+'</label>').join('')||'<span class="mut small">Nejdřív přidejte členy v záložce Náš tým.</span>')+'</div></div>':'')+
  '<div class="row full"><button class="pri">Uložit</button><button type="button" data-close>Zrušit</button>'+(!isRace&&k!=='nastaveni'&&rec.id?'<button type="button" data-del="'+k+'/'+esc(rec.id)+'">'+(k==='tym'?'Smazat člena':k==='aktuality'?'Smazat aktualitu':k==='partneri'?'Smazat partnera':k==='galerie'?'Smazat z galerie':'Smazat odznak')+'</button>':'')+'</div><p id="err" class="full" role="alert"></p></form>';
