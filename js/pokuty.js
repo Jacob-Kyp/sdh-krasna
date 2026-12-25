@@ -244,7 +244,7 @@ function fineForm(pre={}){
   '<div class="row full"><button class="pri">Uložit</button><button type="button" data-close>Zrušit</button></div><p id="pkerr" class="full" role="alert"></p></form>');
 }
 function katForm(k={}){
- dlg('<h2>'+(k.id?'Upravit pokutu':'Nová pokuta v sazebníku')+'</h2><form id="pkk"><input type="hidden" name="id" value="'+esc(k.id||'')+'"><label>Název<input name="nazev" required maxlength="80" value="'+esc(k.nazev||'')+'"></label><label>Částka (Kč)<input type="number" name="castka" min="0" step="1" required value="'+esc(k.castka??'')+'"></label>'+
+ dlg('<h2>'+(k.id?'Upravit pokutu':'Nová pokuta v sazebníku')+'</h2><form id="pkk"><input type="hidden" name="kid" value="'+esc(k.id||'')+'"><label>Název<input name="nazev" required maxlength="80" value="'+esc(k.nazev||'')+'"></label><label>Částka (Kč)<input type="number" name="castka" min="0" step="1" required value="'+esc(k.castka??'')+'"></label>'+
   '<label class="full">Popis (nepovinné)<input name="popis" maxlength="200" value="'+esc(k.popis||'')+'"></label>'+
   '<label class="full">Navrhovat automaticky<select name="auto"><option value="">Ne, jen ručně</option><option value="chyba"'+(k.auto==='chyba'?' selected':'')+'>Z chyby zapsané u závodu</option><option value="prostrik"'+(k.auto==='prostrik'?' selected':'')+'>Prostřik: částka × celé sekundy rozdílu proudů</option><option value="absence"'+(k.auto==='absence'?' selected':'')+'>Z absence na závodě</option><option value="urok"'+(k.auto==='urok'?' selected':'')+'>Týdenní úrok z dluhu (každou neděli)</option></select></label>'+
   '<div class="row full"><button class="pri">Uložit</button><button type="button" data-close>Zrušit</button></div></form>');
@@ -334,22 +334,23 @@ document.addEventListener('change',e=>{
  if(e.target.name==='kat'){const k=P.katalog.find(x=>x.id===f.kat.value);if(k){f.nazev.value=k.nazev;f.castka.value=k.castka}}
 });
 document.addEventListener('submit',async e=>{
- const f=e.target;if(!f.id||!/^pk/.test(f.id)||!isA())return;
+ const f=e.target,fid=f.getAttribute('id')||''; // ne f.id: políčko name="id" by ho přebilo
+ if(!/^pk/.test(fid)||!isA())return;
  e.preventDefault();const v=Object.fromEntries(new FormData(f));
  const close=()=>{if($('#dlg').open)$('#dlg').close()};
- if(f.id==='pkf'){
+ if(fid==='pkf'){
   const ids=[...f.querySelectorAll('[name=clen]:checked')].map(x=>x.value);if(!ids.length){$('#pkerr').textContent='Vyber aspoň jednoho člena.';return}
   const k=P.katalog.find(x=>x.id===v.kat);close();
   run(async()=>{for(const clen of ids)await put('pokuty',rid(),mkFine({clen,katalogId:k?k.id:'',nazev:v.nazev.trim(),castka:v.castka,datum:v.datum,zavod:v.zavod,poznamka:v.poznamka.trim()}))});
- }else if(f.id==='pkk'){
-  const id=v.id||rid(),old=P.katalog.find(x=>x.id===id)||{};close();
-  run(()=>put('pokuty_katalog',id,{nazev:v.nazev.trim(),popis:v.popis.trim(),castka:+v.castka,typ:'jednorazova',jednotka:'',auto:v.auto,poradi:old.poradi??P.katalog.length}));
- }else if(f.id==='pkb'){
+ }else if(fid==='pkk'){
+  const id=v.kid||rid(),old=P.katalog.find(x=>x.id===id)||{};close();
+  run(()=>put('pokuty_katalog',id,{nazev:v.nazev.trim(),popis:v.popis.trim(),castka:+v.castka,typ:'jednorazova',jednotka:'',auto:v.auto,poradi:old.poradi??Math.max(-1,...P.katalog.map(x=>+x.poradi||0))+1}));
+ }else if(fid==='pkb'){
   close();run(()=>put('pokladna',rid(),{typ:v.typ,castka:+v.castka,datum:v.datum,popis:v.popis.trim()}));
- }else if(f.id==='pku'){
+ }else if(fid==='pku'){
   const email=v.email.trim().toLowerCase();
   run(async()=>{const {error}=await client().from('pokuty_ucty').upsert({email,clen:v.clen});if(error)throw error;const {data:u}=await client().from('pokuty_ucty').select('email,clen');P.ucty=u||[]});
- }else if(f.id==='pkod'){
+ }else if(fid==='pkod'){
   run(()=>put('pokuty_katalog','_nastaveni',{...P.cfg,od:v.od,...(v.urokOd?{urokOd:v.urokOd}:{})}));
  }
 });
