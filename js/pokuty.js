@@ -18,7 +18,7 @@ const DEFAULTS=[
  ['Úrok z úroků','',10,'jednorazova','',''],
  ['Blbost','prodloužení výsledného času útoku vlastní chybou nebo blbostí',50,'jednorazova','','chyba'],
  ['Červený praporek','',250,'jednorazova','',''],
- ['Prostřik za každou jednu sekundu','',50,'jednorazova','',''],
+ ['Prostřik za každou jednu sekundu','',50,'jednorazova','','prostrik'],
  ['Dřívější odchod','Předem nenahlášený dřívější odchod z tréninku (4 h předem)',50,'jednorazova','',''],
  ['Pozdní omluvení tréninku','min. 2 dny předem',50,'jednorazova','',''],
  ['Týdenní úrok','Za každý započatý týden dluhu',20,'jednorazova','','']
@@ -67,25 +67,43 @@ const bal=()=>P.pokladna.reduce((a,x)=>a+(x.typ==='vydaj'?-1:1)*(+x.castka||0),0
 const label=p=>esc(p.nazev||'Pokuta');
 const isSub=m=>!!m&&zalozni(m);
 const hraci=(keep)=>(data.tym||[]).filter(m=>!isSub(m)||(keep&&keep(m)));
+// úrok se počítá jen z pokut s datem od tohoto dne (starší dluhy ho nemají), datum jde změnit v záložce Návrhy
+const UROK_OD='2027-01-01';
+const urokOd=()=>P.cfg.urokOd||UROK_OD;
+// prostřik: chyba „prostřik“ zapsaná u závodu, platí se za každou celou sekundu rozdílu mezi proudy
+const bezH=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+const poznChyby=(r,m)=>String((r.errNotes&&r.errNotes[m])||'');
+const jeProstrik=(r,m)=>bezH(poznChyby(r,m)).includes('prostrik');
+const jenProstrik=(r,m)=>jeProstrik(r,m)&&!bezH(poznChyby(r,m)).replace(/prostrik[a-z]*/g,'').replace(/[^a-z]/g,'');
+function prostrik(r,m){
+ const l=num(r.left),p=num(r.right);if(!l||!p||!jeProstrik(r,m))return null;
+ // zapsaný u obou proudařů: platí jen ten na pomalejší straně
+ const role=(memb(m)||{}).role,rychlejsi=l<p?'Levý proud':'Pravý proud';
+ if(role===rychlejsi&&errWhos(r).filter(x=>jeProstrik(r,x)).length>1)return {s:0,d:0};
+ const d=Math.abs(l-p);return {d,s:Math.floor(d+1e-6)};
+}
 function suggestions(){
  const od=P.cfg.od;if(!od)return [];
- const kChyba=P.katalog.filter(k=>k.auto==='chyba'),kAbs=P.katalog.filter(k=>k.auto==='absence');
+ const kChyba=P.katalog.filter(k=>k.auto==='chyba'),kPro=P.katalog.filter(k=>k.auto==='prostrik'),kAbs=P.katalog.filter(k=>k.auto==='absence');
  const done=new Set(P.pokuty.map(p=>p.zdroj).filter(Boolean)),out=[];
  for(const r of races()){
   if(String(r.date)<od||String(r.date)>today)continue;
-  for(const k of kChyba)for(const m of errWhos(r)){if(isSub(memb(m)))continue;const z='chyba:'+k.id+':'+r.id+':'+m;if(done.has(z))continue;
+  for(const k of kChyba)for(const m of errWhos(r)){if(isSub(memb(m))||(kPro.length&&jenProstrik(r,m)&&prostrik(r,m)))continue;const z='chyba:'+k.id+':'+r.id+':'+m;if(done.has(z))continue;
    out.push({z,k,clen:m,r,note:(r.errNotes&&r.errNotes[m])||'',why:'Chyba v závodě'})}
+  for(const k of kPro)for(const m of errWhos(r)){if(isSub(memb(m)))continue;const x=prostrik(r,m),z='prostrik:'+k.id+':'+r.id+':'+m;if(!x||!x.s||done.has(z))continue;
+   const vyp='rozdíl proudů '+x.d.toFixed(2).replace('.',',')+' s = '+x.s+' × '+kc(k.castka);
+   out.push({z,k:{...k,castka:x.s*k.castka},clen:m,r,note:vyp,why:'Prostřik',line:'Prostřik: '+r.name+', '+day(r.date)+' · '+vyp})}
   if(kAbs.length&&lineup(r).length)for(const m of data.tym){if(isSub(m)||skipAbs(m)||lineup(r).includes(m.id))continue;
    for(const k of kAbs){const z='absence:'+k.id+':'+r.id+':'+m.id;if(!done.has(z))out.push({z,k,clen:m.id,r,note:'',why:'Chyběl na závodě'})}}
  }
  const kUrok=P.katalog.filter(k=>k.auto==='urok');
  if(kUrok.length){
   const uid=new Set(kUrok.map(k=>k.id)),isU=p=>uid.has(p.katalogId)||String(p.zdroj||'').startsWith('urok:');
-  const d=new Date(od+'T12:00:00');d.setDate(d.getDate()+((7-d.getDay())%7));
+  const uo=urokOd(),d=new Date((uo>od?uo:od)+'T12:00:00');d.setDate(d.getDate()+((7-d.getDay())%7));
   for(;;d.setDate(d.getDate()+7)){
    const S=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');if(S>today)break;
    for(const m of hraci()){
-    const base=P.pokuty.filter(p=>p.clen===m.id&&(p.stav==='potvrzena'||p.stav==='zaplacena')&&String(p.datum)<S&&!isU(p)&&(p.stav==='potvrzena'||String(p.zaplaceno||'')>S));
+    const base=P.pokuty.filter(p=>p.clen===m.id&&(p.stav==='potvrzena'||p.stav==='zaplacena')&&String(p.datum)>=uo&&String(p.datum)<S&&!isU(p)&&(p.stav==='potvrzena'||String(p.zaplaceno||'')>S));
     if(!base.length)continue;
     for(const k of kUrok){const z='urok:'+k.id+':'+S+':'+m.id;if(!done.has(z))out.push({z,k,clen:m.id,r:{id:'',name:'',date:S},note:'dluh '+kc(sumOf(base)),why:'Týdenní úrok',line:'Týdenní úrok k neděli '+day(S)+' · dluh '+kc(sumOf(base))})}
    }
@@ -130,9 +148,11 @@ function tabPrehled(){
   '<section class="card">'+tbl(['Hráč','Dluh','Zaplaceno'],rows.map(x=>['<button type="button" class="fx-link" data-pk-clen="'+esc(x.m.id)+'" title="Detail pokut"><b>'+esc(x.m.name)+'</b> <span aria-hidden="true">›</span></button>',x.d?'<b class="pk-red">'+kc(x.d)+'</b>':'<span class="pk-ok-t">vyrovnáno ✓</span>',kc(x.z)]))+'</section>';
 }
 function tabNavrhy(){
- const od=P.cfg.od,s=suggestions();
- let h='<section class="card"><h2>💡 Návrhy pokut</h2><p class="mut">Web nabídne pokutu, když u závodu zapíšeš chybu (nebo absenci) a každou neděli jako úrok z dluhu, a ty ji potvrdíš nebo zamítneš. Návrhy se počítají od data:</p>'+
-  '<form id="pkod" class="row"><input type="date" name="od" value="'+esc(od||today)+'" required><button class="pri">'+(od?'Změnit':'Zapnout návrhy')+'</button></form>'+
+ const od=P.cfg.od,s=suggestions(),ku=P.katalog.find(k=>k.auto==='urok');
+ let h='<section class="card"><h2>💡 Návrhy pokut</h2><p class="mut">Web nabídne pokutu, když u závodu zapíšeš chybu (nebo absenci) a každou neděli jako úrok z dluhu, a ty ji potvrdíš nebo zamítneš.</p>'+
+  '<form id="pkod"><label>Návrhy od data<input type="date" name="od" value="'+esc(od||today)+'" required></label>'+(ku?'<label>Úrok z pokut od data<input type="date" name="urokOd" value="'+esc(urokOd())+'" required></label>':'')+'<div class="row full"><button class="pri">'+(od?'Změnit':'Zapnout návrhy')+'</button></div></form>'+
+  (ku?'<p class="mut small">Úrok '+kc(ku.castka)+' se navrhne každou neděli tomu, kdo má nezaplacenou pokutu s datem od '+day(urokOd())+'. Ze starších dluhů se nepočítá.</p>':'')+
+  (P.katalog.some(k=>k.auto==='prostrik')?'<p class="mut small">Prostřik se navrhne, když u závodu zapíšeš proudaři chybu s poznámkou „prostřik“. Platí se za každou celou sekundu rozdílu mezi proudy.</p>':'')+
   (od?'':'<p class="mut small">Dokud datum nenastavíš, nic se nenavrhuje. Starší závody tak nezaplaví seznam.</p>')+'</section>';
  if(!P.katalog.some(k=>k.auto))h+='<section class="card"><p>V sazebníku není žádná pokuta napojená na chybu ze závodu ani na týdenní úrok. Napoj ji v záložce Sazebník (políčko „Navrhovat automaticky“).</p></section>';
  if(od){h+='<section class="card">'+(s.length?'<div class="row"><button class="pri" data-pk-ok-all>✅ Potvrdit všechny ('+s.length+')</button></div>':'<p class="mut">Žádné čekající návrhy. 👌</p>')+
@@ -204,7 +224,7 @@ function tabPokladna(){
 function tabKatalog(){
  const l=P.katalog;
  return '<div class="row"><button class="pri" data-pk-knew>+ Nová pokuta v sazebníku</button>'+(l.length?'':'<button data-pk-seed>Naplnit výchozím sazebníkem</button>')+'</div>'+
-  '<section class="card">'+(l.length?l.map((k,i)=>'<div class="pk-row"><div><b>'+esc(k.nazev)+'</b> <b class="pk-ok-t">'+kc(k.castka)+'</b>'+(k.auto?' <span class="badge">'+(k.auto==='chyba'?'navrhuje se z chyby v závodě':k.auto==='urok'?'navrhuje se každou neděli z dluhu':'navrhuje se z absence')+'</span>':'')+(k.popis?'<br><span class="mut small">'+esc(k.popis)+'</span>':'')+'</div><div class="pk-act"><button data-pk-kup="'+i+'" aria-label="Nahoru" '+(i?'':'disabled')+'>▲</button><button data-pk-kdn="'+i+'" aria-label="Dolů" '+(i<l.length-1?'':'disabled')+'>▼</button><button data-pk-kedit="'+esc(k.id)+'">Upravit</button><button data-pk-kdel="'+esc(k.id)+'" aria-label="Smazat">🗑️</button></div></div>').join(''):'<p class="mut">Sazebník je prázdný.</p>')+'</section>';
+  '<section class="card">'+(l.length?l.map((k,i)=>'<div class="pk-row"><div><b>'+esc(k.nazev)+'</b> <b class="pk-ok-t">'+kc(k.castka)+'</b>'+(k.auto?' <span class="badge">'+(k.auto==='chyba'?'navrhuje se z chyby v závodě':k.auto==='prostrik'?'navrhuje se z rozdílu proudů':k.auto==='urok'?'navrhuje se každou neděli z dluhu':'navrhuje se z absence')+'</span>':'')+(k.popis?'<br><span class="mut small">'+esc(k.popis)+'</span>':'')+'</div><div class="pk-act"><button data-pk-kup="'+i+'" aria-label="Nahoru" '+(i?'':'disabled')+'>▲</button><button data-pk-kdn="'+i+'" aria-label="Dolů" '+(i<l.length-1?'':'disabled')+'>▼</button><button data-pk-kedit="'+esc(k.id)+'">Upravit</button><button data-pk-kdel="'+esc(k.id)+'" aria-label="Smazat">🗑️</button></div></div>').join(''):'<p class="mut">Sazebník je prázdný.</p>')+'</section>';
 }
 function tabUcty(){
  const free=hraci();
@@ -226,7 +246,7 @@ function fineForm(pre={}){
 function katForm(k={}){
  dlg('<h2>'+(k.id?'Upravit pokutu':'Nová pokuta v sazebníku')+'</h2><form id="pkk"><input type="hidden" name="id" value="'+esc(k.id||'')+'"><label>Název<input name="nazev" required maxlength="80" value="'+esc(k.nazev||'')+'"></label><label>Částka (Kč)<input type="number" name="castka" min="0" step="1" required value="'+esc(k.castka??'')+'"></label>'+
   '<label class="full">Popis (nepovinné)<input name="popis" maxlength="200" value="'+esc(k.popis||'')+'"></label>'+
-  '<label class="full">Navrhovat automaticky<select name="auto"><option value="">Ne, jen ručně</option><option value="chyba"'+(k.auto==='chyba'?' selected':'')+'>Z chyby zapsané u závodu</option><option value="absence"'+(k.auto==='absence'?' selected':'')+'>Z absence na závodě</option><option value="urok"'+(k.auto==='urok'?' selected':'')+'>Týdenní úrok z dluhu (každou neděli)</option></select></label>'+
+  '<label class="full">Navrhovat automaticky<select name="auto"><option value="">Ne, jen ručně</option><option value="chyba"'+(k.auto==='chyba'?' selected':'')+'>Z chyby zapsané u závodu</option><option value="prostrik"'+(k.auto==='prostrik'?' selected':'')+'>Prostřik: částka × celé sekundy rozdílu proudů</option><option value="absence"'+(k.auto==='absence'?' selected':'')+'>Z absence na závodě</option><option value="urok"'+(k.auto==='urok'?' selected':'')+'>Týdenní úrok z dluhu (každou neděli)</option></select></label>'+
   '<div class="row full"><button class="pri">Uložit</button><button type="button" data-close>Zrušit</button></div></form>');
 }
 function bForm(typ){
@@ -330,7 +350,7 @@ document.addEventListener('submit',async e=>{
   const email=v.email.trim().toLowerCase();
   run(async()=>{const {error}=await client().from('pokuty_ucty').upsert({email,clen:v.clen});if(error)throw error;const {data:u}=await client().from('pokuty_ucty').select('email,clen');P.ucty=u||[]});
  }else if(f.id==='pkod'){
-  run(()=>put('pokuty_katalog','_nastaveni',{...P.cfg,od:v.od}));
+  run(()=>put('pokuty_katalog','_nastaveni',{...P.cfg,od:v.od,...(v.urokOd?{urokOd:v.urokOd}:{})}));
  }
 });
 // průběžné hlídání (js/zive.js): pokuty, pokladna a účty
