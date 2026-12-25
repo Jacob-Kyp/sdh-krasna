@@ -135,11 +135,12 @@ function loadLeaflet(){
   const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js';s.onload=ok;s.onerror=()=>{leafletReady=null;bad()};document.head.append(s)});
  return leafletReady;
 }
+let mapT=0,mapN=0;
 function mapa(){
  const y=seasonYear(),list=data.zavody.filter(r=>!training(r)&&String(r.date).startsWith(y)&&(!F.l||r.league===F.l)&&(!F.c||(r.cat||'muzi')===F.c)).sort(byDate);
  const missing=[...new Set(list.filter(r=>!coordsOf(r)).map(r=>r.name))];
  if(missing.length)setTimeout(()=>geocodeMissing(missing.filter(n=>!(n in geoCache))),50);
- setTimeout(()=>drawMap(list),0);
+ clearTimeout(mapT);mapT=setTimeout(()=>drawMap(list),0); // při rychlém překreslení jen poslední mapa
  const places=new Set(list.filter(coordsOf).map(r=>coordsOf(r).join()));
  return '<h1>Mapa závodů</h1><p class="mut">Sezóna '+esc(y)+' · '+list.length+' závodů na '+places.size+' místech. Klepněte na tečku.</p>'+filters(false)+
  (window.Fx?Fx.farthest(list):'')+'<div id="map" class="card" style="height:min(70vh,640px);padding:0;overflow:hidden"><p class="mut" style="padding:16px">Načítám mapu…</p></div>'+
@@ -148,9 +149,9 @@ function mapa(){
  (see('map_chybi')&&missing.filter(n=>!geoCache[n]).length?'<p class="mut small" style="margin-top:8px">Na mapě zatím chybí: '+missing.filter(n=>!geoCache[n]).map(esc).join(', ')+'. Souřadnice doplníte u závodu přes Upravit.</p>':'');
 }
 async function drawMap(list){
- const el=$('#map');if(!el)return;
+ const el=$('#map'),n=++mapN;if(!el)return;
  try{await loadLeaflet()}catch{el.innerHTML='<p class="mut" style="padding:16px">Mapu se nepodařilo načíst. Zkontrolujte připojení a obnovte stránku.</p>';return}
- if(!document.body.contains(el))return;el.innerHTML='';
+ if(n!==mapN||!document.body.contains(el)||el._leaflet_id)return;el.innerHTML='';
  const L=window.L,m=L.map(el,{scrollWheelZoom:true,wheelPxPerZoomLevel:90,attributionControl:true}).setView(HOME,10);
  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(m);
  const cs=getComputedStyle(document.documentElement),cv=v=>cs.getPropertyValue(v).trim()||'#888',bounds=[HOME];
@@ -1160,7 +1161,7 @@ function render(){
  if(data.zavody.length){const a=liveYear();if(!yearInit||(F.y===autoY&&a!==autoY)){if(data.zavody.some(r=>!training(r)&&String(r.date).startsWith(a)))F.y=a;yearInit=true}autoY=a}
  const pg=page(),focus=document.activeElement?.id,pos=document.activeElement?.selectionStart;
  document.querySelectorAll('#menu a[href^="#"]').forEach(a=>a.hash==='#'+(pg==='rozpis'?'kalendar':pg)?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
- $('#view').innerHTML=({dashboard,kalendar:calendar,statistiky:stats,tym:team,galerie:gallery,onas:about,mapa,aktuality:news,tipovacka,partneri,zprava:report,sezona:()=>window.Sezona?Sezona.page():'',zabava:()=>{if(window.Fun)return Fun.page();needThen('js/zabava.js');return '<h1>Zábava</h1><p class="mut" data-ceka>Načítám hry…</p>'},trener,denik:()=>window.Fx?Fx.diary():'',pokuty:()=>window.Pokuty?Pokuty.page():'',rozpis:()=>{if(window.Rozpis)return Rozpis.page();needThen('js/rozpis.js');return '<h1>Rozpis sezóny</h1><p class="mut" data-ceka>Načítám…</p>'},sprava:()=>window.Admin?Admin.page():'<h1>⚙️ Admin panel</h1><p class="mut" data-ceka>Načítám…</p>'})[pg]();
+ $('#view').innerHTML=({dashboard,kalendar:calendar,statistiky:stats,tym:team,galerie:gallery,onas:about,mapa,aktuality:news,tipovacka,partneri,zprava:report,sezona:()=>window.Sezona?Sezona.page():'',zabava:()=>{if(window.Fun)return Fun.page();needThen('js/zabava.js');return '<h1>Zábava</h1><p class="mut" data-ceka>Načítám hry…</p>'},trener,denik:()=>window.Fx?Fx.diary():'',pokuty:()=>{if(window.Pokuty)return Pokuty.page();needThen('js/pokuty.js');return '<h1>💰 Pokuty</h1><p class="mut" data-ceka>Načítám…</p>'},rozpis:()=>{if(window.Rozpis)return Rozpis.page();needThen('js/rozpis.js');return '<h1>Rozpis sezóny</h1><p class="mut" data-ceka>Načítám…</p>'},sprava:()=>window.Admin?Admin.page():'<h1>⚙️ Admin panel</h1><p class="mut" data-ceka>Načítám…</p>'})[pg]();
  $('#live').innerHTML=see('live')?liveBar():'';applyMenu();if(window.Upravy)Upravy.after();
  $('#lock').textContent=canWrite?'🔓 Odhlásit':session?'👤 Odhlásit':'🔒';$('#lock').setAttribute('aria-label',session?'Odhlásit':'Přihlásit');
  if(focus==='q'){$('#q').focus();try{$('#q').setSelectionRange(pos,pos)}catch{}}
