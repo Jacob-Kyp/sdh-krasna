@@ -343,15 +343,22 @@ async function openPush(){
  '<p class="small" id="xmsg" role="status"></p><div class="row"><button data-close>Zavřít</button></div>';
  if(!d.open)d.showModal();
 }
+const naseZar=()=>isIOS?'iphone':/Android/.test(navigator.userAgent)?'android':'pocitac';
+const ucetMail=()=>(typeof session!=='undefined'&&session&&session.user&&session.user.email||'').toLowerCase();
+// Přiřazení a odebrání vlastního telefonu: databáze ho pozná podle adresy odběru a jeho klíče (funkce push_propojit a push_vypnout).
+const propojTel=j=>sb.rpc('push_propojit',{p_endpoint:j.endpoint,p_auth:j.keys.auth,p_zarizeni:naseZar()});
 async function pushToggle(on){
  try{
   if(on){const perm=await Notification.requestPermission();if(perm!=='granted'){toast('Upozornění nebyla povolena.');return}}
   const reg=await navigator.serviceWorker.ready;let s=await reg.pushManager.getSubscription();
-  if(!on){if(s){const ep=s.endpoint;await s.unsubscribe();try{await sb.from('push_odber').delete().eq('endpoint',ep)}catch{}}toast('Upozornění vypnuta.');return}
+  if(!on){if(s){const k=s.toJSON();await s.unsubscribe();
+   if(ucetMail())try{const {data:ok}=await sb.rpc('push_vypnout',{p_endpoint:k.endpoint,p_auth:k.keys.auth});if(ok!==true&&admin())await sb.from('push_odber').delete().eq('endpoint',k.endpoint)}catch{}}
+   toast('Upozornění vypnuta.');return}
   s=s||await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64(VAPID)});
   const j=s.toJSON();
-  const {error}=await sb.from('push_odber').insert({endpoint:j.endpoint,p256dh:j.keys.p256dh,auth:j.keys.auth,zarizeni:isIOS?'iphone':/Android/.test(navigator.userAgent)?'android':'pocitac'});
+  const {error}=await sb.from('push_odber').insert({endpoint:j.endpoint,p256dh:j.keys.p256dh,auth:j.keys.auth,zarizeni:naseZar()});
   if(error&&error.code!=='23505')throw error;
+  if(error&&ucetMail())try{await propojTel(j)}catch{} // telefon už zapsaný byl, jen ho přiřadit k účtu
   toast('✅ Hotovo, upozornění máš zapnutá.');setTimeout(openPush,900);
  }catch(er){toast('Zapnutí se nepovedlo: '+(er&&(er.message||er.name)||'neznámá chyba'))}
 }
@@ -405,11 +412,11 @@ function flash(t){
 let linked='';
 async function linkPush(){
  try{
-  const em=(typeof session!=='undefined'&&session&&session.user&&session.user.email||'').toLowerCase();
+  const em=ucetMail();
   if(!em||!pushOk()||Notification.permission!=='granted'||linked===em)return;
   const reg=await navigator.serviceWorker.ready,sub=await reg.pushManager.getSubscription();if(!sub)return;
   linked=em;
-  await sb.from('push_odber').update({zarizeni:isIOS?'iphone':/Android/.test(navigator.userAgent)?'android':'pocitac'}).eq('endpoint',sub.endpoint);
+  await propojTel(sub.toJSON());
  }catch{}
 }
 async function pushNow(title,body,url){
