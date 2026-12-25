@@ -102,6 +102,12 @@ async function loadDev(force){
  DV.busy=false;render();
 }
 const devName=z=>({iphone:'iPhone',android:'Android',pocitac:'Počítač'}[z]||'Neznámé zařízení');
+// komu z aktuální sestavy upozornění chybí (null = ještě se načítá nebo to nejde zjistit)
+function bezUpozorneni(){
+ if(!admin())return null;loadDev();if(!DV.rows||DV.err)return null;
+ const ma=new Set(DV.rows.map(r=>(DV.ucty.find(x=>String(x.email).toLowerCase()===String(r.email||'').toLowerCase())||{}).clen));
+ return (data.tym||[]).filter(m=>!ma.has(m.id)&&!zalozni(m));
+}
 function devicesCard(){
  if(!admin())return '';
  loadDev();
@@ -347,18 +353,22 @@ const naseZar=()=>isIOS?'iphone':/Android/.test(navigator.userAgent)?'android':'
 const ucetMail=()=>(typeof session!=='undefined'&&session&&session.user&&session.user.email||'').toLowerCase();
 // Přiřazení a odebrání vlastního telefonu: databáze ho pozná podle adresy odběru a jeho klíče (funkce push_propojit a push_vypnout).
 const propojTel=j=>sb.rpc('push_propojit',{p_endpoint:j.endpoint,p_auth:j.keys.auth,p_zarizeni:naseZar()});
+// Zapíše tenhle telefon k odběru. Příznak 'xpush' v telefonu: on = člověk je chce mít zapnutá, off = sám si je vypnul.
+async function zapisOdber(reg){
+ const s=await reg.pushManager.getSubscription()||await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64(VAPID)}),j=s.toJSON();
+ const {error}=await sb.from('push_odber').insert({endpoint:j.endpoint,p256dh:j.keys.p256dh,auth:j.keys.auth,zarizeni:naseZar()});
+ if(error&&error.code!=='23505')throw error;
+ if(error&&ucetMail())try{await propojTel(j)}catch{} // telefon už zapsaný byl, jen ho přiřadit k účtu
+ ls.set('xpush','on');
+}
 async function pushToggle(on){
  try{
-  if(on){const perm=await Notification.requestPermission();if(perm!=='granted'){toast('Upozornění nebyla povolena.');return}}
-  const reg=await navigator.serviceWorker.ready;let s=await reg.pushManager.getSubscription();
-  if(!on){if(s){const k=s.toJSON();await s.unsubscribe();
+  if(on){const perm=await Notification.requestPermission();if(perm!=='granted'){toast('Upozornění nebyla povolena.'+(perm==='denied'?' Povolit je teď jde jen v nastavení telefonu.':''));return}}
+  const reg=await navigator.serviceWorker.ready;
+  if(!on){const s=await reg.pushManager.getSubscription();ls.set('xpush','off');if(s){const k=s.toJSON();await s.unsubscribe();
    if(ucetMail())try{const {data:ok}=await sb.rpc('push_vypnout',{p_endpoint:k.endpoint,p_auth:k.keys.auth});if(ok!==true&&admin())await sb.from('push_odber').delete().eq('endpoint',k.endpoint)}catch{}}
    toast('Upozornění vypnuta.');return}
-  s=s||await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64(VAPID)});
-  const j=s.toJSON();
-  const {error}=await sb.from('push_odber').insert({endpoint:j.endpoint,p256dh:j.keys.p256dh,auth:j.keys.auth,zarizeni:naseZar()});
-  if(error&&error.code!=='23505')throw error;
-  if(error&&ucetMail())try{await propojTel(j)}catch{} // telefon už zapsaný byl, jen ho přiřadit k účtu
+  await zapisOdber(reg);
   toast('✅ Hotovo, upozornění máš zapnutá.');setTimeout(openPush,900);
  }catch(er){toast('Zapnutí se nepovedlo: '+(er&&(er.message||er.name)||'neznámá chyba'))}
 }
@@ -409,15 +419,34 @@ function flash(t){
  const el=document.createElement('div');el.className='xask xflash';el.setAttribute('role','status');el.textContent=t;document.body.appendChild(el);setTimeout(()=>el.remove(),4500);
 }
 /* Přihlášený člen: spáruj odběr upozornění s jeho účtem (aby mu šla soukromá upozornění) */
-let linked='';
+let linked='',obnova=null;
 async function linkPush(){
  try{
   const em=ucetMail();
   if(!em||!pushOk()||Notification.permission!=='granted'||linked===em)return;
-  const reg=await navigator.serviceWorker.ready,sub=await reg.pushManager.getSubscription();if(!sub)return;
-  linked=em;
+  const reg=await navigator.serviceWorker.ready,sub=await reg.pushManager.getSubscription();
+  // odběr v telefonu zmizel, i když ho člen chtěl mít: tiše ho obnovit (kdo si upozornění sám vypnul, toho se to netýká)
+  if(!sub){if(ls.get('xpush')==='on'&&!obnova){obnova=zapisOdber(reg).catch(()=>{});linked=em;await obnova}return}
+  linked=em;ls.set('xpush','on');
   await propojTel(sub.toJSON());
  }catch{}
+}
+/* Výzva po přihlášení: v aplikaci z plochy zapnout upozornění (při každém otevření, dokud je nezapne), v prohlížeči telefonu přidat web na plochu (nejvýš jednou za týden) */
+let vyzT=0,vyzHot=false;
+const vyzDnes=()=>{try{return sessionStorage.getItem('xvyz')==='1'}catch{return false}};
+const vyzVolno=()=>!!ucetMail()&&!(typeof asVisitor!=='undefined'&&asVisitor)&&!$('#dlg').open&&!document.hidden&&!(typeof wr!=='undefined'&&wr)&&!['zabava','trener'].includes(pageRaw())&&!rozepsano();
+function planVyzvy(){if(vyzHot||vyzT||!ucetMail()||!(isIOS||/Android/.test(navigator.userAgent)))return;if(vyzDnes()){vyzHot=true;return}vyzT=setTimeout(()=>{vyzT=0;vyzva()},1500)}
+async function vyzva(){
+ if(vyzHot||!vyzVolno())return;
+ const app=standalone(),perm='Notification' in window?Notification.permission:'';
+ if(app){if(!pushOk()||perm==='denied'){vyzHot=true;return}if(obnova)await obnova;if(await pushState()!=='vypnuto'){vyzHot=true;return}}
+ else if(perm==='granted'||perm==='denied'||Date.now()-(+ls.get('xvyz-inst')||0)<7*864e5){vyzHot=true;return}
+ if(vyzHot||!vyzVolno())return;
+ vyzHot=true;try{sessionStorage.setItem('xvyz','1')}catch{}if(!app)ls.set('xvyz-inst',Date.now());
+ const d=$('#dlg');
+ d.innerHTML=app?'<h2>🔔 Zapni si upozornění</h2><p>Ať hned víš o novém závodě, výsledku, tréninku nebo pokutě.</p><button class="pri xvyz" data-xpush="on">🔔 Zapnout upozornění</button><p class="mut small">Telefon se ještě zeptá, klepni na Povolit. Vypnout si je můžeš kdykoli v menu Upozornění.</p><p class="small" id="xmsg" role="status"></p><div class="row"><button data-close>Teď ne</button></div>':
+  '<h2>📲 Přidej si web na plochu</h2><p>Na ploše se web otevře jako aplikace a zapneš si v ní upozornění na závody, výsledky a pokuty.</p><button class="pri xvyz" data-xinst>📲 Ukázat, jak na to</button><p class="mut small">'+(isIOS?'V aplikaci z plochy se pak ještě jednou přihlas. ':'')+'Už ji na ploše máš? Otevři web odtamtud.</p><div class="row"><button data-close>Teď ne</button></div>';
+ d.showModal();
 }
 async function pushNow(title,body,url){
  const {data:r,error}=await sb.functions.invoke('poslat-push',{body:{title,body,url}});
@@ -519,7 +548,7 @@ document.addEventListener('click',async e=>{
 });
 
 let ft=0;
-new MutationObserver(()=>{clearTimeout(ft);ft=setTimeout(()=>{if(!document.getElementById('xnav'))navPlace();fillWeekly();linkPush();badge()},120)}).observe(document.body,{childList:true,subtree:true});
+new MutationObserver(()=>{clearTimeout(ft);ft=setTimeout(()=>{if(!document.getElementById('xnav'))navPlace();fillWeekly();linkPush();planVyzvy();badge()},120)}).observe(document.body,{childList:true,subtree:true});
 document.addEventListener('DOMContentLoaded',navPlace);if(document.readyState!=='loading')navPlace();
-window.Extra={pushHint,pushTo,devicesCard,fineAdded,raceSaved,banner,weeklyCard,tools,weeklyText};
+window.Extra={bezUpozorneni,pushHint,pushTo,devicesCard,fineAdded,raceSaved,banner,weeklyCard,tools,weeklyText};
 })();

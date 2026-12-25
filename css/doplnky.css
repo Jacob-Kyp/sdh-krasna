@@ -137,3 +137,4 @@ html[data-theme=light] :is(.dochT td:first-child,.dochT th:first-child){backgrou
 .rzch[data-gcl][aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--on);font-weight:700}
 .gg h4{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}.gg h4 button{margin-left:auto}
 dialog:focus{outline:none}
+.xvyz{display:block;width:100%;min-height:56px;font-size:1.1rem;margin:12px 0 8px}

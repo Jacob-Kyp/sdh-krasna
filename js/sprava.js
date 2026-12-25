@@ -48,6 +48,7 @@ function ceka(){
  const bu=races().filter(r=>r.date>=y&&ran(r)&&!r.np&&!(+r.rank>0)&&r.league!=='Netradiční liga').length;
  if(bu)o.push(['Závody bez umístění: <b>'+bu+'</b>','<a class="btn small" href="#rozpis-'+y+'">Otevřít rozpis</a>']);
  const tr=pastTrainings(y).filter(r=>!attendees(r).length).length;if(tr)o.push(['Tréninky bez docházky: <b>'+tr+'</b>',go('tym')]);
+ const bx=X().bezUpozorneni?X().bezUpozorneni():null;if(bx&&bx.length)o.push(['Nemají zapnutá upozornění: <b>'+bx.map(m=>esc(m.name)).join(', ')+'</b>',go('zpravy','📱 Zařízení s upozorněními')]);
  const k=G.rows?G.rows.filter(g=>stavK(g)==='po').length:0;if(k)o.push(['Výstroj po termínu kontroly: <b>'+k+'</b>',go('tym')]);
  return o;
 }
