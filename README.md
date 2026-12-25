@@ -3,13 +3,22 @@
 ## Co je kde
 | Složka / soubor | K čemu je |
 |---|---|
-| `index.html` | celý web (stránky, vzhled i logika) |
+| `index.html` | kostra stránky a seznam souborů, které se načítají |
+| `js/web.js` | jádro webu: stránky, výpočty, formuláře, ukládání |
+| `js/start.js` | spuštění: ukáže data uložená z minula, stáhne čerstvá, přihlášení |
+| `js/sprava.js` | Admin panel po částech, grafika výsledku na Instagram, docházka za rok, výstroj (načte se jen správcům) |
+| `js/rozpis.js` | Rozpis sezóny v jedné tabulce, tisk a ukládání do Excelu |
+| `css/zaklad.css`, `css/vzhled.css`, `css/svetly.css` | základní vzhled, tmavý vzhled a světlý režim |
+| `nastroje/sestav.mjs` | spustí se sám při nasazení na Vercelu: spojí a zmenší soubory do složky `b/`, aby se web načítal rychle. Ve zdrojích se nic nemění |
+| `sw.js` | rychlejší opakované otevření, otevření bez signálu a upozornění |
+| `vercel.json` | nastavení nasazení a zmenšování fotek |
 | `config.js` | adresa a veřejný klíč databáze Supabase – **neměnit** |
 | `api/kalendar.js` | kalendář do mobilu (adresa `/api/kalendar`) |
 | `js/zabava.js`, `css/zabava.css` | záložka 🎉 Zábava a hovadiny (hry, kvízy, kartičky, maskot…); každá jde vypnout v „Co uvidí návštěvníci“ |
 | `obrazky/` | znak obce (`erb.png`), náhled odkazu (`og.jpg`), fotka na stránce O nás (`onas.jpg`) |
 | `obrazky/ikony/` | ikony webu na plochu telefonu a do prohlížeče |
-| `obrazky/loga-partneru/` | originály log partnerů (web má loga uložená přímo v `index.html`) |
+| `obrazky/loga/` | loga partnerů, která web ukazuje |
+| `obrazky/loga-partneru/` | originály log partnerů |
 | `obrazky/ostatni/` | další obrázky, které web nepoužívá |
 | `manifest.webmanifest` | nastavení „aplikace“ na ploše telefonu |
 | `robots.txt`, `sitemap.xml` | pro vyhledávače (Google, Seznam) |
@@ -52,5 +61,5 @@ Otevřete `config.js` a nahraďte `https://DOPLNTE.supabase.co` adresou projektu
 
 ## Úpravy později
 - **Obsah** (závody, hráči, odznaky, náklady) měníte přímo na webu po přihlášení.
-- **Vzhled a funkce**: pošlete Claudovi požadavek spolu s aktuálním `index.html`, nový soubor nahrajte na GitHub (Add file → Upload files, přepsat). Vercel web obnoví sám. Data v Supabase zůstanou.
+- **Vzhled a funkce**: pošlete Claudovi požadavek, změny nahraje do repozitáře. Vercel web sestaví a obnoví sám, když se sestavení nepovede, zůstane předchozí verze. Data v Supabase zůstanou.
 - **Záloha**: na Dashboardu tlačítko 💾 stáhne všechna data do souboru.

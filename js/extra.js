@@ -472,12 +472,13 @@ function badge(){
  try{if(admin()){n=(window.Sezona?Sezona.openCount():0)+(window.Vazba?Vazba.openCount():0)}}catch{}
  const s=n?String(n):'';if(el.textContent!==s)el.textContent=s;if(el.hidden!==!n)el.hidden=!n;
 }
-function toolsCard(){
+// pomůcky do admin panelu, po částech: 'tisk', 'zpravy', 'banery'
+function tools(k){
  if(!admin())return '';
- const c=cfgDoc('banery');
- return foldSec('🧰 Tisk, sdílení a upozornění','<p class="mut small">Pomůcky pro plakáty, ocenění a zprávy týmu.</p>'+
-  '<div class="row"><button data-xqr>📱 QR kód</button><button data-xposter>🖼️ Plakát pozvánky</button><button data-xdiplom>🏅 Diplom</button><button data-xweek>🗓️ Souhrn týdne</button><button data-xsendopen>📣 Poslat upozornění</button></div>'+
-  '<h3 style="margin:16px 0 6px;font-size:1rem">🎄 Úvodní banery</h3><p class="mut small" style="margin:0 0 8px">Vánoce, Silvestr, nový rok a začátek sezóny se ukážou samy. Narozeniny týmu se ukážou podle data založení.</p>'+
+ const c=cfgDoc('banery'),sec=(t,p,b)=>'<section class="card"><h2>'+t+'</h2><p class="mut small">'+p+'</p>'+b+'</section>';
+ if(k==='tisk')return sec('🖨️ Tisk a sdílení','Pomůcky pro plakáty, pozvánky a ocenění.','<div class="row"><button data-xqr>📱 QR kód</button><button data-xposter>🖼️ Plakát pozvánky</button><button data-xdiplom>🏅 Diplom</button></div>');
+ if(k==='zpravy')return sec('📣 Zprávy týmu','Upozornění přijde do telefonu všem, kdo ho mají zapnuté. Souhrn týdne si zkopíruješ do skupiny.','<div class="row"><button data-xsendopen>📣 Poslat upozornění</button><button data-xweek>🗓️ Souhrn týdne</button></div>');
+ return sec('🎄 Úvodní banery','Vánoce, Silvestr, nový rok a začátek sezóny se ukážou samy. Narozeniny týmu se ukážou podle data založení.',
   '<form id="xbf" class="xform" onsubmit="return false"><label class="chk"><input type="checkbox" name="zap"'+(c.vyp?'':' checked')+'> Zobrazovat banery</label><label>Tým byl založen<input type="date" name="zalozeni" value="'+esc(c.zalozeni||'')+'"></label></form>'+
   '<div class="row"><button data-xbsave>Uložit banery</button></div><p class="small" id="xbmsg" role="status"></p>');
 }
@@ -513,5 +514,5 @@ document.addEventListener('click',async e=>{
 let ft=0;
 new MutationObserver(()=>{clearTimeout(ft);ft=setTimeout(()=>{if(!document.getElementById('xnav'))navPlace();fillWeekly();linkPush();badge()},120)}).observe(document.body,{childList:true,subtree:true});
 document.addEventListener('DOMContentLoaded',navPlace);if(document.readyState!=='loading')navPlace();
-window.Extra={pushHint,pushTo,devicesCard,fineAdded,raceSaved,banner,weeklyCard,toolsCard,weeklyText};
+window.Extra={pushHint,pushTo,devicesCard,fineAdded,raceSaved,banner,weeklyCard,tools,weeklyText};
 })();

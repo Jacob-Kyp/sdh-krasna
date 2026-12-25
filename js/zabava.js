@@ -215,7 +215,7 @@ const cardRole=m=>String(m.card&&m.card.role||m.role||'');
 const cardFoot=(m,s)=>String(m.card&&m.card.foot||T('karticky','pata')).replace(/\{starty\}/gi,s.starts).replace(/\{bedny\}/gi,s.medals).replace(/\{odznaky\}/gi,s.bad);
 function miniCard(m){
  const s=cardStats(m),[c1,c2]=RAR[s.rar],lbl=rarName(s.rar);
- return '<button class="fun-mini" style="--c1:'+c1+';--c2:'+c2+'" data-fun="card" data-id="'+esc(m.id)+'"><span class="fun-ovr">'+s.ovr+'</span>'+(isImg(m.photo)?'<img src="'+esc(m.photo)+'" alt="" loading="lazy">':'<span class="fun-ph">🧑‍🚒</span>')+'<b>'+esc(nick(m))+'</b><span class="small">'+esc(cardRole(m))+'</span><span class="fun-rar">'+lbl+'</span></button>';
+ return '<button class="fun-mini" style="--c1:'+c1+';--c2:'+c2+'" data-fun="card" data-id="'+esc(m.id)+'"><span class="fun-ovr">'+s.ovr+'</span>'+(isImg(m.photo)?'<img '+foto(m.photo,'',[256])+' alt="">':'<span class="fun-ph">🧑‍🚒</span>')+'<b>'+esc(nick(m))+'</b><span class="small">'+esc(cardRole(m))+'</span><span class="fun-rar">'+lbl+'</span></button>';
 }
 async function cardCanvas(m){
  const s=cardStats(m),[c1,c2]=RAR[s.rar],lbl=rarName(s.rar),W=720,H=1000,cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d');
@@ -429,7 +429,7 @@ let memeImg=null,memeSrc='',memeTxt=-1;
 // Fotky pro memy: nahrané do úložiště foto/memy/ (velká verze) a foto/memy/mini/ (náhled), seznam je v nastaveni/memfoto.
 const memIds=()=>{const d=data.nastaveni.find(x=>x.id==='memfoto');return Array.isArray(d?.fotky)?d.fotky.filter(x=>/^[a-z0-9]{6,30}$/.test(x)):[]};
 const memUrl=(id,mini)=>{try{return sb.storage.from('foto').getPublicUrl('memy/'+(mini?'mini/':'')+id+'.jpg').data.publicUrl}catch{return ''}};
-const memePool=()=>[...memIds().map(id=>({src:memUrl(id),th:memUrl(id,1)})),...data.galerie.filter(g=>isImg(g.photo)).map(g=>({src:g.photo,th:g.photo}))].filter(p=>p.src);
+const memePool=()=>[...memIds().map(id=>({src:memUrl(id),th:memUrl(id,1)})),...data.galerie.filter(g=>isImg(g.photo)).map(g=>({src:g.photo,th:mini(g.photo,256)}))].filter(p=>p.src);
 // posouvání a přibližování fotky (memy i PF): x,y v rozsahu -1..1, z = přiblížení
 const mPos={x:0,y:0,z:1},pPos={x:0,y:0,z:1};
 function coverDraw(g,img,W,H,s){

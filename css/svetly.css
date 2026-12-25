@@ -27,3 +27,23 @@ html[data-theme=light]{--acc:#a16207}
 html.vz[data-theme=light] .hero{--on:#1a1a10;color:#1a1a10}
 /* vypnutý přepínač „Zobrazit plánované“ */
 html.vz[data-theme=light] .v-sw:not(.v-on) .v-trk{background:rgba(40,40,20,.24)}
+
+/* čitelnost: barvy laděné na tmavé pozadí mají ve světlém režimu tmavší odstín */
+html[data-theme=light]{--red:#c81e1e;--mut:#50544a}
+html[data-theme=light] :is(.fx-up,.fx-kv3 .imp.up b,.imp.up,.pk-ok-t,.log-add){color:#047857}
+html[data-theme=light] :is(.fx-down,.fx-kv3 .imp.down b,.imp.down,.pk-red,.pk-msg){color:#b91c1c}
+html[data-theme=light] .badge{color:color-mix(in srgb,var(--c) 52%,#000);border-color:color-mix(in srgb,var(--c) 75%,#000)}
+html[data-theme=light] .badge.pk-ok{--c:#059669}
+html[data-theme=light] .badge.pk-due{--c:#dc2626}
+html[data-theme=light] .fx-stars{color:#a16207}
+html[data-theme=light] .fx-stars i{color:rgba(40,40,20,.25)}
+html[data-theme=light] .sz-y.on{color:#fff}
+html[data-theme=light] :is(.pk-tabs button.on,.row button.on,.fun-mcats button.on,.pbtag){color:#fff}
+html.vz[data-theme=light] .tile small,html[data-theme=light] small{color:var(--mut)}
+html[data-theme=light] .hero small{color:inherit}
+html[data-theme=light] .fx-link span{opacity:1}
+html.vz[data-theme=light] .ev.plan{color:color-mix(in srgb,var(--c) 52%,#000)}
+html.vz[data-theme=light] .ev:not(.plan){background:color-mix(in srgb,var(--c) 85%,#000);color:#fff}
+html[data-theme=light] .trn-splits b.none{color:var(--mut)}
+html.vz[data-theme=light] a.tipcta{color:#85500a}
+html[data-theme=light] .attbar i{background:#6ee7b7}html[data-theme=light] .attbar span{color:#1c1e1a;text-shadow:none}

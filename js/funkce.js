@@ -342,7 +342,7 @@ function restyleTeam(){
   const g=l=>{const r=rows.find(x=>x[0].replace('🔥','').trim()===l);return r?r[col]:'–'};
   const c=RC[role]||RC['Náhradník'],ini=name.split(/\s+/).map(x=>x[0]||'').join('').slice(0,2).toUpperCase();
   const imp=g('Impact'),cls=/^\+/.test(imp)?'up':/^[−-]/.test(imp)&&imp.length>1?'down':'';
-  const ava='<span class="fx-ava" style="--c1:'+c[0]+';--c2:'+c[1]+'"><span>'+(img?'<img src="'+esc(img.getAttribute('src'))+'" alt=""'+(img.dataset.zoom?' data-zoom="'+esc(img.dataset.zoom)+'" role="button" tabindex="0" title="Zvětšit fotku" style="cursor:zoom-in"':'')+'>':esc(ini))+'</span></span>';
+  const ava='<span class="fx-ava" style="--c1:'+c[0]+';--c2:'+c[1]+'"><span>'+(img?'<img src="'+esc(img.getAttribute('src'))+'"'+(img.dataset.full?' data-full="'+esc(img.dataset.full)+'"':'')+' alt=""'+(img.dataset.zoom?' data-zoom="'+esc(img.dataset.zoom)+'" role="button" tabindex="0" title="Zvětšit fotku" style="cursor:zoom-in"':'')+'>':esc(ini))+'</span></span>';
   const top='<div class="fx-mtop">'+ava+'<div><div class="fx-nm">'+esc(name)+'</div>'+(nick?'<span class="fx-nk">'+esc(nick)+'</span> ':'')+(role?'<span class="badge" style="--c:'+c[0]+'">'+esc(role)+'</span>':'')+(age?' <span class="tiny mut">'+esc(age)+'</span>':'')+'</div></div>';
   const kv='<div class="fx-kv fx-kv3">'+[['Starty',g('Starty')],['Bedny',g('Bedny')],['Winrate',g('Winrate')],['🔥 Impact',imp,cls],['Chyběl',g('Chyběl')],['Chyby',g('Chyby')]].map(([l,v,k])=>'<div class="'+(k?'imp '+k:'')+'"><span>'+l+'</span><b>'+esc(v)+'</b></div>').join('')+'</div>';
   const keep=[...a.children].filter(x=>x!==h&&x!==meta&&x!==tb.parentElement&&!(x.matches('p.small.mut')&&!x.textContent.trim()));

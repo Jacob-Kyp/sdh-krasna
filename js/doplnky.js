@@ -105,7 +105,7 @@ document.addEventListener('change',e=>{const i=e.target.dataset&&e.target.datase
 document.addEventListener('toggle',e=>{if(e.target.open&&e.target.dataset&&e.target.dataset.sec==='Srovnání dvou závodů')wxLoad()},true);
 
 /* ========== 3) Návštěvnost: web počítá jen součty za den (stránka, typ zařízení). Žádné údaje o lidech, správci se nepočítají. ========== */
-const PG={dashboard:'Dashboard',aktuality:'Aktuality',tipovacka:'Tipovačka',galerie:'Galerie',zabava:'Zábava',kalendar:'Kalendář',statistiky:'Detailní statistiky',denik:'Tréninkový deník',trener:'AI Trenér',mapa:'Mapa závodů',onas:'O nás',tym:'Náš tým',partneri:'Partneři',pokuty:'Pokuty',sezona:'Přehled sezóny',zprava:'Výroční zpráva'};
+const PG={dashboard:'Dashboard',aktuality:'Aktuality',tipovacka:'Tipovačka',galerie:'Galerie',zabava:'Zábava',kalendar:'Kalendář',statistiky:'Detailní statistiky',denik:'Tréninkový deník',trener:'AI Trenér',mapa:'Mapa závodů',onas:'O nás',tym:'Náš tým',partneri:'Partneři',pokuty:'Pokuty',sezona:'Přehled sezóny',rozpis:'Rozpis sezóny',zprava:'Výroční zpráva'};
 const DV={iphone:'iPhone',android:'Android',pocitac:'Počítač',jine:'Jiné'};
 const ua=navigator.userAgent,dev=/iPhone|iPad|iPod/.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)?'iphone':/Android/.test(ua)?'android':/Windows|Macintosh|Linux|CrOS/.test(ua)?'pocitac':'jine';
 const skip=()=>(!window.__NAV_TEST__&&(navigator.webdriver||/^(localhost|127\.|\[::1\])/.test(location.hostname)))||/bot|crawl|spider|preview|lighthouse|headless/i.test(ua)&&!window.__NAV_TEST__;

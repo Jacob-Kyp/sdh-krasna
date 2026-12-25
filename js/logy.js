@@ -16,11 +16,12 @@ const LBL=()=>LBLc||(LBLc={
  hlasky:{text:'Text',kdo:'Kdo to řekl',kdy:'Kdy',schvaleno:'Schváleno'},
  hra:{jmeno:'Jméno',ms:'Čas (ms)'},skore:{jmeno:'Jméno',ms:'Čas (ms)'},tipy:{jmeno:'Jméno',cas:'Čas (s)'},
  pokuty:{clen:'Hráč',nazev:'Název',castka:'Částka',datum:'Datum',poznamka:'Poznámka',stav:'Stav',zaplaceno:'Zaplaceno dne',katalogId:'Položka sazebníku',zavod:'Závod',zdroj:'Původ'},
+ vystroj:{name:'Popis',typ:'Druh',vel:'Velikost',inv:'Inventární číslo',clen:'Člen',od:'Přiděleno dne',vraceno:'Vráceno dne',dalsi:'Příští kontrola',stav:'Stav',pozn:'Poznámka',kontroly:'Kontroly a výměny',historie:'Kdo ji měl dřív'},
  pokladna:{typ:'Typ',castka:'Částka',datum:'Datum',popis:'Popis'},
  pokuty_katalog:{nazev:'Název',popis:'Popis',castka:'Částka',auto:'Navrhovat automaticky',poradi:'Pořadí',od:'Návrhy od data'},
  nastaveni:typeof VIS!=='undefined'?Object.fromEntries(VIS.flatMap(([,l])=>l)):{}
 });
-const CO={zavody:'závod',tym:'člena týmu',galerie:'položku v galerii',aktuality:'aktualitu',partneri:'partnera',odznaky:'odznak',nastaveni:'nastavení',hlasky:'hlášku',tipy:'tip',hra:'výsledek reakční hry',skore:'skóre ve hře',hlasy:'hlas v anketě',nabor:'zájemce o nábor',zpetna_vazba:'zpětnou vazbu',pokuty:'pokutu',pokladna:'záznam v pokladně',pokuty_katalog:'položku sazebníku pokut',pokuty_ucty:'účet člena pro pokuty'};
+const CO={zavody:'závod',tym:'člena týmu',galerie:'položku v galerii',aktuality:'aktualitu',partneri:'partnera',odznaky:'odznak',nastaveni:'nastavení',hlasky:'hlášku',tipy:'tip',hra:'výsledek reakční hry',skore:'skóre ve hře',hlasy:'hlas v anketě',nabor:'zájemce o nábor',zpetna_vazba:'zpětnou vazbu',pokuty:'pokutu',pokladna:'záznam v pokladně',pokuty_katalog:'položku sazebníku pokut',pokuty_ucty:'účet člena pro pokuty',vystroj:'výstroj'};
 const NAST={zobrazeni:'Co uvidí návštěvníci',cil:'Cíl sezóny',onas:'O nás',memfoto:'Fotky do memů',oscary:'Hasičské Oscary',zabava:'Zábava',zaloha:'Záloha dat',nabor_form:'Formulář náboru',vazba_form:'Formulář zpětné vazby',banery:'Úvodní banery'};
 const UNDO=['zavody','tym','odznaky','nastaveni','galerie','aktuality','partneri'];
 const ICON={pridani:'➕',uprava:'✏️',smazani:'🗑️',prihlaseni:'🔑'};
@@ -58,6 +59,7 @@ function val(k,v,t,id){
  if(v==null||v==='')return '<span class="mut">–</span>';
  if(v===true)return 'ano';if(v===false)return 'ne';
  if(k==='odhad'&&v&&typeof v==='object')return esc('číslo '+v.cislo+', '+String(v.tempo).replace('.',',')+' min na tým'+(v.start?', začátek '+v.start:'')+(v.ted?', běželo číslo '+v.ted:''));
+ if(t==='vystroj'&&Array.isArray(v))return v.length?esc(v.map(x=>k==='kontroly'?day(x.d)+' '+x.co+(x.p?' ('+x.p+')':''):(x.jmeno||'?')+(x.od||x.do?' '+(x.od?day(x.od):'?')+' – '+(x.do?day(x.do):'?'):'')).join('; ')):'<span class="mut">–</span>';
  if(typeof v==='object')return '<code>'+esc(JSON.stringify(v).slice(0,160))+'</code>';
  const s=String(v),m=member(s);if(m)return esc(m.name);
  const ids=s.split(',').map(x=>x.trim());if(ids.length>1&&ids.every(member))return esc(ids.map(x=>member(x).name).join(', '));

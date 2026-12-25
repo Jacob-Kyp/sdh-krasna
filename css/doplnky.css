@@ -58,3 +58,78 @@
 .xhint{align-items:flex-start}
 .xhint .row{margin-top:10px}
 .xhint p:empty{display:none}
+/* kostra stránky, než dorazí data (jen úplně první návštěva) */
+.kostra-h{opacity:.25}
+.kostra{height:92px;border-radius:18px;background:var(--card2);margin:14px 0;opacity:.6;animation:kostra 1.1s ease-in-out infinite alternate}
+.kostra.v{height:170px}.kostra.n{height:60px}
+@keyframes kostra{to{opacity:.28}}
+@media(prefers-reduced-motion:reduce){.kostra{animation:none}}
+/* galerie */
+.ggrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;margin-top:12px}
+.gfoto{display:grid;place-items:center;width:100%;aspect-ratio:4/3;padding:0;border:0;border-radius:4px;background:var(--card2);overflow:hidden;font-size:3rem;min-height:0}
+button.gfoto{cursor:zoom-in}
+.gfoto img{width:100%;height:100%;object-fit:cover;display:block}
+.gmore{display:flex;justify-content:center;margin-top:14px}
+/* admin panel po částech */
+.sprt{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.sprt button{display:inline-flex;align-items:center;gap:7px;border-radius:99px;padding:8px 14px}
+.sprt button[aria-pressed=true]{background:var(--accent);color:var(--on);border-color:var(--accent);font-weight:700}
+.sprt em{font-style:normal;font-size:.72rem;font-weight:800;background:#dc2626;color:#fff;border-radius:99px;padding:1px 7px}
+.sprc{list-style:none;margin:0;padding:0}
+.sprc li{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.sprc li:last-child{border-bottom:0}
+.sprk{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}
+.sprk button{display:grid;gap:3px;text-align:left;justify-items:start;padding:10px 12px;white-space:normal}
+.dochT td:first-child,.dochT th:first-child{position:sticky;left:0;background:#1a1c18;z-index:1}
+html[data-theme=light] :is(.dochT td:first-child,.dochT th:first-child){background:#fdfdfb}
+.dochT .attbar{min-width:78px}
+.dochM{display:grid;gap:7px;margin:6px 0 14px}.dochM>div{display:grid;grid-template-columns:74px minmax(0,1fr) 88px;gap:10px;align-items:center}
+/* výstroj a vyplňování rozpisu */
+.gg{margin:12px 0}.gg h4{margin:0 0 6px;font-size:1rem}
+.grl{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px}
+.gr{display:grid;gap:2px;text-align:left;justify-items:start;padding:9px 12px;white-space:normal;border-left:4px solid var(--line)}
+.gr span{font-size:.84rem;color:var(--mut);font-weight:500}.gr em{font-style:normal;font-size:.78rem;font-weight:700}
+.gr.po{border-left-color:#dc2626}.gr.po em{color:var(--red)}.gr.brzy{border-left-color:#f59e0b}
+.gkl{list-style:none;margin:0 0 8px;padding:0}.gkl li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid var(--line)}
+.gsr{border:1px solid var(--line);border-radius:12px;margin:10px 0;padding:4px 12px 10px}
+.rzg{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:8px 0}
+.rzg label{display:grid;gap:4px;min-width:0}.rzg :is(input,select){width:100%;min-width:0}
+.rzl{display:flex;flex-wrap:wrap;gap:7px;margin:6px 0}
+.rzch{border-radius:99px;padding:7px 13px}
+.rzch[data-rzc][aria-pressed=true]{background:#b91c1c;border-color:#b91c1c;color:#fff;font-weight:700}
+.rzch[data-rzz][aria-pressed=true]{background:#047857;border-color:#047857;color:#fff;font-weight:700}
+/* grafika na Instagram */
+#grc{display:block;width:auto;max-width:100%;height:min(56vh,520px);aspect-ratio:9/16;margin:8px auto;border-radius:12px}
+.grfs{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 8px}
+.grf{flex:none;width:76px;height:76px;padding:0;border-radius:12px;overflow:hidden;display:grid;place-items:center;border:2px solid var(--line);font-size:.74rem;font-weight:700;line-height:1.2;text-align:center;cursor:pointer;background:var(--card2);white-space:normal;min-height:0}
+.grf img{width:100%;height:100%;object-fit:cover;display:block}
+.grf[aria-pressed=true],.grf.on{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
+.grf.up{position:relative}.grf.up input{position:absolute;inset:0;opacity:0;cursor:pointer}
+/* porovnání sezón */
+.szbs{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px}
+.szb{margin:0}.szb h4{margin:0 0 4px;font-size:1.15rem}.szb ul{margin:4px 0 10px;padding:0;list-style:none}.szb li{margin:3px 0}
+/* rozpis sezóny */
+.rozh{display:none}
+.roz{width:100%;border-collapse:collapse}
+.roz :is(th,td){border:1px solid var(--line2,var(--line));padding:7px 10px;text-align:left;vertical-align:middle}
+.roz thead th{background:var(--card2);font-size:.8rem;white-space:nowrap}
+.roz :is(td,th){white-space:normal}
+.roz .rz-d,.roz .rz-c,.roz .rz-m{white-space:nowrap}
+.roz .rz-c,.roz .rz-m{font-weight:800;font-variant-numeric:tabular-nums}
+.roz .rz-k{font-size:.86rem}
+.roz tr.nx td{background:color-mix(in srgb,var(--accent) 12%,transparent)}
+.roz .rozed{white-space:nowrap;width:1%}
+.rozs{margin:10px 0 0}
+@media screen and (max-width:760px){
+ .roz,.roz tbody{display:block}.roz thead{display:none}
+ .roz tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:10px 0;border-bottom:1px solid var(--line2,var(--line));align-items:center}
+ .roz tr.nx{border-left:4px solid var(--accent);padding-left:10px}.roz tr.nx td{background:none}
+ .roz td{border:0;padding:0;white-space:normal!important}
+ .roz .rz-n{grid-area:1/1}.roz .rz-c{grid-area:1/2;text-align:right;font-size:1.15rem}
+ .roz .rz-d{grid-area:2/1;color:var(--mut);font-size:.86rem}.roz .rz-m{grid-area:2/2;text-align:right}
+ .roz .rz-m:not(:empty)::after{content:" místo";font-weight:500;font-size:.84rem;color:var(--mut)}
+ .roz .rz-l{grid-area:3/1;color:var(--mut);font-size:.86rem}.roz .rozed{grid-area:3/2;width:auto;text-align:right}
+ .roz .rz-k{grid-area:4/1/5/3;font-size:.84rem}.roz .rz-k:empty{display:none}
+ .roz .rz-k::before{content:"Chyběl: ";color:var(--mut)}
+}
+#gsf,#gef,#rzf{display:block}#rzf .npl{margin:4px 0}

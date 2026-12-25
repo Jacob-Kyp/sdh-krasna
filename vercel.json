@@ -1,4 +1,7 @@
 {
+  "buildCommand": "node nastroje/sestav.mjs",
+  "outputDirectory": ".",
+  "installCommand": "true",
   "functions": {
     "api/stranka.js": {
       "includeFiles": "{index.html,config.js}"
@@ -20,6 +23,15 @@
   ],
   "headers": [
     {
+      "source": "/b/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
       "source": "/obrazky/(.*)",
       "headers": [
         {
@@ -37,5 +49,29 @@
         }
       ]
     }
-  ]
+  ],
+  "images": {
+    "sizes": [
+      96,
+      256,
+      480,
+      828,
+      1080
+    ],
+    "remotePatterns": [
+      {
+        "protocol": "https",
+        "hostname": "yqqeaciisrugprmdklpq.supabase.co",
+        "pathname": "/storage/v1/object/public/foto/**"
+      }
+    ],
+    "formats": [
+      "image/avif",
+      "image/webp"
+    ],
+    "minimumCacheTTL": 2678400,
+    "qualities": [
+      75
+    ]
+  }
 }
