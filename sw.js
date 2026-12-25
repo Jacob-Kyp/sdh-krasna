@@ -9,7 +9,7 @@ const dobre=r=>r&&r.ok&&r.type==='basic';
 async function uklid(c,url){const m=/^\/b\/([\w-]+)\.\w+\.(js|css)$/.exec(url.pathname);if(!m)return;for(const k of await c.keys()){const p=new URL(k.url).pathname,n=/^\/b\/([\w-]+)\.\w+\.(js|css)$/.exec(p);if(n&&n[1]===m[1]&&n[2]===m[2]&&p!==url.pathname)c.delete(k)}}
 self.addEventListener('fetch',e=>{
  const r=e.request,u=new URL(r.url);
- if(r.method!=='GET'||u.origin!==location.origin||u.pathname.startsWith('/api/')||u.pathname.startsWith('/_vercel/insights')||u.pathname.startsWith('/_vercel/speed')||r.headers.has('range'))return;
+ if(r.method!=='GET'||u.origin!==location.origin||u.pathname.startsWith('/api/')||u.pathname==='/verze.json'||u.pathname.startsWith('/_vercel/insights')||u.pathname.startsWith('/_vercel/speed')||r.headers.has('range'))return;
  if(r.mode==='navigate'){
   e.respondWith((async()=>{
    const c=await caches.open(V),net=fetch(r).then(x=>{if(dobre(x)){const k=x.clone();c.put(u.pathname==='/'?'/':r,k)}return x});

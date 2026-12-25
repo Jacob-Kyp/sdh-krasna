@@ -26,6 +26,10 @@ block('web',t=>{const l=[...t.matchAll(/src="([^"]+)"/g)].map(m=>m[1]);const u=p
 html=html.replace('<script src="config.js"></script>',()=>'<script>'+R('config.js').replace(/^\s*\/\/.*$/gm,'').trim()+'</script>');
 // knihovna Supabase z našeho webu místo z cizího (o jedno spojení míň); když se nestáhne, zůstane původní odkaz
 try{const r=await fetch(CDN,{signal:AbortSignal.timeout(20000)});if(!r.ok)throw new Error(r.status);const t=await r.text();if(t.length<50000||!/supabase/.test(t))throw new Error('divný obsah');html=html.replace(CDN,()=>put('supabase','js',t))}catch(e){console.warn('Supabase zůstává z CDN:',e.message)}
+// verze webu: otevřená aplikace podle ní pozná, že je nasazená novější, a nabídne obnovení (js/zive.js)
+const verze=crypto.createHash('sha256').update(html).digest('hex').slice(0,12);
+html=html.replace('<script>window.__B=',()=>'<script>window.__V="'+verze+'";window.__B=');
+fs.writeFileSync(path.join(ROOT,'verze.json'),JSON.stringify({v:verze}));
 fs.writeFileSync(path.join(ROOT,'index.html'),html);
-if(/<!--\/?spojit/.test(html)||!/\/b\/web\./.test(html))throw new Error('Sestavení se nepovedlo');
+if(/<!--\/?spojit/.test(html)||!/\/b\/web\./.test(html)||!html.includes('window.__V='))throw new Error('Sestavení se nepovedlo');
 console.log('Hotovo:',fs.readdirSync(OUT).map(f=>f+' '+Math.round(fs.statSync(path.join(OUT,f)).size/1024)+' kB').join(', '),'| zmenšeno',zmenseno,'/ nezmenšeno',nezmenseno);

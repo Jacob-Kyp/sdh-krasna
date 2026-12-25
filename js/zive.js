@@ -64,5 +64,27 @@ function cil(){
  zkus();
 }
 addEventListener('hashchange',cil);cil();
-window.Zive={obnov,prekresli};
+// ---------- Nová verze webu: aplikace zůstává otevřená i dny, proto se občas zeptá, jestli není nasazená novější ----------
+const N={t:0,odloz:0};
+async function verze(){
+ if(!window.__V||document.hidden||Date.now()-N.t<6e4||document.querySelector('.xask'))return;N.t=Date.now();
+ try{
+  const r=await fetch('/verze.json',{cache:'no-store'});if(!r.ok)return;const v=(await r.json()).v;
+  if(!v||v===window.__V||Date.now()<N.odloz||HRA.includes(pageRaw())||(typeof wr!=='undefined'&&wr))return;
+  const d=document.createElement('div');d.id='novav';d.className='xask';d.setAttribute('role','status');
+  d.innerHTML='<b>🔄 Je tu nová verze webu</b><div class="row"><button class="pri" data-novav="1">Obnovit</button><button data-novav="0">Později</button></div>';document.body.append(d);
+ }catch{}
+}
+document.addEventListener('click',async e=>{
+ const b=e.target.closest('[data-novav]');if(!b)return;
+ if(b.dataset.novav==='0'){N.odloz=Date.now()+36e5;b.closest('#novav').remove();return}
+ if(rozepsano()&&!confirm('Máš něco rozepsané a obnovením se to ztratí. Obnovit?'))return;
+ b.disabled=true;b.textContent='Obnovuji…';
+ // novou stránku rovnou uložit i pro slabý signál, ať se po obnovení neukáže zase stará
+ try{const r=await fetch('/',{cache:'reload'});if(r.ok&&window.caches)for(const k of await caches.keys())if(/^sdh-/.test(k))await (await caches.open(k)).put('/',r.clone())}catch{}
+ location.reload();
+});
+setTimeout(verze,8000);setInterval(verze,6e5);
+document.addEventListener('visibilitychange',verze);addEventListener('focus',verze);
+window.Zive={obnov,prekresli,verze};
 })();
