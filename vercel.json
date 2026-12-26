@@ -9,6 +9,10 @@
   },
   "rewrites": [
     {
+      "source": "/muzi",
+      "destination": "/api/stranka?p=muzi"
+    },
+    {
       "source": "/kalendar",
       "destination": "/api/stranka?p=kalendar"
     },

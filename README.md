@@ -25,6 +25,7 @@
 | `obrazky/ostatni/` | další obrázky, které web nepoužívá |
 | `manifest.webmanifest` | nastavení „aplikace“ na ploše telefonu |
 | `robots.txt`, `sitemap.xml` | pro vyhledávače (Google, Seznam) |
+| `10a675f8141d2a61c21381627d742ae5.txt` | veřejný ověřovací soubor IndexNow (Seznam, Bing), není to tajný klíč |
 
 ---
 

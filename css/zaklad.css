@@ -216,3 +216,4 @@ body.upr-txt #upr-fab{bottom:calc(76px + env(safe-area-inset-bottom,0px))}
 body.upr-txt :is(#view,#dlg,#menu) :is(h1,h2,h3,h4,p,li,td,th,span,b,a,button,label,summary,figcaption,blockquote,small,i,strong,em):not([data-noxl] *):hover{outline:2px dashed var(--accent);outline-offset:2px;cursor:text}
 .upr-grp{margin:12px 0}.upr-grp h3{margin:0 0 4px}.upr-ord{list-style:none;padding:0;margin:4px 0 8px}.upr-ord li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line)}
 .upr-ord li>span:first-child{min-width:0;overflow-wrap:anywhere}.upr-arr{display:flex;gap:4px;flex:none}
+.pata{display:flex;flex-wrap:wrap;gap:6px 16px;margin:28px 0 8px;padding:14px 0 70px;border-top:1px solid var(--line);font-size:.86rem}.pata a{color:var(--mut)}@media print{.pata{display:none}}

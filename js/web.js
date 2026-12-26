@@ -50,7 +50,7 @@ const going=r=>Array.isArray(r.going)?r.going:[];
 let predtim='';addEventListener('hashchange',e=>{const o=e.oldURL.split('#')[1]||'';if(!/^(rozpis|sezona)/.test(o))predtim=o});
 const zpetSem=vzdy=>{const a=predtim==='sprava'&&canWrite;return a||vzdy?'<div class="row sz-bar zpet"><a class="btn" href="#'+(a?'sprava':'kalendar')+'">← Zpět do '+(a?'admin panelu':'kalendáře')+'</a></div>':''};
 const page=()=>{const p=pageRaw();return p==='dashboard'||p==='sezona'||(p==='sprava'&&canWrite)||(p!=='sprava'&&see('tab_'+p))?p:'dashboard'};
-const pageRaw=()=>{const h=location.hash.slice(1)||location.pathname.slice(1);if(h.startsWith('clen-'))return 'tym';if(h.startsWith('aktualita-'))return 'aktuality';if(/^sezona(-\d{4})?$/.test(h))return 'sezona';if(/^rozpis(-\d{4})?$/.test(h))return 'rozpis';return ['kalendar','statistiky','tym','galerie','onas','mapa','aktuality','tipovacka','partneri','zprava','zabava','trener','denik','pokuty','sprava'].includes(h)?h:'dashboard'};
+const pageRaw=()=>{const h=location.hash.slice(1)||location.pathname.slice(1);if(h.startsWith('clen-'))return 'tym';if(h.startsWith('aktualita-'))return 'aktuality';if(/^sezona(-\d{4})?$/.test(h))return 'sezona';if(/^rozpis(-\d{4})?$/.test(h))return 'rozpis';return ['kalendar','statistiky','tym','galerie','onas','mapa','aktuality','tipovacka','partneri','zprava','zabava','trener','denik','pokuty','sprava','muzi'].includes(h)?h:'dashboard'};
 const CH=k=>' data-chart="'+k+'" role="button" tabindex="0" title="Ukázat graf"';
 const tile=(i,l,v,extra='',attr='')=>'<div class="tile"'+attr+'><i>'+i+'</i><span>'+l+'</span><b>'+v+'</b>'+extra+'</div>';
 const opt=(vals,sel)=>vals.map(([v,t])=>'<option value="'+esc(v)+'"'+(v===sel?' selected':'')+'>'+esc(t)+'</option>').join('');
@@ -207,7 +207,7 @@ function dashboard(){
  const shown=(planned?(F.y===autoY?races().filter(r=>r.date>=today&&(!F.c||(r.cat||'muzi')===F.c)&&(!F.l||r.league===F.l)):all).filter(r=>!ran(r)):done.slice().reverse()).filter(r=>!F.q||r.name.toLowerCase().includes(F.q.toLowerCase()));
  pbId=best==null?null:(done.find(r=>counted(r)&&time(r)===best)||{}).id||null;
  const nw=newsSorted()[0],ot=openTipRaces()[0];
- return (window.Extra?Extra.banner()+Extra.pushHint():'')+'<h1>Týmový Dashboard</h1><p class="mut">Výsledky & Analýza SDH Krásná</p>'+filters(true)+yearNote()+
+ return (window.Extra?Extra.banner()+Extra.pushHint():'')+'<h1>Týmový Dashboard</h1><p class="mut">SDH Krásná muži: výsledky a analýza požárního útoku</p>'+filters(true)+yearNote()+
  resultCard()+
  (see('countdown')?countdown():'')+
  (see('lastres')?lastResultCard():'')+
@@ -1140,11 +1140,23 @@ function about(){
  const contact=[a.kontakt&&'<div><b>'+esc(a.kontakt)+'</b></div>',a.email&&'<div>✉️ <span style="user-select:all">'+esc(a.email)+'</span></div>',a.telefon&&'<div>📞 <span style="user-select:all">'+esc(a.telefon)+'</span></div>','<div>📷 <a href="https://www.instagram.com/sdh_krasna" target="_blank" rel="noopener">@sdh_krasna</a></div>'].filter(Boolean).join('');
  return '<section class="card ahero"><img src="obrazky/erb.png" alt="Znak obce Krásná" class="aerb"><h1>'+esc(a.title)+'</h1></section>'+
  (see('on_cisla')?'<div class="tiles">'+tile('👥','Členů v týmu',main.length)+tile('🏁','Odběhnutých závodů',done.length)+tile('🏆','Osobák',fmt(t.length?Math.min(...t):null))+tile('📅','Odběhaných sezón',nSeasons)+'</div>':'')+
+ '<p style="margin:12px 0"><a href="/muzi">SDH Krásná muži: výsledky dospělých →</a></p>'+
  (see('on_text')?'<section class="card"><h2>O nás'+hidTag('on_text')+'</h2>'+aboutHtml(a.text)+'</section>':'')+
  (see('on_nabor')?'<section class="card" style="border:2px solid var(--accent)"><h2>🔥 Nábor'+hidTag('on_nabor')+'</h2>'+aboutHtml(a.nabor)+'<div style="display:grid;gap:6px;margin-top:8px">'+contact+'</div></section>':'')+
  (window.Sezona&&!(canWrite&&!asVisitor)?Sezona.form():'')+
  (canWrite?'<div class="row"><button class="pri" data-about>✏️ Upravit stránku O nás</button></div>':'');
 }
+// ---------- Muži: přehled družstva dospělých (adresa /muzi, hlavně pro lidi z vyhledávače) ----------
+function muzi(){
+ const all=races().filter(r=>r.cat!=='dorost'),done=all.filter(ran).slice().reverse(),next=all.filter(r=>!ran(r)&&r.date>=today),rok=done.length?String(done[0].date).slice(0,4):today.slice(0,4);
+ const sez=done.filter(r=>String(r.date).startsWith(rok)),t=sez.filter(counted).map(time),m=sez.map(r=>+r.rank).filter(x=>x>0),kal=see('tab_kalendar');
+ return '<h1>SDH Krásná – muži</h1><p>Soutěžní družstvo dospělých hasičů z obce Krásná v Beskydech. Běháme požární útok v Beskydské lize (BLHPS), Východoslezském poháru (VSP) a na pohárových soutěžích.</p>'+
+  (kal&&sez.length?'<div class="tiles">'+tile('🏁','Závodů '+rok,sez.length)+tile('🏆','Nejrychlejší útok',fmt(t.length?Math.min(...t):null))+tile('🥇','Nejlepší umístění',m.length?Math.min(...m)+'. místo':'–')+tile('🏅','Na bedně',m.filter(x=>x<=3).length+'×')+'</div>':'')+
+  (kal&&next.length?'<h2 style="margin-top:20px">Kde poběžíme</h2>'+raceList(next.slice(0,5)):'')+
+  (kal&&sez.length?'<h2 style="margin-top:20px">Výsledky mužů '+rok+'</h2>'+raceList(sez.slice(0,10)):'')+
+  '<div class="row" style="margin-top:12px">'+(kal?'<a class="btn" href="#kalendar">Celý kalendář a výsledky</a>':'')+(see('tab_tym')?'<a class="btn" href="#tym">Náš tým</a>':'')+(see('tab_onas')?'<a class="btn" href="#onas">O nás a nábor</a>':'')+'</div>';
+}
+document.addEventListener('click',e=>{const a=e.target.closest('a[href="/muzi"],a[href="/kalendar"],a[href="/aktuality"],a[href="/onas"]');if(a&&hotovo&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey){e.preventDefault();location.hash=a.getAttribute('href').slice(1)}});
 function openAbout(){
  const a=aboutData(),f=(n,l,ta)=>'<label class="full">'+l+(ta?'<textarea name="'+n+'" rows="'+(n==='text'?8:4)+'" style="width:100%">'+esc(a[n])+'</textarea>':'<input name="'+n+'" value="'+esc(a[n])+'">')+'</label>';
  $('#dlg').innerHTML='<h2>Upravit O nás</h2><form id="af">'+f('title','Nadpis')+f('prvni','Rok první odběhnuté sezóny (např. 2019), počet sezón se pak dopočítá sám')+f('text','Text o sboru (prázdný řádek = nový odstavec)',1)+f('nabor','Nábor',1)+f('kontakt','Kontaktní osoba (např. Jakub, velitel družstva)')+f('email','E-mail')+f('telefon','Telefon')+'<div class="row full"><button class="pri">Uložit</button><button type="button" data-close>Zrušit</button></div><p id="err" class="full" role="alert"></p></form>';
@@ -1161,7 +1173,7 @@ function render(){
  if(data.zavody.length){const a=liveYear();if(!yearInit||(F.y===autoY&&a!==autoY)){if(data.zavody.some(r=>!training(r)&&String(r.date).startsWith(a)))F.y=a;yearInit=true}autoY=a}
  const pg=page(),focus=document.activeElement?.id,pos=document.activeElement?.selectionStart;
  document.querySelectorAll('#menu a[href^="#"]').forEach(a=>a.hash==='#'+(pg==='rozpis'?'kalendar':pg)?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
- $('#view').innerHTML=({dashboard,kalendar:calendar,statistiky:stats,tym:team,galerie:gallery,onas:about,mapa,aktuality:news,tipovacka,partneri,zprava:report,sezona:()=>window.Sezona?Sezona.page():'',zabava:()=>{if(window.Fun)return Fun.page();needThen('js/zabava.js');return '<h1>Zábava</h1><p class="mut" data-ceka>Načítám hry…</p>'},trener,denik:()=>window.Fx?Fx.diary():'',pokuty:()=>{if(window.Pokuty)return Pokuty.page();needThen('js/pokuty.js');return '<h1>💰 Pokuty</h1><p class="mut" data-ceka>Načítám…</p>'},rozpis:()=>{if(window.Rozpis)return Rozpis.page();needThen('js/rozpis.js');return '<h1>Rozpis sezóny</h1><p class="mut" data-ceka>Načítám…</p>'},sprava:()=>window.Admin?Admin.page():'<h1>⚙️ Admin panel</h1><p class="mut" data-ceka>Načítám…</p>'})[pg]();
+ $('#view').innerHTML=({dashboard,muzi,kalendar:calendar,statistiky:stats,tym:team,galerie:gallery,onas:about,mapa,aktuality:news,tipovacka,partneri,zprava:report,sezona:()=>window.Sezona?Sezona.page():'',zabava:()=>{if(window.Fun)return Fun.page();needThen('js/zabava.js');return '<h1>Zábava</h1><p class="mut" data-ceka>Načítám hry…</p>'},trener,denik:()=>window.Fx?Fx.diary():'',pokuty:()=>{if(window.Pokuty)return Pokuty.page();needThen('js/pokuty.js');return '<h1>💰 Pokuty</h1><p class="mut" data-ceka>Načítám…</p>'},rozpis:()=>{if(window.Rozpis)return Rozpis.page();needThen('js/rozpis.js');return '<h1>Rozpis sezóny</h1><p class="mut" data-ceka>Načítám…</p>'},sprava:()=>window.Admin?Admin.page():'<h1>⚙️ Admin panel</h1><p class="mut" data-ceka>Načítám…</p>'})[pg]();
  $('#live').innerHTML=see('live')?liveBar():'';applyMenu();if(window.Upravy)Upravy.after();
  $('#lock').textContent=canWrite?'🔓 Odhlásit':session?'👤 Odhlásit':'🔒';$('#lock').setAttribute('aria-label',session?'Odhlásit':'Přihlásit');
  if(focus==='q'){$('#q').focus();try{$('#q').setSelectionRange(pos,pos)}catch{}}
