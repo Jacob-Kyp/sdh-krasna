@@ -214,7 +214,7 @@ function dashboard(){
  (ot&&tipsOk&&see('tab_tipovacka')?'<a class="tipcta" href="#tipovacka"><span>🎯 Tipni si náš čas '+esc(kdeZav(ot))+'</span><span>→</span></a>':'')+
  wrButtons()+
  (canWrite?'<div class="row"><button class="pri" data-quick>⚡ Rychlý zápis</button><button data-fullpick>+ Zapsat útok (vše)</button></div>':'')+
- (canWrite&&window.Pokuty?Pokuty.dashCard():'')+
+ (canWrite&&window.Pokuty?Pokuty.dashCard():'')+(window.Clenove?Clenove.vyzKarta():'')+
  (see('stats')?'<div class="hero"'+CH('pb')+'><div><span>🏆 OSOBÁK · ŤUKNI PRO VÝVOJ</span><b>'+fmt(best)+'</b></div><span>'+(best==null?'':esc(done.find(r=>counted(r)&&time(r)===best).name)+', '+day(done.find(r=>counted(r)&&time(r)===best).date))+'</span></div><div class="tiles">'+tile('⏱️','Průměr',fmt(mean(t)),'',CH('avg'))+tile('🏅','Na bedně',medals+'×','',CH('pod'))+
  tile('🔥','Fazóna (bedny)',last.filter(r=>+r.rank>=1&&+r.rank<=3).length+' / '+last.length,'<div class="small mut">posledních 5 závodů</div>',CH('faz'))+
  tile('📊','Úspěšnost',(done.length?Math.round(done.filter(r=>!r.np).length/done.length*100):0)+' %','',CH('ok'))+pointsTile(done)+
@@ -243,7 +243,7 @@ async function save(filename,blob){
  try{await downloads.save({filename,data:blob});return true}catch{return false}
 }
 // Zbytek databáze do zálohy (co web nemá načtené pořád). Hesla, klíče a seznam správců v záloze nejsou.
-const BACKUP_T=[['pokuty','id','pokuty'],['pokladna','id','pokladna'],['pokuty_katalog','id','sazebník pokut'],['pokuty_ucty','email','účty členů'],['hlasky','id','hlášky'],['hlasky_srdce','id','srdíčka u hlášek'],['hlasy','id','hlasy do Oscarů'],['hra','id','reakční hra'],['skore','id','žebříčky her'],['fandeni','id','fandění'],['nabor','id','zájemci o nábor'],['zpetna_vazba','id','zpětná vazba'],['navstevnost','den','návštěvnost'],['vystroj','id','výstroj členů']];
+const BACKUP_T=[['pokuty','id','pokuty'],['pokladna','id','pokladna'],['pokuty_katalog','id','sazebník pokut'],['pokuty_ucty','email','účty členů'],['hlasky','id','hlášky'],['hlasky_srdce','id','srdíčka u hlášek'],['hlasy','id','hlasy do Oscarů'],['hra','id','reakční hra'],['skore','id','žebříčky her'],['fandeni','id','fandění'],['nabor','id','zájemci o nábor'],['zpetna_vazba','id','zpětná vazba'],['navstevnost','den','návštěvnost'],['vystroj','id','výstroj členů'],['pokuty_namitky','id','nesouhlasy s pokutou'],['zimni_vyzva','id','zimní výzva'],['fotky_clenu','id','fotky ke schválení']];
 async function backupRest(){
  const out={},bad=[];
  await Promise.all(BACKUP_T.map(async([t,k,n])=>{
@@ -720,12 +720,12 @@ const galItems=()=>[...data.galerie.map(g=>({...g,kind:'g'})),...(see('gal_videa
 function galCard(g){
  const link=webLink(g.url),yt=/youtu/.test(link),ig=/instagram/.test(link);
  return '<article class="card" style="margin:0">'+(isImg(g.photo)?'<button class="gfoto" data-foto="'+esc(g.id)+'" aria-label="Zvětšit fotku'+(g.title?': '+esc(g.title):'')+'"><img '+foto(g.photo,'(min-width:620px) 300px, 92vw')+' alt="'+esc(g.title)+'"></button>':'<div class="gfoto">'+(yt?'▶️':ig?'📷':g.kind==='v'?'▶️':'🔗')+'</div>')+
- '<p><b>'+esc(g.title||'Bez popisku')+'</b><br><span class="mut small">'+day(g.date)+(g.kind==='v'?' · video ze závodu':'')+'</span></p><div class="row" style="margin-top:6px">'+(link?'<a href="'+esc(link)+'" target="_blank" rel="noopener">'+(yt?'Přehrát na YouTube':ig?'Otevřít na Instagramu':'Otevřít odkaz')+'</a>':'')+(canWrite&&g.kind==='g'?'<button data-gal="'+esc(g.id)+'">Upravit</button>':'')+'</div></article>';
+ '<p><b>'+esc(g.title||'Bez popisku')+'</b><br><span class="mut small">'+day(g.date)+(g.kind==='v'?' · video ze závodu':'')+(g.autor&&data.tym.some(m=>m.id===g.autor)?' · foto '+esc(data.tym.find(m=>m.id===g.autor).name):'')+'</span></p><div class="row" style="margin-top:6px">'+(link?'<a href="'+esc(link)+'" target="_blank" rel="noopener">'+(yt?'Přehrát na YouTube':ig?'Otevřít na Instagramu':'Otevřít odkaz')+'</a>':'')+(canWrite&&g.kind==='g'?'<button data-gal="'+esc(g.id)+'">Upravit</button>':'')+'</div></article>';
 }
 const galMore=n=>n>0?'<button data-galmore>Načíst další fotky ('+n+')</button>':'';
 function gallery(){
  const items=galItems();queueMicrotask(galWatch);
- return '<h1>Galerie</h1><p class="mut">Fotky a videa ze závodů</p>'+(canWrite?'<div class="row"><button class="pri" data-new="galerie">+ Přidat fotku nebo odkaz</button></div>':'')+
+ return '<h1>Galerie</h1><p class="mut">Fotky a videa ze závodů</p>'+(canWrite?'<div class="row"><button class="pri" data-new="galerie">+ Přidat fotku nebo odkaz</button></div>':'')+(window.Clenove?Clenove.fotky():'')+
  (items.length?'<div class="ggrid">'+items.slice(0,galN).map(galCard).join('')+'</div><div class="gmore">'+galMore(items.length-galN)+'</div>':'<section class="card"><p>Zatím tu nic není.</p><p class="mut">Přidejte fotku nebo odkaz na příspěvek tlačítkem nahoře. Videa, která zapíšete u závodů, se tu ukážou samy.</p></section>');
 }
 // další dávka se přidá, až když k ní člověk doscrolluje
@@ -1439,7 +1439,7 @@ async function checkAdmin(){
  if(session){
   if(w)needThen(...SPRAVA);
   render();
-  try{await need('js/pokuty.js');await Pokuty.init()}catch{}
+  try{await need('js/pokuty.js','js/clenove.js');await Pokuty.init()}catch{}
  }
  render();
 }
@@ -1447,7 +1447,7 @@ async function logout(){
  // lokální odhlášení nezávisí na síti (na mobilu se serverové odhlášení občas nedokončí a účet zůstal přihlášený)
  try{await sb.auth.signOut({scope:'local'})}catch{}
  try{for(const k of Object.keys(localStorage))if(/^sb-.+-auth-token/.test(k))localStorage.removeItem(k)}catch{}
- session=null;kdoJe='';try{window.Pokuty&&Pokuty.reset&&Pokuty.reset();window.Admin&&Admin.reset()}catch{}
+ session=null;kdoJe='';try{window.Pokuty&&Pokuty.reset&&Pokuty.reset();window.Clenove&&Clenove.reset();window.Admin&&Admin.reset()}catch{}
  checkAdmin();
 }
 // přihlášení, registrace a nové heslo: js/ucet.js

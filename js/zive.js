@@ -9,7 +9,7 @@ const lze=()=>hotovo&&!rozepsano()&&!HRA.includes(pageRaw())&&!(typeof wr!=='und
 // vsude: změnila se hlavní data (závody, tým…); jinak stačí stránky, kde jsou data správce a pokuty
 function prekresli(vsude){
  if(window.Extra&&Extra.badge)Extra.badge();
- if(!vsude&&!['sprava','dashboard','pokuty'].includes(pageRaw()))return;
+ if(!vsude&&!['sprava','dashboard','pokuty','galerie','denik'].includes(pageRaw()))return;
  if(!lze()){S.ceka=true;return}
  S.ceka=false;const y=scrollY;render();if(Math.abs(scrollY-y)>2)scrollTo(0,y);
 }
@@ -18,7 +18,7 @@ async function obnov(vse){
  try{
   const u=[];
   if(spravce()){if(window.Sezona)u.push(Sezona.obnov);if(window.Vazba)u.push(Vazba.obnov);if(vse){if(window.Extra)u.push(Extra.obnovZar);if(window.Admin)u.push(Admin.obnov)}}
-  if(vse&&window.Pokuty)u.push(Pokuty.obnov);
+  if(vse&&window.Pokuty)u.push(Pokuty.obnov);if(vse&&window.Clenove)u.push(Clenove.obnov);
   const r=(await Promise.all(u.map(f=>Promise.resolve().then(f).catch(()=>({}))))).filter(x=>x&&x.zmena);
   if(!prihlasen())return;
   if(r.length)prekresli();
@@ -28,12 +28,12 @@ async function obnov(vse){
 // lišta dole: něco nového přišlo, klepnutím se otevře
 function oznam(l){
  document.getElementById('zivo')?.remove();const d=document.createElement('div');d.id='zivo';d.className='xask';d.setAttribute('role','status');
- d.innerHTML='<b>'+l.map(x=>esc(x.zprava)).join('<br>')+'</b><div class="row"><button class="pri" data-zivo="'+esc(l[0].sekce)+'">Otevřít</button><button data-zivo="">Zavřít</button></div>';
+ d.innerHTML='<b>'+l.map(x=>esc(x.zprava)).join('<br>')+'</b><div class="row"><button class="pri" data-zivo="'+esc(l[0].cil||l[0].sekce)+'">Otevřít</button><button data-zivo="">Zavřít</button></div>';
  document.body.append(d);clearTimeout(S.t);S.t=setTimeout(()=>d.remove(),25000);
 }
 document.addEventListener('click',e=>{
  const b=e.target.closest('[data-zivo]');
- if(b){document.getElementById('zivo')?.remove();if(b.dataset.zivo&&window.Admin)Admin.otevri('zpravy',b.dataset.zivo);return}
+ if(b){document.getElementById('zivo')?.remove();if(CILE['#'+b.dataset.zivo]){location.hash=b.dataset.zivo;return}if(b.dataset.zivo&&window.Admin)Admin.otevri('zpravy',b.dataset.zivo);return}
  if(e.target.closest('[data-sprt]')&&Date.now()-S.posl>5e3)obnov(true);
 });
 // po návratu do aplikace a po otevření admin panelu hned
@@ -48,13 +48,18 @@ setInterval(()=>{
  if(vse&&!HRA.includes(pageRaw()))refreshAll();
 },KROK);
 // klepnutí na upozornění pro správce: otevře rovnou zájemce, zpětnou vazbu nebo hlášky ke schválení (adresa z upozornění, počká se na přihlášení)
-const CILE={'#sprava-nabor':['sprava','Nábor'],'#sprava-vazba':['sprava','Zpětná vazba'],'#zabava-hlasky':['zabava']};
+const CILE={'#sprava-nabor':['sprava','Nábor'],'#sprava-vazba':['sprava','Zpětná vazba'],'#zabava-hlasky':['zabava'],'#pokuty-navrhy':['pokuty','navrhy'],'#pokuty-namitky':['pokuty','nam'],'#galerie-fotky':['galerie','fotky']};
 function cil(){
  const c=CILE[location.hash];if(!c)return;const [str,sec]=c,do_=Date.now()+25e3;
  history.replaceState(null,'',location.pathname+location.search+'#'+str);if(hotovo)render();
  const zkus=()=>{
   if(pageRaw()!==str||Date.now()>do_)return;
   if(spravce()&&hotovo){
+   if(str==='pokuty'){
+    if(window.Pokuty&&Pokuty.state.loaded){if(sec==='navrhy')Pokuty.state.tab='navrhy';render();setTimeout(()=>document.getElementById('pk-nam')?.scrollIntoView({block:'center'}),60);return}
+    setTimeout(zkus,300);return;
+   }
+   if(str==='galerie'){const f=document.getElementById('fot-ceka');if(f){f.scrollIntoView({block:'start'});return}setTimeout(zkus,300);return}
    if(sec&&window.Admin&&Sezona.openCount()>=0&&document.querySelector('.sprt')){Admin.otevri('zpravy',sec);return}
    const zed=()=>{const b=document.querySelector('#fun-zed [data-fun=zok]'),d=b&&b.closest('details');if(d)d.open=true;return b};
    if(!sec&&zed()){const jdi=()=>{if(pageRaw()===str)zed()?.closest('.fun-q').scrollIntoView({block:'center'})};setTimeout(jdi,60);setTimeout(jdi,700);return}

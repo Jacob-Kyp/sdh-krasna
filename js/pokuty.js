@@ -2,7 +2,7 @@
 // Správce (tabulka admins) vidí a zapisuje vše. Člen se svým účtem vidí jen své potvrzené a zaplacené pokuty.
 // Soukromí hlídá databáze (RLS), web jen zobrazuje to, co databáze pošle.
 (()=>{
-const P={ucty:[],katalog:[],pokuty:[],pokladna:[],cfg:{},me:null,loaded:false,loading:false,tab:'prehled',rp:{m:'month',o:0},f:'vse',dl:false,msg:'',err:''};
+const P={nam:[],stav:null,ucty:[],katalog:[],pokuty:[],pokladna:[],cfg:{},me:null,loaded:false,loading:false,tab:'prehled',rp:{m:'month',o:0},f:'vse',dl:false,msg:'',err:''};
 const client=()=>{try{return typeof sb!=='undefined'?sb:null}catch{return null}};
 const sess=()=>{try{return typeof session!=='undefined'?session:null}catch{return null}};
 const isA=()=>{try{return !!(canWrite&&sess())}catch{return false}};
@@ -31,14 +31,20 @@ async function loadAll(){
  const cfg=k.find(r=>r.id==='_nastaveni');P.cfg=cfg?cfg.data:{};
  P.katalog=k.filter(r=>r.id!=='_nastaveni').map(r=>({...r.data,id:r.id})).sort((a,b)=>(a.poradi??1e9)-(b.poradi??1e9));
  P.pokuty=p.map(r=>({...r.data,id:r.id}));P.pokladna=b.map(r=>({...r.data,id:r.id}));
+ await loadNam();
  if(isA())await loadReg();
+}
+// nesouhlasy s pokutou a zůstatek pokladny pro členy (jen když ho správce u cíle povolil); když chybí, web jede dál bez nich
+async function loadNam(){
+ try{const {data:n,error}=await client().from('pokuty_namitky').select('*');if(!error&&Array.isArray(n))P.nam=n}catch{}
+ if(!isA()&&P.cfg.cil&&P.cfg.cil.clenum)try{const {data:s,error}=await client().rpc('pokladna_stav');if(!error&&s!=null&&isFinite(s))P.stav=+s}catch{}
 }
 // kdo z propojených e-mailů se už zaregistroval (smí se ptát jen správce); když se to nepovede zjistit, nic se neukáže
 async function loadReg(){
  try{const {data:d,error}=await client().rpc('ucty_registrovane');if(!error&&Array.isArray(d))P.reg=d.map(x=>String(x).toLowerCase()).sort()}catch{}
 }
 const jeReg=u=>!!P.reg&&P.reg.includes(String(u.email).toLowerCase());
-function reset(){Object.assign(P,{reg:null,ucty:[],katalog:[],pokuty:[],pokladna:[],cfg:{},me:null,loaded:false,err:'',msg:''})}
+function reset(){Object.assign(P,{nam:[],stav:null,reg:null,ucty:[],katalog:[],pokuty:[],pokladna:[],cfg:{},me:null,loaded:false,err:'',msg:''})}
 async function init(){
  const c=client(),s=sess();if(!c||!s){reset();return}
  P.loading=true;P.err='';
@@ -113,6 +119,48 @@ function suggestions(){
 }
 const mkFine=(o)=>({clen:o.clen,katalogId:o.katalogId||'',nazev:o.nazev,castka:+o.castka,datum:o.datum||today,zavod:o.zavod||'',poznamka:o.poznamka||'',stav:o.stav||'potvrzena',zdroj:o.zdroj||'rucne',vytvoril:(sess()?.user?.email)||''});
 
+// ----- nesouhlas s pokutou -----
+const namOf=id=>P.nam.find(n=>n.pokuta===id);
+function namStav(p){
+ if(isA())return '';const n=namOf(p.id);
+ if(n)return '<br><span class="small pk-nam">'+(n.stav==='ceka'?'Tvůj nesouhlas čeká na správce.':n.stav==='zamitnuto'?'Nesouhlas zamítnut'+(n.odpoved?': „'+esc(n.odpoved)+'“':'.'):'Nesouhlas uznán.')+'</span>';
+ return p.stav==='potvrzena'?'<br><button class="small" data-pk-nes="'+esc(p.id)+'">Nesouhlasím</button>':'';
+}
+const cekajiNam=()=>P.nam.filter(n=>n.stav==='ceka'&&P.pokuty.some(p=>p.id===n.pokuta));
+function namKarta(){
+ const l=cekajiNam();if(!l.length)return '';
+ return '<section class="card" id="pk-nam"><h2>💬 Nesouhlas s pokutou <b class="pk-n">'+l.length+'</b></h2>'+l.map(n=>{const p=P.pokuty.find(x=>x.id===n.pokuta);return '<div class="pk-row"><div><b>'+esc(nm(n.clen))+'</b> · '+label(p)+' <b>'+kc(p.castka)+'</b> <span class="mut small">'+day(p.datum)+'</span><br>„'+esc(n.text)+'“</div><div class="row"><button class="pri" data-pk-nam="'+esc(n.id)+'">Vyřídit</button></div></div>'}).join('')+'</section>';
+}
+function nesForm(id){
+ const p=P.pokuty.find(x=>x.id===id);if(!p)return;
+ dlg('<h2>Nesouhlas s pokutou</h2><p>'+label(p)+' · <b>'+kc(p.castka)+'</b> <span class="mut small">'+day(p.datum)+'</span></p><form id="pknes"><input type="hidden" name="pid" value="'+esc(id)+'"><label class="full">Proč nesouhlasíš?<textarea name="text" rows="4" minlength="3" maxlength="500" required></textarea></label><p class="mut small full">Pošle se to správcům. K jedné pokutě to jde napsat jen jednou, tak to napiš pořádně.</p><div class="row full"><button class="pri">Odeslat</button><button type="button" data-close>Zrušit</button></div><p id="pkerr" class="full" role="alert"></p></form>');
+}
+function namForm(id){
+ const n=P.nam.find(x=>x.id===id),p=n&&P.pokuty.find(x=>x.id===n.pokuta);if(!p)return;
+ dlg('<h2>Nesouhlas s pokutou</h2><p><b>'+esc(nm(n.clen))+'</b> · '+label(p)+' · <b>'+kc(p.castka)+'</b> <span class="mut small">'+day(p.datum)+'</span></p><p>„'+esc(n.text)+'“</p><form id="pknam"><input type="hidden" name="nid" value="'+esc(id)+'"><label class="full">Odpověď (nepovinná, člen ji uvidí)<textarea name="odpoved" rows="2" maxlength="300"></textarea></label><div class="row full"><button class="pri" name="co" value="uznano">Uznat a smazat pokutu</button><button name="co" value="zamitnuto">Zamítnout, pokuta platí</button><button type="button" data-close>Zrušit</button></div></form>');
+}
+async function namVyrid(id,co,odp){
+ const n=P.nam.find(x=>x.id===id),p=n&&P.pokuty.find(x=>x.id===n.pokuta);if(!p)return;
+ const {error}=await client().from('pokuty_namitky').update({stav:co,odpoved:odp||null,vyrizeno_at:new Date().toISOString()}).eq('id',id);if(error)throw error;
+ if(co==='uznano'){
+  if(p.stav==='zaplacena')await del('pokladna','p-'+p.id);
+  // pokuta z návrhu se jen zamítne, jinak by ji web hned navrhl znovu
+  if(p.zdroj&&p.zdroj!=='rucne'){const {error:e}=await client().from('pokuty').upsert({id:p.id,data:{...stripId(p),stav:'zamitnuta'}});if(e)throw e}else await del('pokuty',p.id);
+ }
+ if(window.Extra&&Extra.pushTo)Extra.pushTo(n.clen,co==='uznano'?'Nesouhlas uznán':'Nesouhlas zamítnut',((p.nazev||'Pokuta')+' – '+kc(p.castka)+(co==='uznano'?' už neplatí.':' pořád platí.')+(odp?' '+odp:'')).slice(0,160),'/#pokuty').catch(()=>{});
+}
+// ----- na co šetříme -----
+function cilKarta(stav,spravce){
+ const c=P.cfg.cil;if(!c||!(+c.castka>0))return spravce?'<div class="row"><button data-pk-cil>🎯 Nastavit, na co šetříme</button></div>':'';
+ const pr=Math.max(0,Math.min(100,Math.floor(stav/c.castka*100))),zb=c.castka-stav;
+ return '<section class="card pk-cil"><h2>🎯 Na co šetříme</h2><p><b>'+esc(c.nazev)+'</b> <span class="mut">za '+kc(c.castka)+'</span></p><div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+pr+'" aria-label="Našetřeno '+pr+' %"><i style="width:'+pr+'%"></i></div><p>'+(zb>0?'Máme <b>'+kc(stav)+'</b> ('+pr+' %), chybí <b>'+kc(zb)+'</b>.':'<b>Máme našetřeno!</b> V pokladně je '+kc(stav)+'.')+'</p>'+
+  (spravce?'<p class="mut small">'+(c.clenum?'Vidí to i členové, včetně toho, kolik je v pokladně.':'Vidí to jen správci.')+'</p><div class="row"><button data-pk-cil>Upravit</button><button data-pk-cilx>Zrušit cíl</button></div>':'')+'</section>';
+}
+function cilForm(){
+ const c=P.cfg.cil||{};
+ dlg('<h2>Na co šetříme</h2><form id="pkcil" class="xform"><label>Co chceme<input name="nazev" required maxlength="60" placeholder="např. nové proudnice" value="'+esc(c.nazev||'')+'"></label><label>Kolik to stojí (Kč)<input type="number" name="castka" min="1" step="1" required value="'+esc(c.castka||'')+'"></label><label class="full chk"><input type="checkbox" name="clenum"'+(c.clenum?' checked':'')+'> Ukázat i členům (uvidí, kolik je v pokladně)</label><div class="row full"><button class="pri">Uložit</button><button type="button" data-close>Zrušit</button></div></form>');
+}
+
 // ----- stránka -----
 function msgHtml(){return (P.msg?'<p class="pk-msg" role="alert">'+esc(P.msg)+'</p>':'')+(P.err?'<p class="pk-msg" role="alert">'+esc(P.err)+'</p>':'')}
 function page(){
@@ -121,14 +169,15 @@ function page(){
  if(P.loading&&!P.loaded)return h+'<p class="mut">Načítám…</p>';
  if(!P.loaded){queueMicrotask(init);return h+'<p class="mut">Načítám…</p>'}
  if(!isA()&&!P.me)return h+msgHtml()+'<section class="card"><p>Tvůj účet <b>'+esc(sess().user.email||'')+'</b> zatím není propojený s členem týmu.</p><p class="mut">Napiš správci, ať tě v Pokutách propojí s tvým jménem. Potom tu uvidíš své pokuty a dluh.</p></section>';
- return h+msgHtml()+(isA()?adminPage():memberPage());
+ return h+msgHtml()+(isA()?namKarta()+adminPage():memberPage());
 }
 function listRows(list,withAct){
- return tbl(['Za co','Částka','Stav'],list.sort((a,b)=>String(b.datum).localeCompare(String(a.datum))).map(p=>[label(p)+'<br><span class="mut small">'+day(p.datum)+(p.poznamka?' · '+esc(p.poznamka):'')+'</span>','<b>'+kc(p.castka)+'</b>',p.stav==='zaplacena'?'<span class="badge pk-ok">Zaplaceno</span>':'<span class="badge pk-due">Dluh</span>']));
+ return tbl(['Za co','Částka','Stav'],list.sort((a,b)=>String(b.datum).localeCompare(String(a.datum))).map(p=>[label(p)+'<br><span class="mut small">'+day(p.datum)+(p.poznamka?' · '+esc(p.poznamka):'')+'</span>'+namStav(p),'<b>'+kc(p.castka)+'</b>',p.stav==='zaplacena'?'<span class="badge pk-ok">Zaplaceno</span>':'<span class="badge pk-due">Dluh</span>']));
 }
 function memberPage(){
  const mine=P.pokuty.filter(p=>p.clen===P.me&&(p.stav==='potvrzena'||p.stav==='zaplacena')),d=sumOf(mine.filter(p=>p.stav==='potvrzena')),z=sumOf(mine.filter(p=>p.stav==='zaplacena'));
  return '<p class="mut">'+esc(nm(P.me))+'</p><div class="tiles"><div class="tile"><i>⏳</i><span>MÁŠ DLUH</span><b>'+kc(d)+'</b></div><div class="tile"><i>✅</i><span>UŽ ZAPLACENO</span><b>'+kc(z)+'</b></div><div class="tile"><i>🧾</i><span>POKUT CELKEM</span><b>'+mine.length+'</b></div></div>'+
+  (P.cfg.cil&&P.cfg.cil.clenum&&P.stav!=null?cilKarta(P.stav,false):'')+
   '<section class="card"><h2>Moje pokuty</h2>'+(mine.length?listRows(mine):'<p class="mut">Zatím žádná pokuta. 👏</p>')+'<p class="mut small">Platbu předej správci. Až ji zaznamená, pokuta se přepne na Zaplaceno.</p></section>'+
   (P.katalog.length?'<section class="card"><h2>Sazebník</h2>'+tbl(['Pokuta','Částka'],P.katalog.map(k=>[esc(k.nazev)+(k.popis?'<br><span class="mut small">'+esc(k.popis)+'</span>':''),'<b>'+kc(k.castka)+'</b>']))+'</section>':'');
 }
@@ -217,7 +266,7 @@ function rpCsv(){
 function tabPokladna(){
  const l=[...P.pokladna].sort((a,b)=>String(b.datum).localeCompare(String(a.datum)));
  const pr=sumOf(l.filter(x=>x.typ!=='vydaj')),vy=sumOf(l.filter(x=>x.typ==='vydaj'));
- return '<div class="tiles"><div class="tile"><i>🏦</i><span>ZŮSTATEK</span><b>'+kc(bal())+'</b></div><div class="tile"><i>⬆️</i><span>PŘÍJMY</span><b>'+kc(pr)+'</b></div><div class="tile"><i>⬇️</i><span>VÝDAJE</span><b>'+kc(vy)+'</b></div></div>'+
+ return '<div class="tiles"><div class="tile"><i>🏦</i><span>ZŮSTATEK</span><b>'+kc(bal())+'</b></div><div class="tile"><i>⬆️</i><span>PŘÍJMY</span><b>'+kc(pr)+'</b></div><div class="tile"><i>⬇️</i><span>VÝDAJE</span><b>'+kc(vy)+'</b></div></div>'+cilKarta(bal(),true)+
   '<div class="row"><button class="pri" data-pk-bnew="prijem">+ Příjem</button><button data-pk-bnew="vydaj">+ Výdaj</button></div>'+
   '<section class="card">'+tbl(['Datum','Popis','Částka',''],l.map(x=>[day(x.datum),esc(x.popis||''),'<b class="'+(x.typ==='vydaj'?'pk-red':'pk-ok-t')+'">'+(x.typ==='vydaj'?'−':'+')+kc(x.castka)+'</b>',x.pokuta?'<span class="mut small">z pokuty</span>':'<button data-pk-delb="'+esc(x.id)+'" title="Smazat" aria-label="Smazat">🗑️</button>']))+'</section>';
 }
@@ -283,11 +332,15 @@ const finePay=(p,d)=>put('pokuty',p.id,{...stripId(p),stav:'zaplacena',zaplaceno
 const stripId=p=>{const {id,...r}=p;return r};
 const reopen=id=>()=>{if(id&&$('#dlg').open)detail(id)};
 document.addEventListener('click',async e=>{
- const t=e.target.closest('[data-pk-tab],[data-pk-remind],[data-pk-rcopy],[data-pk-rshare],[data-pk-rsend],[data-pk-rpm],[data-pk-rpo],[data-pk-rpprint],[data-pk-rpcsv],[data-pk-new],[data-pk-new2],[data-pk-dl],[data-pk-f],[data-pk-clen],[data-pk-pay],[data-pk-unpay],[data-pk-delf],[data-pk-payall],[data-pk-ok],[data-pk-no],[data-pk-ok-all],[data-pk-bnew],[data-pk-delb],[data-pk-knew],[data-pk-seed],[data-pk-kup],[data-pk-kdn],[data-pk-kedit],[data-pk-kdel],[data-pk-udel]');
+ const t=e.target.closest('[data-pk-tab],[data-pk-remind],[data-pk-rcopy],[data-pk-rshare],[data-pk-rsend],[data-pk-rpm],[data-pk-rpo],[data-pk-rpprint],[data-pk-rpcsv],[data-pk-new],[data-pk-new2],[data-pk-dl],[data-pk-f],[data-pk-clen],[data-pk-pay],[data-pk-unpay],[data-pk-delf],[data-pk-payall],[data-pk-ok],[data-pk-no],[data-pk-ok-all],[data-pk-bnew],[data-pk-delb],[data-pk-knew],[data-pk-seed],[data-pk-kup],[data-pk-kdn],[data-pk-kedit],[data-pk-kdel],[data-pk-udel],[data-pk-nes],[data-pk-nam],[data-pk-cil],[data-pk-cilx]');
+ if(t&&t.dataset.pkNes){nesForm(t.dataset.pkNes);return}
  if(!t||!isA())return;const d=t.dataset,inDlg=!!t.closest('dialog'),cl=inDlg?($('#dlg').dataset.pkc||''):'';
  const finById=id=>P.pokuty.find(p=>p.id===id);
  if(d.pkTab){P.tab=d.pkTab;render();return}
  if('pkNew' in d){fineForm();return}
+ if(d.pkNam){namForm(d.pkNam);return}
+ if('pkCil' in d){cilForm();return}
+ if('pkCilx' in d){if(confirm('Zrušit cíl, na který šetříte? Peníze v pokladně zůstanou.')){const {cil,...c}=P.cfg;run(()=>put('pokuty_katalog','_nastaveni',c))}return}
  if(d.pkNew2!==undefined){fineForm({clen:d.pkNew2});return}
  if(d.pkRemind){remind(d.pkRemind);return}
  if('pkRsend' in d){
@@ -335,9 +388,17 @@ document.addEventListener('change',e=>{
 });
 document.addEventListener('submit',async e=>{
  const f=e.target,fid=f.getAttribute('id')||''; // ne f.id: políčko name="id" by ho přebilo
- if(!/^pk/.test(fid)||!isA())return;
+ if(!/^pk/.test(fid)||!isA()&&fid!=='pknes')return;
  e.preventDefault();const v=Object.fromEntries(new FormData(f));
  const close=()=>{if($('#dlg').open)$('#dlg').close()};
+ if(fid==='pknes'){
+  const t=v.text.trim(),b=f.querySelector('.pri');if(t.length<3){$('#pkerr').textContent='Napiš aspoň pár slov.';return}
+  b.disabled=true;const {error}=await client().from('pokuty_namitky').insert({pokuta:v.pid,clen:P.me,text:t});
+  if(error){b.disabled=false;$('#pkerr').textContent=/duplicate/i.test(error.message||'')?'K téhle pokutě už jsi nesouhlas poslal.':'Odeslání se nepovedlo. Zkus to za chvíli.';return}
+  close();await loadNam();render();return;
+ }
+ if(fid==='pknam'){const co=e.submitter&&e.submitter.value==='zamitnuto'?'zamitnuto':'uznano';close();run(()=>namVyrid(v.nid,co,(v.odpoved||'').trim()));return}
+ if(fid==='pkcil'){close();run(()=>put('pokuty_katalog','_nastaveni',{...P.cfg,cil:{nazev:v.nazev.trim(),castka:+v.castka,clenum:!!v.clenum}}));return}
  if(fid==='pkf'){
   const ids=[...f.querySelectorAll('[name=clen]:checked')].map(x=>x.value);if(!ids.length){$('#pkerr').textContent='Vyber aspoň jednoho člena.';return}
   const k=P.katalog.find(x=>x.id===v.kat);close();
@@ -357,7 +418,7 @@ document.addEventListener('submit',async e=>{
 // průběžné hlídání (js/zive.js): pokuty, pokladna a účty
 async function obnov(){
  if(!P.loaded||P.loading||P.err||!sess()||!(isA()||P.me))return {};
- const otisk=()=>JSON.stringify([P.reg,P.ucty,P.katalog,P.pokuty,P.pokladna,P.cfg]),pred=otisk();
+ const otisk=()=>JSON.stringify([P.nam,P.stav,P.reg,P.ucty,P.katalog,P.pokuty,P.pokladna,P.cfg]),pred=otisk();
  const {data:u,error}=await client().from('pokuty_ucty').select('email,clen');if(!error&&u&&JSON.stringify(u)!==JSON.stringify(P.ucty))P.ucty=u;
  await loadAll();return {zmena:otisk()!==pred};
 }

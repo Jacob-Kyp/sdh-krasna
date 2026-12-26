@@ -436,6 +436,7 @@ function diary(){
  const nx=data.zavody.filter(r=>training(r)&&r.date>today).sort(byDate)[0];
  if(nx&&typeof loadWx==='function')loadWx(nx);
  if(nx)h+='<button type="button" class="card hov fx-next2" data-open="'+esc(nx.id)+'"><span class="lbl">Příští trénink</span><b>'+esc(nx.name)+'</b><span class="mut">'+whenTxt(nx.date)+(nx.place?' · '+esc(nx.place):'')+'</span>'+(typeof wxLine==='function'?wxLine(nx):'')+'</button>';
+ if(window.Clenove)h+=Clenove.vyzva();
  const add=isAdm()?'<div class="row"><button class="pri" type="button" data-fxpick>📝 Zapsat trénink</button></div>':'';
  if(!t.length)return h+add+'<section class="card"><p class="mut">Zatím žádný odtrénovaný trénink. Přidejte ho v Kalendáři jako akci typu Trénink.</p></section>';
  const nAt=t.reduce((a,r)=>a+(alist(r).length||attacks(r).length),0),rt=t.map(r=>+r.hodnoceni).filter(v=>v>0);

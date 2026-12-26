@@ -5,7 +5,7 @@
 // Když se sestavení nepovede, Vercel nechá na webu předchozí verzi.
 import fs from 'node:fs';import path from 'node:path';import crypto from 'node:crypto';import {execFileSync} from 'node:child_process';
 const ROOT=path.resolve(process.argv[2]||'.'),R=f=>fs.readFileSync(path.join(ROOT,f),'utf8'),OUT=path.join(ROOT,'b');
-const LAZY=['js/zabava.js','js/pokuty.js','js/trener.js','js/stopky.js','js/logy.js','js/qr.js','js/hromadne.js','js/sprava.js','js/rozpis.js'].filter(f=>fs.existsSync(path.join(ROOT,f)));
+const LAZY=['js/zabava.js','js/pokuty.js','js/clenove.js','js/trener.js','js/stopky.js','js/logy.js','js/qr.js','js/hromadne.js','js/sprava.js','js/rozpis.js'].filter(f=>fs.existsSync(path.join(ROOT,f)));
 const CDN='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js';
 fs.rmSync(OUT,{recursive:true,force:true});fs.mkdirSync(OUT);
 let zmenseno=0,nezmenseno=0;

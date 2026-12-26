@@ -21,7 +21,7 @@ const LBL=()=>LBLc||(LBLc={
  pokuty_katalog:{nazev:'Název',popis:'Popis',castka:'Částka',auto:'Navrhovat automaticky',poradi:'Pořadí',od:'Návrhy od data'},
  nastaveni:typeof VIS!=='undefined'?Object.fromEntries(VIS.flatMap(([,l])=>l)):{}
 });
-const CO={zavody:'závod',tym:'člena týmu',galerie:'položku v galerii',aktuality:'aktualitu',partneri:'partnera',odznaky:'odznak',nastaveni:'nastavení',hlasky:'hlášku',tipy:'tip',hra:'výsledek reakční hry',skore:'skóre ve hře',hlasy:'hlas v anketě',nabor:'zájemce o nábor',zpetna_vazba:'zpětnou vazbu',pokuty:'pokutu',pokladna:'záznam v pokladně',pokuty_katalog:'položku sazebníku pokut',pokuty_ucty:'účet člena pro pokuty',vystroj:'výstroj'};
+const CO={zavody:'závod',tym:'člena týmu',galerie:'položku v galerii',aktuality:'aktualitu',partneri:'partnera',odznaky:'odznak',nastaveni:'nastavení',hlasky:'hlášku',tipy:'tip',hra:'výsledek reakční hry',skore:'skóre ve hře',hlasy:'hlas v anketě',nabor:'zájemce o nábor',zpetna_vazba:'zpětnou vazbu',pokuty:'pokutu',pokladna:'záznam v pokladně',pokuty_katalog:'položku sazebníku pokut',pokuty_ucty:'účet člena pro pokuty',vystroj:'výstroj',pokuty_namitky:'nesouhlas s pokutou',fotky_clenu:'fotku ke schválení',zimni_vyzva:'trénink do zimní výzvy'};
 const NAST={zobrazeni:'Co uvidí návštěvníci',cil:'Cíl sezóny',onas:'O nás',memfoto:'Fotky do memů',oscary:'Hasičské Oscary',zabava:'Zábava',zaloha:'Záloha dat',nabor_form:'Formulář náboru',vazba_form:'Formulář zpětné vazby',banery:'Úvodní banery'};
 const UNDO=['zavody','tym','odznaky','nastaveni','galerie','aktuality','partneri'];
 const ICON={pridani:'➕',uprava:'✏️',smazani:'🗑️',prihlaseni:'🔑'};

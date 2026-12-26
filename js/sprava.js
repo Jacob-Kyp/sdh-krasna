@@ -35,8 +35,39 @@ const BODY={
   (window.Vazba?fold('Zpětná vazba','💬 Zpětná vazba – formulář a odpovědi'+cnt(v),inner(Vazba.list())):'')+(X().tools?X().tools('zpravy'):'')+(X().devicesCard?X().devicesCard():'')},
  web:()=>visCard()+card('🛠️ Úpravy textů a pořadí','<p class="mut small">Přepiš jakýkoli text na webu nebo změň pořadí bloků. Otevři stránku, kterou chceš upravit, a klepni na tlačítko 🛠️ vpravo dole.</p>')+(X().tools?X().tools('banery'):'')+(window.Doplnky?Doplnky.navCard():''),
  tisk:()=>X().tools?X().tools('tisk'):'',
- data:()=>(downloads?card('💾 Záloha dat','<p class="mut small">Stáhne do jednoho souboru závody, tým, odznaky, náklady, aktuality, galerii, tipy, pokuty, pokladnu, účty členů, výstroj, hlášky, žebříčky her, zájemce o nábor a zpětnou vazbu. Fotky jsou v záloze jen jako odkazy.</p><p class="mut small">Jsou v ní i kontakty zájemců a pokuty, proto ji neposílej dál.</p><div class="row"><button data-backup>💾 Stáhnout zálohu</button></div><p data-backupmsg role="status"></p>'):'')+(window.Logy?Logy.card():'')
+ data:()=>(downloads?card('💾 Záloha dat','<p class="mut small">Stáhne do jednoho souboru závody, tým, odznaky, náklady, aktuality, galerii, tipy, pokuty, pokladnu, účty členů, výstroj, hlášky, žebříčky her, zájemce o nábor a zpětnou vazbu. Fotky jsou v záloze jen jako odkazy.</p><p class="mut small">Jsou v ní i kontakty zájemců a pokuty, proto ji neposílej dál.</p><div class="row"><button data-backup>💾 Stáhnout zálohu</button></div><p data-backupmsg role="status"></p>'):'')+zalKarta()+(window.Logy?Logy.card():'')
 };
+// automatické zálohy: databáze si je dělá sama každé pondělí v noci, web stahuje jen jejich seznam
+const Z={rows:null,busy:false,err:''};
+async function loadZal(){if(Z.busy||Z.rows||!canWrite||!sb)return;Z.busy=true;try{const {data:d,error}=await sb.from('zalohy').select('id,created_at,velikost').order('created_at',{ascending:false});if(error)throw error;Z.rows=(d||[]).sort((a,b)=>String(b.created_at).localeCompare(String(a.created_at)));Z.err=''}catch{Z.rows=[];Z.err='Seznam se nepodařilo načíst.'}Z.busy=false;render()}
+function zalKarta(){
+ if(!Z.rows)queueMicrotask(loadZal);
+ return card('🗄️ Automatické zálohy','<p class="mut small">Databáze se zálohuje sama každé pondělí v noci a drží se posledních 8 záloh. Web to nijak nezdržuje. Když někdo něco omylem smaže, dá se to odtud vrátit.</p>'+
+  (!Z.rows?'<p class="mut">Načítám…</p>':Z.rows.length?Z.rows.map(z=>'<div class="pk-row"><div><b>'+new Date(z.created_at).toLocaleDateString('cs-CZ',{weekday:'short',day:'numeric',month:'numeric',year:'numeric'})+'</b> <span class="mut small">'+Math.max(1,Math.round(z.velikost/1024))+' kB</span></div><div class="row"><button class="small" data-zal-co="'+z.id+'">Vrátit smazané</button><button class="small" data-zal-dl="'+z.id+'">Stáhnout</button></div></div>').join(''):'<p class="mut">'+(Z.err||'První záloha se udělá v pondělí v noci.')+'</p>')+'<p class="small" id="zalm" role="status"></p>');
+}
+const zalStahni=async id=>{const {data:d,error}=await sb.from('zalohy').select('data,created_at').eq('id',+id);if(error||!d||!d[0])throw error||new Error('nic');return d[0]};
+const ZT=[['zavody','Závody a tréninky',x=>x.name+' '+day(x.date)],['tym','Tým',x=>x.name],['odznaky','Odznaky',x=>x.name||x.title],['galerie','Galerie',x=>(x.title||'Bez popisku')+' '+day(x.date)],['aktuality','Aktuality',x=>x.title],['partneri','Partneři',x=>x.name],['pokuty','Pokuty',x=>(x.nazev||'Pokuta')+' '+x.castka+' Kč, '+((data.tym.find(m=>m.id===x.clen)||{}).name||'?')],['pokladna','Pokladna',x=>x.popis+' '+x.castka+' Kč'],['pokuty_katalog','Sazebník',x=>x.nazev],['vystroj','Výstroj',x=>x.typ||x.nazev||x.id]];
+let zalCh=[];
+async function zalRozdil(id){
+ const m=$('#zalm');m.textContent='Porovnávám zálohu s webem…';
+ try{
+  const z=await zalStahni(id),ted=await Promise.all(ZT.map(([t])=>sb.from(t).select('id').then(r=>{if(r.error)throw r.error;return new Set((r.data||[]).map(x=>x.id))})));zalCh=[];
+  ZT.forEach(([t,,n],i)=>{const l=z.data[t]||(z.data.databaze||{})[t]||[];for(const r of l){if(ted[i].has(r.id)||r.id==='_nastaveni')continue;const o=r.data&&typeof r.data==='object'?r.data:(({id:_,...x})=>x)(r);let j='';try{j=n(o)}catch{}zalCh.push({t,id:r.id,data:o,j:j||r.id})}});
+  m.textContent='';const d=$('#dlg');
+  d.innerHTML='<h2>Vrátit smazané</h2><p class="mut small">Záloha z '+new Date(z.created_at).toLocaleDateString('cs-CZ')+'. Tady je, co v ní je a na webu už není. Zaškrtni, co chceš vrátit. Nic, co na webu je, se nezmění.</p>'+
+   (zalCh.length?'<form id="zalf">'+ZT.map(([t,nz])=>{const l=zalCh.map((x,i)=>[x,i]).filter(([x])=>x.t===t);return l.length?'<fieldset class="full pk-who zal-w"><legend>'+nz+'</legend>'+l.map(([x,i])=>'<label><input type="checkbox" name="i" value="'+i+'"> '+esc(x.j)+'</label>').join('')+'</fieldset>':''}).join('')+'<div class="row full"><button class="pri">Vrátit vybrané</button><button type="button" data-close>Zrušit</button></div><p class="small full" id="zalfm" role="alert"></p></form>':'<p>Nic nechybí, na webu je všechno z téhle zálohy.</p><div class="row"><button data-close>Zavřít</button></div>');d.showModal();
+ }catch{m.textContent='Zálohu se nepodařilo načíst. Zkus to za chvíli.'}
+}
+async function zalVrat(f){
+ const l=[...f.querySelectorAll('[name=i]:checked')].map(i=>zalCh[+i.value]),m=$('#zalfm');if(!l.length){m.textContent='Zaškrtni aspoň jednu věc.';return}
+ f.querySelector('.pri').disabled=true;let ok=0;for(const x of l){m.textContent='Vracím '+(ok+1)+' z '+l.length+'…';const {error}=await sb.from(x.t).upsert({id:x.id,data:x.data});if(error){m.textContent='Vráceno '+ok+' z '+l.length+', dál to nešlo. Zkus to znovu.';f.querySelector('.pri').disabled=false;return}ok++}
+ $('#dlg').close();try{await refreshAll();if(window.Pokuty)await Pokuty.init()}catch{}render();const z=$('#zalm');if(z)z.textContent='Hotovo, vráceno: '+ok+'.';
+}
+document.addEventListener('click',async e=>{
+ let b;if(b=e.target.closest('[data-zal-co]')){zalRozdil(b.dataset.zalCo);return}
+ if(b=e.target.closest('[data-zal-dl]')){const m=$('#zalm');m.textContent='Připravuji…';try{const z=await zalStahni(b.dataset.zalDl);const ok=await save('sdh-krasna-zaloha-'+String(z.created_at).slice(0,10)+'.json',JSON.stringify(z.data,null,1));m.textContent=ok?'Záloha uložena.':'Stažení se nepovedlo.'}catch{m.textContent='Stažení se nepovedlo.'}}
+});
+document.addEventListener('submit',e=>{if(e.target.getAttribute('id')==='zalf'){e.preventDefault();zalVrat(e.target)}});
 // co je potřeba dodělat
 function ceka(){
  const o=[],go=(k,sec,t='Otevřít')=>'<button class="small" data-sprt="'+k+'" data-otevrit="'+esc(sec||'')+'">'+t+'</button>',[n,v]=nove(),y=today.slice(0,4);
