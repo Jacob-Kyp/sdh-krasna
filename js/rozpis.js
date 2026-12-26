@@ -80,14 +80,15 @@ function edit(id){
  d.innerHTML='<h2>✏️ '+esc(r.name)+'</h2><p class="mut small">'+esc(den(r))+(zac(r)?' · '+esc(zac(r)):'')+' · '+esc(leagueLabel(r)||'')+'</p><form id="rzf" autocomplete="off"><div class="rzg"><label>Levý proud (s)<input name="left" inputmode="decimal" value="'+num(r.left)+'"></label><label>Pravý proud (s)<input name="right" inputmode="decimal" value="'+num(r.right)+'"></label><label>Umístění<input name="rank" inputmode="numeric" value="'+num(r.rank)+'"></label></div>'+
   '<label class="npl"><input type="checkbox" name="np"'+(r.np?' checked':'')+'> Neplatný pokus (NP)</label>'+
   '<h3>Kdo chyběl</h3><p class="mut small" id="rzst"></p><div class="rzl">'+zaklad().map(m=>ch(chyb,m,'rzc')).join('')+'</div><div class="row"><button type="button" class="small" data-rzall>Byli všichni</button></div>'+
-  (stridaci().length?'<h3>Zaskočil náhradník</h3><div class="rzl">'+stridaci().map(m=>ch(zask,m,'rzz')).join('')+'</div>':'')+
+  (stridaci().length?'<h3>Zaskočil náhradník</h3><div class="rzl">'+stridaci().map(m=>ch(zask,m,'rzz')).join('')+'</div>':'')+POSTY_BOX+
   '<p id="err" class="err" role="alert"></p><div class="row"><button class="pri">Uložit</button><button type="button" data-close>Zrušit</button></div></form>';
  const st=()=>{$('#rzst').textContent=!znam?'Zatím nezapsáno. Klepni na jména, kdo nejel, nebo na „Byli všichni“.':chyb.size?'Chybí: '+chyb.size+'. Ostatní se zapíšou do sestavy.':'Nikdo nechyběl.'};st();
+ const kdo=()=>znam?[...zaklad().filter(m=>!chyb.has(m.id)),...stridaci().filter(m=>zask.has(m.id))].map(m=>m.id):[],posty=postyBox(d.querySelector('[data-postbox]'),r,kdo);
  d.onclick=null;
  $('#rzf').addEventListener('click',e=>{
   const b=e.target.closest('[data-rzc],[data-rzz]'),a=e.target.closest('[data-rzall]');
-  if(b){const s=b.dataset.rzc?chyb:zask,k=b.dataset.rzc||b.dataset.rzz;s.has(k)?s.delete(k):s.add(k);b.setAttribute('aria-pressed',s.has(k));znam=true;st()}
-  if(a){chyb.clear();znam=true;d.querySelectorAll('[data-rzc]').forEach(x=>x.setAttribute('aria-pressed','false'));st()}
+  if(b){const s=b.dataset.rzc?chyb:zask,k=b.dataset.rzc||b.dataset.rzz;s.has(k)?s.delete(k):s.add(k);b.setAttribute('aria-pressed',s.has(k));znam=true;st();posty.kresli()}
+  if(a){chyb.clear();znam=true;d.querySelectorAll('[data-rzc]').forEach(x=>x.setAttribute('aria-pressed','false'));st();posty.kresli()}
  });
  $('#rzf').onsubmit=async e=>{
   e.preventDefault();const f=e.target,btn=f.querySelector('.pri'),bad=t=>{$('#err').textContent=t;btn.disabled=false},p=(v,max)=>{v=v.trim().replace(',','.');if(!v)return '';const n=+v;return n>0&&n<=max?String(n):null};
@@ -96,7 +97,7 @@ function edit(id){
   if(U==null||(U&&!/^\d+$/.test(U)))return bad('Umístění napiš jako číslo, třeba 3.');
   const cur=data.zavody.find(x=>x.id===id);if(!cur)return bad('Závod už v kalendáři není.');
   const o={...cur,left:L,right:R,rank:U,np:f.np.checked};delete o.id;
-  if(znam){const zn=new Set(data.tym.map(m=>m.id));o.lineup=[...zaklad().filter(m=>!chyb.has(m.id)).map(m=>m.id),...zask,...lineup(cur).filter(i=>!zn.has(i))]}
+  if(znam){const zn=new Set(data.tym.map(m=>m.id));o.lineup=[...zaklad().filter(m=>!chyb.has(m.id)).map(m=>m.id),...zask,...lineup(cur).filter(i=>!zn.has(i))];posty.uloz(o)}
   btn.disabled=true;$('#err').textContent='';
   try{await db.doc('zavody/'+id).set(o);d.close()}catch(er){bad(er&&er.expired?er.message:'Uložení se nepovedlo. Zkus to znovu.')}
  };

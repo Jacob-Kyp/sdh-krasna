@@ -84,7 +84,7 @@ const jenProstrik=(r,m)=>jeProstrik(r,m)&&!bezH(poznChyby(r,m)).replace(/prostri
 function prostrik(r,m){
  const l=num(r.left),p=num(r.right);if(!l||!p||!jeProstrik(r,m))return null;
  // zapsaný u obou proudařů: platí jen ten na pomalejší straně
- const role=(memb(m)||{}).role,rychlejsi=l<p?'Levý proud':'Pravý proud';
+ const c=memb(m),role=c?postV(r,c):'',rychlejsi=l<p?'Levý proud':'Pravý proud';
  if(role===rychlejsi&&errWhos(r).filter(x=>jeProstrik(r,x)).length>1)return {s:0,d:0};
  const d=Math.abs(l-p);return {d,s:Math.floor(d+1e-6)};
 }

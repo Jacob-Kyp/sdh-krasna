@@ -272,12 +272,12 @@ function grafika(g,s){
  let lx=M;if(erbImg){const h=150,w=erbImg.width*h/erbImg.height;g.drawImage(erbImg,M,250,w,h);lx=M+w+34}
  txt('SDH KRÁSNÁ',lx,332,92,Y);txt('POŽÁRNÍ SPORT',lx,386,42,'#d9dde0',600);
  // skládá se odspodu, aby nahoře zůstalo místo na fotku
- const lid=s.sest?lineup(r).map(i=>data.tym.find(m=>m.id===i)).filter(Boolean).sort((a,b)=>{const p=m=>{const i=POSTS.indexOf(m.role);return i<0?99:i};return p(a)-p(b)||String(a.name).localeCompare(String(b.name),'cs')}):[];
+ const lid=s.sest?sestava(r):[];
  const rows=Math.ceil(lid.length/2),proudy=+r.left>0||+r.right>0,rank=+r.rank>0?+r.rank:0;
  let y=1690;
  txt('@sdh_krasna',W/2,1775,44,'#a3a698',700,'center');[[Y,1815,7],['#d9dde0',1822,10],[Y,1832,7]].forEach(([c,yy,h])=>{g.fillStyle=c;g.fillRect(0,yy,W,h)});
  if(rows){const rh=58,top=y-rows*rh-54;const sw=txt('SESTAVA',M,top+22,40,Y,800)+22;g.fillStyle='rgba(250,204,21,.5)';g.fillRect(M+sw,top+8,W-2*M-sw,3);
-  lid.forEach((m,i)=>{const cx=M+(i%2)*((W-2*M)/2+10),cy=top+82+Math.floor(i/2)*rh;txt(POSTS.includes(m.role)?m.role:'Náhradník',cx,cy,32,'#a3a698',600,'left',150);txt(m.name,cx+158,cy,42,B,700,'left',285)});y=top-44}
+  lid.forEach((m,i)=>{const cx=M+(i%2)*((W-2*M)/2+10),cy=top+82+Math.floor(i/2)*rh;txt(POSTS.includes(postV(r,m))?postV(r,m):'Náhradník',cx,cy,32,'#a3a698',600,'left',150);txt(m.name,cx+158,cy,42,B,700,'left',285)});y=top-44}
  const info=[!r.np&&pts(r)>0&&'body: '+String(r.points).replace('.',','),+r.leagueRank>0&&'v lize '+r.leagueRank+'.',gap(r)!=null&&gap(r)>0&&'na vítěze +'+fmt(gap(r))+' s'].filter(Boolean).join('   ·   ');
  if(info){txt(info,W/2,y-8,40,'#d9dde0',700,'center');y-=62}
  if(proudy){const h=104,w=(W-2*M-24)/2;y-=h;const sl=+r.left>=+r.right;[['LEVÝ PROUD',r.left,sl],['PRAVÝ PROUD',r.right,!sl]].forEach(([l,v,on],i)=>{const x=M+i*(w+24);box(x,y,w,h,18,'rgba(255,255,255,.12)');if(on&&!r.np){g.fillStyle=Y;g.fillRect(x,y+20,7,h-40)}txt(l,x+30,y+65,36,'#d9dde0',600,'left',w-60-172);txt(sec(v),x+w-30,y+74,62,B,800,'right',160)});y-=24}

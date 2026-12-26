@@ -138,3 +138,5 @@ html[data-theme=light] :is(.dochT td:first-child,.dochT th:first-child){backgrou
 .gg h4{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}.gg h4 button{margin-left:auto}
 dialog:focus{outline:none}
 .xvyz{display:block;width:100%;min-height:56px;font-size:1.1rem;margin:12px 0 8px}
+/* Kdo co běžel: post jen pro jeden závod */
+.pst>p{margin:0 0 6px}.pst .pstg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:6px 14px}.pst .pstr{display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:10px;min-width:0;color:var(--fg)}.pst .pstr span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pst .pstr select{width:160px;flex:none;margin:0}.pst .pstr.dup select{border-color:#f59e0b;box-shadow:0 0 0 1px #f59e0b}.pst .pstw{margin:8px 0 0}.pst .pstw:empty{display:none}

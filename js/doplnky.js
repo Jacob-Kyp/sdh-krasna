@@ -64,7 +64,7 @@ function pick(){
  if(!has(C[1])||C[1]===C[0]){const a=l.find(r=>r.id===C[0]),k=(a&&(a.cat||'muzi'))||'muzi',o=l.filter(r=>r.id!==C[0]);C[1]=((o.find(r=>a&&r.name===a.name&&(r.cat||'muzi')===k)||o.find(r=>(r.cat||'muzi')===k)||o[0])||{}).id||''}
  return l;
 }
-const names=ids=>ids.map(i=>data.tym.find(m=>m.id===i)).filter(Boolean).map(m=>m.nick||m.name);
+const names=ids=>ids.map(i=>data.tym.find(m=>m.id===i)).filter(Boolean).sort(podlePostu()).map(m=>m.nick||m.name);
 function table(){
  const A=data.zavody.find(r=>r.id===C[0]),B=data.zavody.find(r=>r.id===C[1]);if(!A||!B)return '<p class="mut">Ke srovnání jsou potřeba aspoň dva odběhnuté závody.</p>';
  const tA=A.np?null:time(A),tB=B.np?null:time(B),pos=v=>v!=null&&v>0?v:null,n=(r,k)=>pos(num(r[k]));

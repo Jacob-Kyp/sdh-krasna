@@ -9,7 +9,7 @@ const client=()=>{try{return typeof sb!=='undefined'?sb:null}catch{return null}}
 const lbl=a=>Object.fromEntries((Array.isArray(a)?a:[]).map(([k,l])=>[k,String(l).split(/ \(| – |, např/)[0]]));
 let LBLc=null;
 const LBL=()=>LBLc||(LBLc={
- zavody:{...lbl(typeof RACE!=='undefined'?RACE:[]),lineup:'Sestava na startu',going:'Kdo jede',rozbor:'Rozbor AI Trenéra',insta:'Instagram',kde:'Kde',odhad:'Odhad, kdy poběžíme',utoky_list:'Útoky v deníku'},
+ zavody:{...lbl(typeof RACE!=='undefined'?RACE:[]),lineup:'Sestava na startu',posty:'Kdo co běžel',going:'Kdo jede',rozbor:'Rozbor AI Trenéra',insta:'Instagram',kde:'Kde',odhad:'Odhad, kdy poběžíme',utoky_list:'Útoky v deníku'},
  tym:lbl(typeof MEMBER!=='undefined'?MEMBER:[]),galerie:lbl(typeof GALLERY!=='undefined'?GALLERY:[]),
  aktuality:lbl(typeof NEWS!=='undefined'?NEWS:[]),partneri:lbl(typeof PARTNER!=='undefined'?PARTNER:[]),
  odznaky:{icon:'Ikona',name:'Název',desc:'Popis',metric:'Co se počítá',threshold:'Hranice',scope:'Rozsah',order:'Pořadí'},
@@ -60,6 +60,7 @@ function val(k,v,t,id){
  if(v===true)return 'ano';if(v===false)return 'ne';
  if(k==='odhad'&&v&&typeof v==='object')return esc('číslo '+v.cislo+', '+String(v.tempo).replace('.',',')+' min na tým'+(v.start?', začátek '+v.start:'')+(v.ted?', běželo číslo '+v.ted:''));
  if(t==='vystroj'&&Array.isArray(v))return v.length?esc(v.map(x=>k==='kontroly'?day(x.d)+' '+x.co+(x.p?' ('+x.p+')':''):(x.jmeno||'?')+(x.od||x.do?' '+(x.od?day(x.od):'?')+' – '+(x.do?day(x.do):'?'):'')).join('; ')):'<span class="mut">–</span>';
+ if(k==='posty'&&typeof v==='object'){const e=Object.entries(v);return e.length?esc(e.map(([i,p])=>(member(i)?.name||'?')+': '+p).join(', ')):'<span class="mut">–</span>'}
  if(typeof v==='object')return '<code>'+esc(JSON.stringify(v).slice(0,160))+'</code>';
  const s=String(v),m=member(s);if(m)return esc(m.name);
  const ids=s.split(',').map(x=>x.trim());if(ids.length>1&&ids.every(member))return esc(ids.map(x=>member(x).name).join(', '));
@@ -73,7 +74,7 @@ function changes(r){
  const z=r.zmeny;if(r.akce!=='uprava'||!z||typeof z!=='object')return '';
  const lb=LBL()[r.tabulka]||{};
  return '<ul class="log-ch">'+Object.entries(z).map(([k,v])=>{
-  const em=/^errNotes\.(.+)$/.exec(k),name=esc(em?'Co udělal '+(member(em[1])?.name||'?'):lb[k]||k.replace(/\./g,' › '));
+  const em=/^errNotes\.(.+)$/.exec(k),pm=/^posty\.(.+)$/.exec(k),name=esc(em?'Co udělal '+(member(em[1])?.name||'?'):pm?'Post v závodě, '+(member(pm[1])?.name||'?'):lb[k]||k.replace(/\./g,' › '));
   if(Array.isArray(v))return '<li><b>'+name+'</b>: <span class="log-old">'+val(k,v[0],r.tabulka,r.zaznam)+'</span> → '+val(k,v[1],r.tabulka,r.zaznam)+'</li>';
   const p=Array.isArray(v?.['+'])?v['+']:[],m=Array.isArray(v?.['-'])?v['-']:[];
   if(!p.length&&!m.length)return '<li><b>'+name+'</b>: změněné pořadí</li>';

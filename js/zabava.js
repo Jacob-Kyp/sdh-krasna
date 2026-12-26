@@ -907,7 +907,7 @@ function saviceTap(n,b){
 
 // ---------- 📻 komentátor ----------
 function commentary(r){
- const R=rng('kom'+r.id+Date.now()),P=a=>pick(a,R),cast=lineup(r).map(member).filter(m=>m&&!reserve(m)).map(nick),t=time(r),l=+r.left,p=+r.right;
+ const R=rng('kom'+r.id+Date.now()),P=a=>pick(a,R),cast=sestava(r).filter(m=>!reserve(m)).map(nick),t=time(r),l=+r.left,p=+r.right;
  const out=[P(T('komentator','uvody')).replace(/\{misto\}/g,r.name).replace(/\{kde\}/g,typeof kdeZav==='function'?kdeZav(r):'na '+r.name).replace(/\{datum\}/g,day(r.date))];
  if(leagueLabel(r))out.push('Jedeme v rámci soutěže '+leagueLabel(r)+(r.start?', start je v '+r.start:'')+'.');
  out.push(P(['Na start jde SDH Krásná, žluté dresy září do dálky.','Krásná nastupuje na základnu a strojník si mne ruce.','Na základně stojí Krásná a tribuna šílí.','Přichází Krásná. Klid, soustředění, a trochu nervozity u kádě.']));
