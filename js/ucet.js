@@ -33,7 +33,7 @@ function newPassDlg(){
 function openLogin(){
  if(session){logout();return}
  let reg=false;const d=$('#dlg'),app=vAplikaci();
- d.innerHTML='<h2 class="lgh" id="lgt">Přihlášení</h2>'+(app?'<p class="small lgw">Jsi v prohlížeči '+app.v+'. Přihlášení se odsud do '+prohlizec()+' nepřenese a upozornění tu zapnout nejdou.<br><button type="button" class="small" data-ven>Otevřít v '+prohlizec()+'</button></p>':'')+
+ d.innerHTML='<h2 class="lgh" id="lgt">Přihlášení</h2>'+(app?'<p class="small lgw">Jsi v prohlížeči '+app.v+'. Přihlášení se odsud do '+prohlizec()+' nepřenese a upozornění tu zapnout nejdou.<br>'+venBtn(' small')+'</p>':'')+
   '<form id="lf" class="lgf"><input id="le" type="email" autocomplete="username" inputmode="email" autocapitalize="none" spellcheck="false" required placeholder="E-mail" aria-label="E-mail">'+hesloPole('lp','Heslo','current-password')+
   '<button class="pri lgo" id="lgo">Přihlásit se</button><p id="err" role="alert" class="small lgm"></p><div class="row lgr" id="lgr" hidden></div>'+
   '<p class="small lgm"><a href="#" id="forg">Zapomněl jsem heslo</a> · <a href="#" id="regl">Nemáš účet? Registrace (členové týmu)</a></p></form>';
@@ -75,6 +75,7 @@ const UA=navigator.userAgent,ANDROID=/Android/.test(UA),IOS=/iPad|iPhone|iPod/.t
 const prohlizec=()=>IOS?'Safari':'Chrome';
 function vAplikaci(){
  const o=(n,v)=>({n,v});
+ if(/Barcelona/.test(UA))return o('Threads','Threads');
  if(/Instagram/i.test(UA))return o('Instagram','Instagramu');
  if(/MESSENGER|FB_IAB\/Orca|MessengerLite|FBAN\/Messenger/i.test(UA))return o('Messenger','Messengeru');
  if(/FBAN|FBAV|FB_IAB|FBIOS/i.test(UA))return o('Facebook','Facebooku');
@@ -90,13 +91,24 @@ function vAplikaci(){
  return null;
 }
 const ODKAZ=()=>location.origin+'/';
-function ven(){
- const h=location.host+'/';
- if(ANDROID)location.href='intent://'+h+'#Intent;scheme=https;package=com.android.chrome;end';
- else if(IOS)location.href='x-safari-https://'+h;
- // když se nic nestalo, zůstává návod ručně
- setTimeout(()=>{if(!document.hidden){const m=document.getElementById('vappm');if(m)m.hidden=false;if($('#dlg').open&&document.querySelector('#dlg .lgw'))$('#dlg').close();document.getElementById('vapp')?.scrollIntoView({block:'start'})}},1500);
+// Kudy ven, je v každé aplikaci jinak (ověřeno podle testů z podzimu 2026): Instagram a Threads pouštějí jen svůj vlastní odkaz,
+// Facebook a Messenger nové okno po klepnutí, ostatní na iPhonu x-safari-https. Android má pro všechny intent.
+function venUrl(){
+ const u=ODKAZ(),a=vAplikaci(),n=a?a.n:'';
+ if(ANDROID)return 'intent://'+location.host+'/#Intent;scheme=https;package=com.android.chrome;end';
+ if(n==='Instagram')return 'instagram://extbrowser/?url='+encodeURIComponent(u);
+ if(n==='Threads')return 'barcelona://extbrowser/?url='+encodeURIComponent(u);
+ return 'x-safari-'+u;
 }
+const venBtn=c=>'<a class="btn'+c+'" data-ven href="'+esc(venUrl())+'">Otevřít v '+prohlizec()+'</a>';
+function ven(e){
+ const a=vAplikaci(),u=venUrl();
+ if(IOS&&a&&(a.n==='Facebook'||a.n==='Messenger')){e.preventDefault();let w=null;try{w=window.open(u,'_blank')}catch{}if(!w)setTimeout(()=>{if(!document.hidden)location.href=u},400)}
+ // jinak odejde samotný odkaz. Když se nic nestalo, ukáže se návod ručně
+ setTimeout(()=>{if(!document.hidden){const m=document.getElementById('vappm');if(m)m.hidden=false;if($('#dlg').open&&document.querySelector('#dlg .lgw'))$('#dlg').close();document.getElementById('vapp')?.scrollIntoView({block:'start'})}},2500);
+}
+// ruční cesta: kde má která aplikace nabídku
+const rucne=n=>IOS?(n==='Instagram'||n==='Threads'?'klepni vpravo nahoře na <b>⋯</b> a vyber <b>Otevřít v externím prohlížeči</b>':n==='Facebook'||n==='Messenger'?'klepni na <b>⋯</b> (nebo na ikonu kompasu či sdílení) a vyber <b>Otevřít v externím prohlížeči</b> nebo <b>Otevřít v Safari</b>':'klepni na <b>⋯</b> nebo na ikonu kompasu a vyber <b>Otevřít v Safari</b>'):'klepni vpravo nahoře na tři tečky <b>⋮</b> a vyber <b>Otevřít v externím prohlížeči</b> nebo <b>Otevřít v Chrome</b>';
 async function kopirujOdkaz(b){
  let ok=false;try{await navigator.clipboard.writeText(ODKAZ());ok=true}catch{const t=document.createElement('textarea');t.value=ODKAZ();t.style.cssText='position:fixed;opacity:0';document.body.append(t);t.select();try{ok=document.execCommand('copy')}catch{}t.remove()}
  b.textContent=ok?'Zkopírováno':ODKAZ();
@@ -106,12 +118,13 @@ function vAppHlaska(){
  if(!a||zav){if(el)el.remove();return}if(el)return;
  const p=prohlizec(),v=document.getElementById('view');if(!v)return;
  el=document.createElement('section');el.id='vapp';el.className='card';el.setAttribute('role','note');
- el.innerHTML='<h2>Otevři mě v '+p+'</h2><p>Teď jsi v prohlížeči '+a.v+'. Upozornění ani ikona na ploše tu nefungují a přihlášení se odsud do '+p+' nepřenese.</p><div class="row"><button type="button" class="pri" data-ven>Otevřít v '+p+'</button><button type="button" data-odkaz>Zkopírovat odkaz</button><button type="button" data-vappx>Teď ne</button></div>'+
-  '<p class="small" id="vappm" hidden>Když se nic neotevřelo: klepni nahoře nebo dole na '+(IOS?'<b>⋯</b> nebo na kompas':'tři tečky <b>⋮</b>')+' a vyber <b>'+(IOS?'Otevřít v Safari (v externím prohlížeči)':'Otevřít v Chrome (v externím prohlížeči)')+'</b>. Nebo si odkaz zkopíruj a vlož ho do '+p+'.</p>';
+ el.innerHTML='<h2>Otevři mě v '+p+'</h2><p>Teď jsi v prohlížeči '+a.v+'. Upozornění ani ikona na ploše tu nefungují a přihlášení se odsud do '+p+' nepřenese.</p><div class="row">'+venBtn(' pri')+'<button type="button" data-odkaz>Zkopírovat odkaz</button><button type="button" data-vappx>Teď ne</button></div>'+
+  (IOS&&/^(Instagram|Threads|Facebook|Messenger)$/.test(a.n)?'<p class="mut small">'+a.n+' se ještě může zeptat, jestli smí otevřít jinou aplikaci. Potvrď to.</p>':'')+
+  '<p class="small" id="vappm" hidden>Když se nic neotevřelo: '+rucne(a.n)+'. Nebo si odkaz zkopíruj a vlož ho do '+p+'.</p>';
  v.before(el);
 }
 document.addEventListener('click',e=>{
- if(e.target.closest('[data-ven]')){ven();return}
+ if(e.target.closest('[data-ven]')){ven(e);return}
  let b;if(b=e.target.closest('[data-odkaz]')){kopirujOdkaz(b);return}
  if(e.target.closest('[data-vappx]')){try{sessionStorage.setItem('vapp','0')}catch{}document.getElementById('vapp')?.remove()}
 });
