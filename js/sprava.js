@@ -1,6 +1,6 @@
 // ---------- Admin panel: rozdělený do částí, grafika výsledku na Instagram, docházka za rok a výstroj (jen správci) ----------
 (()=>{
-const TABS=[['prehled','🏠','Přehled',''],['zavody','🏁','Závody','Grafika výsledku na Instagram, rozpis a přehled sezóny'],['tym','👥','Tým','Docházka na tréninky za rok, výstroj členů'],['zpravy','💬','Zprávy','Nábor, zpětná vazba, upozornění do telefonu, souhrn týdne'],['web','🌐','Web','Co uvidí návštěvníci, úpravy textů, banery, návštěvnost'],['tisk','🖨️','Tisk','QR kód, plakát pozvánky, diplom'],['data','💾','Data a logy','Záloha a záznam všech změn']];
+const TABS=[['prehled','🏠','Přehled',''],['zavody','🏁','Závody','Grafika výsledku na Instagram, rozpis a přehled sezóny'],['tym','👥','Tým','Účty členů a registrace, docházka na tréninky za rok, výstroj členů'],['zpravy','💬','Zprávy','Nábor, zpětná vazba, upozornění do telefonu, souhrn týdne'],['web','🌐','Web','Co uvidí návštěvníci, úpravy textů, banery, návštěvnost'],['tisk','🖨️','Tisk','QR kód, plakát pozvánky, diplom'],['data','💾','Data a logy','Záloha a záznam všech změn']];
 let tab='prehled';try{const t=localStorage.getItem('sdh-spr');if(TABS.some(x=>x[0]===t))tab=t}catch{}
 const setTab=t=>{tab=t;try{localStorage.setItem('sdh-spr',t)}catch{}};
 const inner=h=>String(h).replace(/^<section class="card"[^>]*>(<h2>[\s\S]*?<\/h2>)?/,'').replace(/<\/section>$/,'');
@@ -20,6 +20,7 @@ function page(){
   '<div class="sprb">'+BODY[tab]()+'</div>';
 }
 const X=()=>window.Extra||{};
+const uctyCard=()=>{if(!window.Pokuty||!Pokuty.uctyHtml)return '';const [r,n]=Pokuty.ucty();return fold('Účty členů','🔑 Účty členů a registrace'+(n?' <small class="mut">('+(r==null?n:r+' z '+n)+')</small>':''),Pokuty.uctyHtml())};
 const BODY={
  prehled:()=>{
   const c=ceka();
@@ -30,7 +31,7 @@ const BODY={
  zavody:()=>grafikaCard()+
   card('🗒️ Rozpis sezóny','<p class="mut small">Všechny závody roku v jedné tabulce: název, datum a čas, liga, náš čas, umístění a kdo chyběl. Doplňuje se sama z kalendáře, jde vytisknout i stáhnout do Excelu.</p><a class="btn" href="#rozpis">Otevřít rozpis sezóny</a>')+
   card('📊 Přehled sezóny','<p class="mut small">Výsledky, bedny a časy za celý rok na jedné stránce. Odkaz můžeš poslat komukoli, i bez přihlášení.</p><a class="btn" href="#sezona">Otevřít přehled sezóny</a>'),
- tym:()=>dochazkaCard()+gearCard(),
+ tym:()=>uctyCard()+dochazkaCard()+gearCard(),
  zpravy:()=>{const [n,v]=nove();return (window.Sezona?fold('Nábor','✋ Nábor – formulář a zájemci'+cnt(n),inner(Sezona.form())+'<h3 style="margin:14px 0 6px;font-size:1rem">Zájemci o nábor</h3>'+inner(Sezona.list())):'')+
   (window.Vazba?fold('Zpětná vazba','💬 Zpětná vazba – formulář a odpovědi'+cnt(v),inner(Vazba.list())):'')+(X().tools?X().tools('zpravy'):'')+(X().devicesCard?X().devicesCard():'')},
  web:()=>visCard()+card('🛠️ Úpravy textů a pořadí','<p class="mut small">Přepiš jakýkoli text na webu nebo změň pořadí bloků. Otevři stránku, kterou chceš upravit, a klepni na tlačítko 🛠️ vpravo dole.</p>')+(X().tools?X().tools('banery'):'')+(window.Doplnky?Doplnky.navCard():''),

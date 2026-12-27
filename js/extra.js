@@ -124,7 +124,7 @@ function devicesCard(){
  const ppl=Object.values(by).sort((a,b)=>a.m.name.localeCompare(b.m.name,'cs'));
  const without=(data.tym||[]).filter(m=>!by[m.id]&&!zalozni(m));
  return foldSec('📱 Zařízení s upozorněními',
-  '<p class="mut small">Kdo má zapnutá upozornění. Zařízení se k členovi přiřadí, když se na něm přihlásí jeho účet (propojený v Pokutách).</p>'+
+  '<p class="mut small">Kdo má zapnutá upozornění. Zařízení se k členovi přiřadí, když se na něm přihlásí jeho účet (propojený v části Účty členů).</p>'+
   '<p><b>'+DV.rows.length+'</b> '+(DV.rows.length===1?'zařízení':DV.rows.length>1&&DV.rows.length<5?'zařízení':'zařízení')+' · <b>'+ppl.length+'</b> '+(ppl.length===1?'člen':'členů')+' z týmu</p>'+
   (DV.err?'<p role="alert">'+esc(DV.err)+'</p>':'')+
   (ppl.length?'<div class="xdevg">'+ppl.map(x=>'<div class="xdevp"><b>'+esc(x.m.name)+'</b>'+x.l.map(one).join('')+'</div>').join('')+'</div>':'')+
@@ -167,7 +167,7 @@ function drawQR(ctx,url,x,y,size,fg,bg){
 }
 const targets=()=>{
  const seen=new Set(),out=[['Web (úvodní stránka)',ORIGIN+'/']];
- document.querySelectorAll('#menu a[href^="#"]').forEach(a=>{const h=a.getAttribute('href');if(h==='#dashboard'||h==='#sprava'||seen.has(h))return;seen.add(h);out.push([a.textContent.replace(/NOVÉ/,'').replace(/[^\p{L}\p{N} ]+/gu,'').trim(),ORIGIN+'/'+h])});
+ document.querySelectorAll('#menu a[href^="#"]').forEach(a=>{const h=a.getAttribute('href');if(a.closest('#mclen')&&h!=='#pokuty'||h==='#dashboard'||h==='#sprava'||seen.has(h))return;seen.add(h);out.push([a.textContent.replace(/NOVÉ/,'').replace(/[^\p{L}\p{N} ]+/gu,'').trim(),ORIGIN+'/'+h])});
  if(!seen.has('#sezona'))out.push(['Přehled sezóny',ORIGIN+'/#sezona']);
  out.push(['Nábor: formulář „Chci se přidat“ (O nás)',ORIGIN+'/#onas']);
  return out;
@@ -575,5 +575,5 @@ document.addEventListener('click',async e=>{
 let ft=0;
 new MutationObserver(()=>{clearTimeout(ft);ft=setTimeout(()=>{if(!document.getElementById('xnav'))navPlace();fillWeekly();linkPush();planVyzvy();badge()},120)}).observe(document.body,{childList:true,subtree:true});
 document.addEventListener('DOMContentLoaded',navPlace);if(document.readyState!=='loading')navPlace();
-window.Extra={obnovZar,badge,bezUpozorneni,pushHint,pushTo,devicesCard,fineAdded,finePaid,raceSaved,banner,weeklyCard,tools,weeklyText};
+window.Extra={pushState,standalone,obnovZar,badge,bezUpozorneni,pushHint,pushTo,devicesCard,fineAdded,finePaid,raceSaved,banner,weeklyCard,tools,weeklyText};
 })();

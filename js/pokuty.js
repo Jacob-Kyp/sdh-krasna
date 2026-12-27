@@ -168,7 +168,7 @@ function page(){
  if(!sess())return h+'<section class="card"><p>Pokuty jsou jen pro přihlášené členy týmu.</p><div class="row"><button class="pri" data-login>🔑 Přihlásit se</button></div><p class="mut small">Nemáš účet? Nejdřív napiš správci svůj e-mail, ať ho přidá. Potom se v přihlášení klepni na Registrace.</p></section>';
  if(P.loading&&!P.loaded)return h+'<p class="mut">Načítám…</p>';
  if(!P.loaded){queueMicrotask(init);return h+'<p class="mut">Načítám…</p>'}
- if(!isA()&&!P.me)return h+msgHtml()+'<section class="card"><p>Tvůj účet <b>'+esc(sess().user.email||'')+'</b> zatím není propojený s členem týmu.</p><p class="mut">Napiš správci, ať tě v Pokutách propojí s tvým jménem. Potom tu uvidíš své pokuty a dluh.</p></section>';
+ if(!isA()&&!P.me)return h+msgHtml()+'<section class="card"><p>Tvůj účet <b>'+esc(sess().user.email||'')+'</b> zatím není propojený s členem týmu.</p><p class="mut">Napiš správci, ať tě v Admin panelu propojí s tvým jménem. Potom tu uvidíš své pokuty a dluh.</p></section>';
  return h+msgHtml()+(isA()?namKarta()+adminPage():memberPage());
 }
 function listRows(list,withAct){
@@ -181,11 +181,11 @@ function memberPage(){
   '<section class="card"><h2>Moje pokuty</h2>'+(mine.length?listRows(mine):'<p class="mut">Zatím žádná pokuta. 👏</p>')+'<p class="mut small">Platbu předej správci. Až ji zaznamená, pokuta se přepne na Zaplaceno.</p></section>'+
   (P.katalog.length?'<section class="card"><h2>Sazebník</h2>'+tbl(['Pokuta','Částka'],P.katalog.map(k=>[esc(k.nazev)+(k.popis?'<br><span class="mut small">'+esc(k.popis)+'</span>':''),'<b>'+kc(k.castka)+'</b>']))+'</section>':'');
 }
-const TABS=[['prehled','👥 Hráči'],['navrhy','💡 Návrhy'],['pokuty','🧾 Pokuty'],['report','📊 Report'],['pokladna','🏦 Pokladna'],['katalog','📋 Sazebník'],['ucty','🔑 Účty']];
+const TABS=[['prehled','👥 Hráči'],['navrhy','💡 Návrhy'],['pokuty','🧾 Pokuty'],['report','📊 Report'],['pokladna','🏦 Pokladna'],['katalog','📋 Sazebník']];
 function adminPage(){
  const ns=suggestions().length;
  const bar='<div class="row pk-tabs">'+TABS.map(([k,t])=>'<button data-pk-tab="'+k+'" class="'+(P.tab===k?'on':'')+'">'+t+(k==='navrhy'&&ns?' <b class="pk-n">'+ns+'</b>':'')+'</button>').join('')+'<button class="pri" data-pk-new>+ Nová pokuta</button></div>';
- return bar+({prehled:tabPrehled,navrhy:tabNavrhy,pokuty:tabPokuty,report:tabReport,pokladna:tabPokladna,katalog:tabKatalog,ucty:tabUcty}[P.tab]||tabPrehled)();
+ return bar+({prehled:tabPrehled,navrhy:tabNavrhy,pokuty:tabPokuty,report:tabReport,pokladna:tabPokladna,katalog:tabKatalog}[P.tab]||tabPrehled)();
 }
 function tabPrehled(){
  const rows=hraci(m=>dluh(m.id)||zapl(m.id)).map(m=>({m,d:dluh(m.id),z:zapl(m.id)})).filter(x=>x.d||x.z||!P.dl).filter(x=>!P.dl||x.d).sort((a,b)=>b.d-a.d||b.z-a.z||String(a.m.name).localeCompare(b.m.name,'cs'));
@@ -275,11 +275,12 @@ function tabKatalog(){
  return '<div class="row"><button class="pri" data-pk-knew>+ Nová pokuta v sazebníku</button>'+(l.length?'':'<button data-pk-seed>Naplnit výchozím sazebníkem</button>')+'</div>'+
   '<section class="card">'+(l.length?l.map((k,i)=>'<div class="pk-row"><div><b>'+esc(k.nazev)+'</b> <b class="pk-ok-t">'+kc(k.castka)+'</b>'+(k.auto?' <span class="badge">'+(k.auto==='chyba'?'navrhuje se z chyby v závodě':k.auto==='prostrik'?'navrhuje se z rozdílu proudů':k.auto==='urok'?'navrhuje se každou neděli z dluhu':'navrhuje se z absence')+'</span>':'')+(k.popis?'<br><span class="mut small">'+esc(k.popis)+'</span>':'')+'</div><div class="pk-act"><button data-pk-kup="'+i+'" aria-label="Nahoru" '+(i?'':'disabled')+'>▲</button><button data-pk-kdn="'+i+'" aria-label="Dolů" '+(i<l.length-1?'':'disabled')+'>▼</button><button data-pk-kedit="'+esc(k.id)+'">Upravit</button><button data-pk-kdel="'+esc(k.id)+'" aria-label="Smazat">🗑️</button></div></div>').join(''):'<p class="mut">Sazebník je prázdný.</p>')+'</section>';
 }
-function tabUcty(){
- const free=hraci();
- return '<section class="card"><h2>🔑 Účty členů</h2><p class="mut">Nejdřív tady přidej e-mail člena a vyber jeho jméno. Teprve potom se může sám zaregistrovat (Přihlásit → Registrace) stejným e-mailem a svým heslem. Heslo nikdy nevidíš.</p>'+
-  '<form id="pku"><label>E-mail člena<input type="email" name="email" required autocomplete="off"></label><label>Člen týmu<select name="clen" required><option value="">– vyber –</option>'+free.map(m=>'<option value="'+esc(m.id)+'">'+esc(m.name)+'</option>').join('')+'</select></label><div class="row full"><button class="pri">Propojit</button></div></form></section>'+
-  '<section class="card">'+(P.reg&&P.ucty.length?'<p class="small"><span class="pk-reg" aria-hidden="true">✓</span> už se zaregistroval ('+P.ucty.filter(jeReg).length+' z '+P.ucty.length+')</p>':'')+tbl(['E-mail','Člen',''],P.ucty.map(u=>['<span class="pk-mail">'+esc(u.email)+'</span>',(jeReg(u)?'<span class="pk-reg" role="img" aria-label="Zaregistrovaný" title="Zaregistrovaný">✓</span> ':'')+esc(nm(u.clen)),'<button data-pk-udel="'+esc(u.email)+'" aria-label="Odpojit">🗑️</button>']))+'</section>';
+// účty členů a registrace: ukazují se v Admin panelu v části Tým (js/sprava.js)
+function uctyHtml(){
+ if(!isA())return '';if(!P.loaded)return '<p class="mut">Načítám…</p>';const free=hraci();
+ return msgHtml()+'<p class="mut">Nejdřív tady přidej e-mail člena a vyber jeho jméno. Teprve potom se může sám zaregistrovat (Přihlásit → Registrace) stejným e-mailem a svým heslem. Heslo nikdy nevidíš.</p>'+
+  '<form id="pku"><label>E-mail člena<input type="email" name="email" required autocomplete="off"></label><label>Člen týmu<select name="clen" required><option value="">– vyber –</option>'+free.map(m=>'<option value="'+esc(m.id)+'">'+esc(m.name)+'</option>').join('')+'</select></label><div class="row full"><button class="pri">Propojit</button></div></form>'+
+  (P.reg&&P.ucty.length?'<p class="small"><span class="pk-reg" aria-hidden="true">✓</span> už se zaregistroval ('+P.ucty.filter(jeReg).length+' z '+P.ucty.length+')</p>':'')+tbl(['E-mail','Člen',''],P.ucty.map(u=>['<span class="pk-mail">'+esc(u.email)+'</span>',(jeReg(u)?'<span class="pk-reg" role="img" aria-label="Zaregistrovaný" title="Zaregistrovaný">✓</span> ':'')+esc(nm(u.clen)),'<button data-pk-udel="'+esc(u.email)+'" aria-label="Odpojit">🗑️</button>']));
 }
 
 // ----- dialogy -----
@@ -422,6 +423,6 @@ async function obnov(){
  const {data:u,error}=await client().from('pokuty_ucty').select('email,clen');if(!error&&u&&JSON.stringify(u)!==JSON.stringify(P.ucty))P.ucty=u;
  await loadAll();return {zmena:otisk()!==pred};
 }
-window.Pokuty={obnov,page,dashCard,init,access,reset,isMember:()=>!!P.me,state:P};
+window.Pokuty={uctyHtml,ucty:()=>[P.reg?P.ucty.filter(jeReg).length:null,P.ucty.length],obnov,page,dashCard,init,access,reset,isMember:()=>!!P.me,state:P};
 if(location.hash==='#pokuty'){try{render()}catch{}}
 })();

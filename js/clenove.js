@@ -77,7 +77,7 @@ async function zahod(id,otazka){
 }
 
 // ----- zimní výzva: kdo přes zimu natrénuje nejvíc (listopad až duben) -----
-const TYP=[['beh','🏃 Běh'],['posilovna','💪 Posilovna'],['kolo','🚲 Kolo'],['plavani','🏊 Plavání'],['chuze','🥾 Chůze'],['jine','Jiné']],TYPN=Object.fromEntries(TYP.map(([k,t])=>[k,t.replace(/^\S+ (?=\S)/,'')]));
+const TYP=[['beh','🏃 Běh'],['posilovna','💪 Posilovna'],['kolo','🚲 Kolo'],['plavani','🏊 Plavání'],['chuze','🥾 Chůze'],['jine','✨ Jiné']],TYPN=Object.fromEntries(TYP.map(([k,t])=>[k,t.replace(/^\S+ (?=\S)/,'')]));
 const zima=()=>{const y=+today.slice(0,4),m=+today.slice(5,7);if(m>4&&m<11)return null;const z=m>=11?y:y-1;return {od:z+'-11-01',do:(z+1)+'-04-30',t:'Zima '+z+'/'+String(z+1).slice(2)}};
 const hm=n=>{const h=Math.floor(n/60),m=n%60;return (h?h+' h'+(m?' ':''):'')+(m||!h?m+' min':'')};
 const cz1=n=>String(Math.round(n*10)/10).replace('.',',');
@@ -87,31 +87,46 @@ function poradi(){
  return Object.values(o).filter(r=>data.tym.some(m=>m.id===r.clen)).sort((a,b)=>b.min-a.min||b.n-a.n);
 }
 const vidi=()=>session&&(ja()||adm())&&zima();
+const akt=x=>x.typ==='jine'&&x.cinnost?x.cinnost:TYPN[x.typ]||x.typ;
+const moje=()=>{const p=poradi(),i=p.findIndex(r=>r.clen===ja());return {i,cas:i>=0?hm(p[i].min):''}};
+// jeden záznam: co, jak dlouho, kdy a fotka jako důkaz
+const zaznam=(x,kdo)=>'<div class="pk-row vyz-r">'+(x.foto?'<button class="vyz-f" data-vyz-foto="'+esc(x.id)+'" aria-label="Zvětšit fotku"><img '+foto(x.foto,'64px',[128,256])+' alt="Fotka z tréninku" loading="lazy"></button>':'')+'<div class="vyz-i">'+(kdo?'<b>'+esc(jmeno(x.clen))+'</b> · ':'')+(kdo?esc(akt(x)):'<b>'+esc(akt(x))+'</b>')+' · '+hm(+x.minuty)+(x.km?' · '+cz1(+x.km)+' km':'')+'<br><span class="mut small">'+day(x.datum)+(x.pozn?' · '+esc(x.pozn):'')+(x.foto?'':' · bez fotky')+'</span></div>'+(x.clen===ja()||adm()?'<button class="small" data-vyz-del="'+esc(x.id)+'" aria-label="Smazat záznam">Smazat</button>':'')+'</div>';
+function stranka(){
+ const h='<h1>❄️ Zimní výzva</h1>';if(!zima())return h+'<section class="card"><p>Zimní výzva běží od listopadu do konce dubna. Uvidíme se v listopadu!</p></section>';
+ const z=zima(),l=(S.vyz||[]).filter(x=>x.datum>=z.od&&x.datum<=z.do&&data.tym.some(m=>m.id===x.clen)).sort((a,b)=>String(b.datum).localeCompare(String(a.datum))||String(b.created_at).localeCompare(String(a.created_at)));
+ return h+vyzva()+(l.length?'<section class="card"><h2>📷 Poslední tréninky</h2>'+l.slice(0,S.vic?200:10).map(x=>zaznam(x,true)).join('')+(l.length>10&&!S.vic?'<div class="row"><button data-vyz-vic>Ukázat všechny ('+l.length+')</button></div>':'')+'</section>':'');
+}
+const odkaz=()=>vidi()?'<div class="row"><a class="btn" href="#vyzva">❄️ Zimní výzva</a></div>':'';
 function vyzva(){
  if(!vidi())return '';chci();const z=zima(),p=poradi(),me=ja(),max=p.length?p[0].min:1,bez=data.tym.filter(m=>!zalozni(m)&&!p.some(r=>r.clen===m.id));
- return '<section class="card" id="vyzva"><h2>❄️ Zimní výzva</h2><p class="mut small">'+z.t+', do konce dubna. Zapisuj běh, posilovnu nebo cokoli, co tě připraví na sezónu. Vyhrává, kdo natrénuje nejvíc času. Vidí to jen přihlášení.</p>'+
-  (!S.vyz?'<p class="mut">Načítám…</p>':p.length?'<ol class="vyz">'+p.map((r,i)=>'<li'+(r.clen===me?' class="ja"':'')+'><b class="vyz-p">'+(i+1)+'.</b><div><b>'+esc(jmeno(r.clen))+'</b> <span class="vyz-c">'+hm(r.min)+'</span><div class="bar"><i style="width:'+Math.max(3,Math.round(r.min/max*100))+'%"></i></div><span class="mut small">'+r.n+'× trénink'+(r.km?' · běh '+cz1(r.km)+' km':'')+(r.tyden?' · za 7 dní '+hm(r.tyden):'')+'</span></div></li>').join('')+'</ol>'+(bez.length?'<p class="mut small">Ještě nezačali: '+bez.map(m=>esc(m.name)).join(', ')+'</p>':''):'<p>Zatím nikdo nic nezapsal. Buď první!</p>')+
+ return '<section class="card" id="vyzva"><h2>🏆 Pořadí</h2><p class="mut small">'+z.t+', do konce dubna. Zapisuj běh, posilovnu nebo cokoli, co tě připraví na sezónu. Vyhrává, kdo natrénuje nejvíc času. Ťukni na jméno a uvidíš jeho tréninky i fotky. Vidí to jen přihlášení.</p>'+
+  (!S.vyz?'<p class="mut">Načítám…</p>':p.length?'<ol class="vyz">'+p.map((r,i)=>'<li'+(r.clen===me?' class="ja"':'')+'><b class="vyz-p">'+(i+1)+'.</b><div><button type="button" class="fx-link" data-vyz-kdo="'+esc(r.clen)+'"><b>'+esc(jmeno(r.clen))+'</b> <span aria-hidden="true">›</span></button> <span class="vyz-c">'+hm(r.min)+'</span><div class="bar"><i style="width:'+Math.max(3,Math.round(r.min/max*100))+'%"></i></div><span class="mut small">'+r.n+'× trénink'+(r.km?' · běh '+cz1(r.km)+' km':'')+(r.tyden?' · za 7 dní '+hm(r.tyden):'')+'</span></div></li>').join('')+'</ol>'+(bez.length?'<p class="mut small">Ještě nezačali: '+bez.map(m=>esc(m.name)).join(', ')+'</p>':''):'<p>Zatím nikdo nic nezapsal. Buď první!</p>')+
   (me?'<div class="row"><button class="pri" data-vyz-new>+ Zapsat trénink</button><button data-vyz-moje>Moje záznamy</button></div>':'')+'</section>';
 }
 function vyzKarta(){
  if(!vidi()||!ja())return '';chci();if(!S.vyz)return '';const p=poradi(),i=p.findIndex(r=>r.clen===ja());
- return '<section class="card vyz-d"><h2>❄️ Zimní výzva</h2><p>'+(p.length?(i===0?'Vedeš s <b>'+hm(p[0].min)+'</b>.':'Vede <b>'+esc(jmeno(p[0].clen))+'</b> ('+hm(p[0].min)+'). '+(i>0?'Ty jsi <b>'+(i+1)+'.</b>, chybí ti '+hm(p[0].min-p[i].min)+'.':'Ty ještě nemáš nic zapsané.')):'Zatím nikdo nic nezapsal. Buď první!')+'</p><div class="row"><button class="pri small" data-vyz-new>+ Zapsat trénink</button><a class="btn small" href="#denik">Žebříček</a></div></section>';
+ return '<section class="card vyz-d"><h2>❄️ Zimní výzva</h2><p>'+(p.length?(i===0?'Vedeš s <b>'+hm(p[0].min)+'</b>.':'Vede <b>'+esc(jmeno(p[0].clen))+'</b> ('+hm(p[0].min)+'). '+(i>0?'Ty jsi <b>'+(i+1)+'.</b>, chybí ti '+hm(p[0].min-p[i].min)+'.':'Ty ještě nemáš nic zapsané.')):'Zatím nikdo nic nezapsal. Buď první!')+'</p><div class="row"><button class="pri small" data-vyz-new>+ Zapsat trénink</button><a class="btn small" href="#vyzva">Žebříček</a></div></section>';
 }
 function vyzForm(){
  const od=new Date(Date.parse(today)-14*864e5).toISOString().slice(0,10),z=zima();
- otevri('<h2>❄️ Zapsat trénink</h2><form id="vyzf" class="xform"><div class="full vyz-t" role="radiogroup" aria-label="Co jsi dělal">'+TYP.map(([k,t],i)=>'<label><input type="radio" name="typ" value="'+k+'"'+(i?'':' checked')+'><span>'+t+'</span></label>').join('')+'</div><label>Jak dlouho (minut)<input type="number" name="minuty" min="5" max="300" step="1" inputmode="numeric" required></label><label data-vyz-km>Kolik km (nepovinné)<input name="km" inputmode="decimal" autocomplete="off" placeholder="např. 5,2"></label><label>Datum<input type="date" name="datum" value="'+today+'" min="'+(z&&od<z.od?z.od:od)+'" max="'+today+'" required></label><label class="full">Poznámka (nepovinná)<input name="pozn" maxlength="100"></label><div class="row full"><button class="pri">Uložit</button><button type="button" data-close>Zrušit</button></div><p class="small full" id="vyzm" role="alert"></p></form>');
+ otevri('<h2>❄️ Zapsat trénink</h2><form id="vyzf" class="xform"><div class="full vyz-t" role="radiogroup" aria-label="Co jsi dělal">'+TYP.map(([k,t],i)=>'<label><input type="radio" name="typ" value="'+k+'"'+(i?'':' checked')+'><span>'+t+'</span></label>').join('')+'</div><label class="full" data-vyz-co hidden>Co to bylo<input name="cinnost" maxlength="40" autocomplete="off" placeholder="např. brusle, florbal, lyže"></label><label>Jak dlouho (minut)<input type="number" name="minuty" min="5" max="300" step="1" inputmode="numeric" required></label><label data-vyz-km>Kolik km (nepovinné)<input name="km" inputmode="decimal" autocomplete="off" placeholder="např. 5,2"></label><label>Datum<input type="date" name="datum" value="'+today+'" min="'+(z&&od<z.od?z.od:od)+'" max="'+today+'" required></label><label class="full">📷 Fotka jako důkaz (nepovinná)<input type="file" name="foto" accept="image/*"></label><label class="full">Poznámka (nepovinná)<input name="pozn" maxlength="100"></label><div class="row full"><button class="pri">Uložit</button><button type="button" data-close>Zrušit</button></div><p class="small full" id="vyzm" role="alert"></p></form>');
 }
 async function vyzUloz(f){
  const m=$('#vyzm'),b=f.querySelector('.pri'),typ=f.typ.value,min=Math.round(+f.minuty.value),kmT=f.km.value.trim().replace(',','.'),km=['beh','kolo','chuze','plavani'].includes(typ)&&kmT?+kmT:null;
  if(!(min>=5&&min<=300)){m.textContent='Napiš čas v minutách, od 5 do 300.';return}
  if(km!=null&&!(km>0&&km<=200)){m.textContent='Kilometry napiš číslem, třeba 5,2.';return}
- b.disabled=true;const {error}=await sb.from('zimni_vyzva').insert({clen:ja(),datum:f.datum.value,typ,minuty:min,km:km==null?null:Math.round(km*10)/10,pozn:f.pozn.value.trim()});
- if(error){b.disabled=false;m.textContent='Uložení se nepovedlo. Zkus to za chvíli.';return}
+ const cinnost=typ==='jine'?f.cinnost.value.replace(/\s+/g,' ').trim():'';if(typ==='jine'&&!cinnost){m.textContent='Napiš, co to bylo za aktivitu.';f.cinnost.focus();return}
+ b.disabled=true;let url=null,p='';const file=f.foto.files[0];
+ if(file){m.textContent='Nahrávám fotku…';try{const blob=await (await fetch(await shrink(file,1400,.8))).blob();p='vyzva/'+Date.now().toString(36)+Math.random().toString(36).slice(2,8)+'.jpg';const u=await sb.storage.from('foto').upload(p,blob,{contentType:'image/jpeg',cacheControl:'31536000',upsert:false});if(u.error)throw u.error;url=sb.storage.from('foto').getPublicUrl(p).data.publicUrl}
+  catch(e){b.disabled=false;m.textContent=/obrázek/.test(e&&e.message||'')?'Tohle není fotka, kterou jde načíst. Vyber jinou.':'Fotka se nenahrála. Zkontroluj signál a zkus to znovu, nebo ji vynech.';return}}
+ m.textContent='';const {error}=await sb.from('zimni_vyzva').insert({clen:ja(),datum:f.datum.value,typ,cinnost,minuty:min,km:km==null?null:Math.round(km*10)/10,pozn:f.pozn.value.trim(),foto:url}).then(x=>x,e=>({error:e}));
+ if(error){if(p)sb.storage.from('foto').remove([p]).then(()=>{},()=>{});b.disabled=false;m.textContent='Uložení se nepovedlo. Zkus to za chvíli.';return}
  D().close();znovu();
 }
-function vyzMoje(){
- const z=zima(),l=(S.vyz||[]).filter(x=>x.clen===ja()&&z&&x.datum>=z.od);
- otevri('<h2>Moje tréninky</h2>'+(l.length?l.map(x=>'<div class="pk-row"><div><b>'+esc(TYPN[x.typ]||x.typ)+'</b> · '+hm(+x.minuty)+(x.km?' · '+cz1(+x.km)+' km':'')+'<br><span class="mut small">'+day(x.datum)+(x.pozn?' · '+esc(x.pozn):'')+'</span></div><button class="small" data-vyz-del="'+esc(x.id)+'">Smazat</button></div>').join(''):'<p class="mut">Zatím nic zapsaného.</p>')+'<div class="row"><button data-close>Zavřít</button></div>');
+let vyzKdo=null;
+function vyzMoje(kdo){
+ vyzKdo=kdo||ja();const z=zima(),l=(S.vyz||[]).filter(x=>x.clen===vyzKdo&&z&&x.datum>=z.od);
+ otevri('<h2>'+(vyzKdo===ja()?'Moje tréninky':esc(jmeno(vyzKdo)))+'</h2>'+(l.length?l.map(x=>zaznam(x)).join(''):'<p class="mut">Zatím nic zapsaného.</p>')+'<div class="row"><button data-close>Zavřít</button></div>');
 }
 document.addEventListener('click',async e=>{
  const q=s=>e.target.closest(s);let b;
@@ -123,10 +138,13 @@ document.addEventListener('click',async e=>{
  if(b=q('[data-fot-velka]')){const x=S.fot.find(y=>y.id===b.dataset.fotVelka);if(x)otevri('<div class="lb"><img '+foto(x.foto,'92vw',[828,1080])+' alt=""></div><div class="row"><button data-close>Zavřít</button></div>');return}
  if(q('[data-vyz-new]')){vyzForm();return}
  if(q('[data-vyz-moje]')){vyzMoje();return}
- if(b=q('[data-vyz-del]')){if(!confirm('Smazat tenhle záznam?'))return;b.disabled=true;const {error}=await sb.from('zimni_vyzva').delete().eq('id',b.dataset.vyzDel);if(error){b.disabled=false;b.textContent='Nešlo to';return}await znovu();vyzMoje()}
+ if(b=q('[data-vyz-kdo]')){vyzMoje(b.dataset.vyzKdo);return}
+ if(q('[data-vyz-vic]')){S.vic=true;render();return}
+ if(b=q('[data-vyz-foto]')){const x=(S.vyz||[]).find(y=>y.id===b.dataset.vyzFoto),zp=!!b.closest('#dlg');if(x)otevri('<h2>'+esc(jmeno(x.clen))+'</h2><p class="mut small">'+esc(akt(x))+' · '+hm(+x.minuty)+' · '+day(x.datum)+'</p><div class="lb"><img '+foto(x.foto,'92vw',[828,1080])+' alt="Fotka z tréninku"></div><div class="row">'+(zp?'<button data-vyz-kdo="'+esc(x.clen)+'">Zpět</button>':'')+'<button data-close>Zavřít</button></div>');return}
+ if(b=q('[data-vyz-del]')){const id=b.dataset.vyzDel,x=(S.vyz||[]).find(y=>y.id===id),vD=!!b.closest('#dlg');if(!x||!confirm(x.clen===ja()?'Smazat tenhle záznam?':'Smazat záznam člena '+jmeno(x.clen)+'?'))return;b.disabled=true;const {error}=await sb.from('zimni_vyzva').delete().eq('id',id);if(error){b.disabled=false;b.textContent='Nešlo to';return}const c=x.foto&&(/\/foto\/(vyzva\/[\w.-]+)$/.exec(x.foto)||[])[1];if(c)sb.storage.from('foto').remove([c]).then(()=>{},()=>{});await znovu();if(vD)vyzMoje(vyzKdo)}
 });
 document.addEventListener('submit',e=>{const id=e.target.getAttribute('id');if(id==='fotf'){e.preventDefault();posli(e.target)}else if(id==='vyzf'){e.preventDefault();vyzUloz(e.target)}});
 document.addEventListener('input',e=>{const k=e.target.dataset&&e.target.dataset.fotPopis;if(k)S.pop[k]=e.target.value});
-document.addEventListener('change',e=>{if(e.target.matches('#vyzf [name=typ]')){const k=document.querySelector('[data-vyz-km]');if(k)k.hidden=['posilovna','jine'].includes(e.target.value)}});
-window.Clenove={fotky,vyzva,vyzKarta,obnov,reset,poradi};
+document.addEventListener('change',e=>{if(e.target.matches('#vyzf [name=typ]')){const k=document.querySelector('[data-vyz-km]');if(k)k.hidden=['posilovna','jine'].includes(e.target.value);const c=document.querySelector('[data-vyz-co]');if(c){c.hidden=e.target.value!=='jine';if(!c.hidden)c.querySelector('input').focus()}}});
+window.Clenove={stranka,odkaz,moje,bezi:()=>!!zima(),fotky,vyzva,vyzKarta,obnov,reset,poradi};
 })();
