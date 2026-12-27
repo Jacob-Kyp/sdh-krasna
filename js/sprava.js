@@ -117,16 +117,25 @@ async function dochazkaXls(){
 
 // ===================== Evidence výstroje =====================
 const TYPY=['Dres s krátkým rukávem','Dres s dlouhým rukávem','Dresové legíny','Mikina','Kraťasy','Tričko'],CO=['Kontrola','Oprava','Výměna','Čištění'];
-const G={rows:null,err:'',busy:false,f:'clen',q:''};
+const G={rows:null,pod:[],err:'',busy:false,f:'clen',q:''};
+// podpisy převzetí: databáze je dovolí jen přidat, změnit ani smazat nejdou
+async function podpisy(){try{const {data:p,error}=await sb.from('vystroj_podpisy').select('*').order('created_at',{ascending:false});return error||!Array.isArray(p)?G.pod:p.sort((a,b)=>String(b.created_at).localeCompare(String(a.created_at)))}catch{return G.pod}}
+const stejny=(g,x)=>x.id===g.id&&['typ','vel','inv','od'].every(k=>(x[k]||'')===(g[k]||''));
+const podpisK=g=>G.pod.find(p=>p.clen===g.clen&&p.polozky.some(x=>stejny(g,x)));
+const nepodep=()=>(G.rows||[]).filter(g=>g.clen&&g.stav!=='vyrazeno'&&data.tym.some(m=>m.id===g.clen)&&!podpisK(g));
+const dnePod=p=>day(new Date(p.created_at).toLocaleDateString('sv-SE',{timeZone:'Europe/Prague'}));
+const kdeTed=(x,p)=>{const g=(G.rows||[]).find(r=>r.id===x.id);if(!g)return 'smazáno z evidence';if(g.clen===p.clen&&(g.od||'')===(x.od||''))return g.stav==='vyrazeno'?'vyřazeno':'má u sebe';const h=(g.historie||[]).filter(h=>h.clen===p.clen&&(h.od||'')===(x.od||'')).at(-1);return h?'vráceno '+(h.do?day(h.do):''):g.clen===p.clen?'má u sebe (jiné datum)':'nemá u sebe'};
 async function loadGear(force){
  if(G.busy||(G.rows&&!force)||(G.err&&!force)||typeof sb==='undefined'||!sb)return;G.busy=true;
  const {data:d,error}=await sb.from('vystroj').select('*').then(x=>x,e=>({error:e}));
+ if(!error)G.pod=await podpisy();
  G.busy=false;G.err=error?'Výstroj se nepodařilo načíst.':'';if(!error)G.rows=(d||[]).map(x=>({...x.data,id:x.id}));
  if(page_()&&!$('#dlg').open)render();
 }
 async function obnov(){
  if(!canWrite||!G.rows||G.busy)return {};const {data:d,error}=await sb.from('vystroj').select('*');if(error||!d)return {};
- const n=d.map(x=>({...x.data,id:x.id})),o=l=>JSON.stringify(l.slice().sort((a,b)=>a.id<b.id?-1:1).map(x=>Object.keys(x).sort().map(k=>[k,x[k]])));if(o(n)===o(G.rows))return {};G.rows=n;return {zmena:true};
+ const np=await podpisy(),pz=np.length!==G.pod.length;G.pod=np;
+ const n=d.map(x=>({...x.data,id:x.id})),o=l=>JSON.stringify(l.slice().sort((a,b)=>a.id<b.id?-1:1).map(x=>Object.keys(x).sort().map(k=>[k,x[k]])));if(o(n)===o(G.rows))return {zmena:pz};G.rows=n;return {zmena:true};
 }
 // otevře admin panel rovnou na dané části a rozbalí v ní oddíl
 function otevri(t,sec){
@@ -140,22 +149,30 @@ const popisG=g=>[g.vel&&'vel. '+g.vel,g.inv&&'č. '+g.inv].filter(Boolean).join(
 const typI=t=>{const i=TYPY.indexOf(t);return i<0?99:i},radG=(a,b)=>typI(a.typ)-typI(b.typ)||String(a.typ).localeCompare(String(b.typ),'cs')||String(a.inv||'').localeCompare(String(b.inv||''),'cs',{numeric:true});
 function gearRow(g,jm){
  const s=stavK(g);
- return '<button class="gr'+(s?' '+s:'')+'" data-gear="'+esc(g.id)+'"><b>'+esc(g.typ||'Výstroj')+'</b><span>'+esc([jm&&(clenJ(g.clen)||'sklad'),popisG(g)].filter(Boolean).join(' · ')||'bez velikosti a čísla')+'</span>'+(g.stav==='vyrazeno'?'<em>vyřazeno</em>':s?'<em>'+(s==='po'?'kontrola po termínu':'kontrola do '+day(g.dalsi))+'</em>':'')+'</button>';
+ return '<button class="gr'+(s?' '+s:'')+'" data-gear="'+esc(g.id)+'"><b>'+esc(g.typ||'Výstroj')+'</b><span>'+esc([jm&&(clenJ(g.clen)||'sklad'),popisG(g)].filter(Boolean).join(' · ')||'bez velikosti a čísla')+'</span>'+(g.stav==='vyrazeno'?'<em>vyřazeno</em>':s?'<em>'+(s==='po'?'kontrola po termínu':'kontrola do '+day(g.dalsi))+'</em>':'')+(g.clen&&g.stav!=='vyrazeno'?(p=>p?'<em class="pk-ok-t">podepsáno '+dnePod(p)+'</em>':'<em class="grn">čeká na podpis</em>')(podpisK(g)):'')+'</button>';
 }
 function gearCard(){
  const add='<div class="row"><button class="pri" data-gearset>+ Vydat výstroj členovi</button><button data-gearnew>+ Jeden kus</button></div>';
  if(!G.rows)return card('🧰 Výstroj členů',G.err?'<p>'+G.err+'</p><button data-gearref>Zkusit znovu</button>':'<p class="mut">Načítám…</p>');
  const akt=G.rows.filter(g=>g.stav!=='vyrazeno'),q=G.q.trim().toLowerCase(),hit=g=>!q||[g.typ,g.vel,g.inv,clenJ(g.clen),g.pozn].join(' ').toLowerCase().includes(q);
- const seg='<div class="row">'+[['clen','Podle členů'],['typ','Podle druhu'],['kontrola','Kontroly'],['sklad','Sklad a vyřazené']].map(([k,t])=>'<button data-gearf="'+k+'" class="'+(G.f===k?'on':'')+'">'+t+'</button>').join('')+'</div>';
+ const seg='<div class="row">'+[['clen','Podle členů'],['typ','Podle druhu'],['kontrola','Kontroly'],['podpisy','Podpisy'],['sklad','Sklad a vyřazené']].map(([k,t])=>'<button data-gearf="'+k+'" class="'+(G.f===k?'on':'')+'">'+t+'</button>').join('')+'</div>';
  let b='';const grp=(t,l,jm,pr)=>'<div class="gg"><h4>'+t+'</h4>'+(l.length?'<div class="grl">'+l.sort(radG).map(g=>gearRow(g,jm)).join('')+'</div>':'<p class="mut small">'+(pr||'Nic nemá zapsané.')+'</p>')+'</div>';
  const vid=G.rows.filter(hit);
  if(G.f==='clen'){const l=data.tym.slice().sort((a,b)=>String(a.name).localeCompare(String(b.name),'cs')).map(m=>[m,vid.filter(g=>g.clen===m.id)]).filter(([m,x])=>x.length||!q||m.name.toLowerCase().includes(q));
   b=l.map(([m,x])=>grp(esc(m.name)+chybiS(m.id)+' <button class="small" data-gearset="'+esc(m.id)+'" aria-label="Vydat výstroj: '+esc(m.name)+'">+ Vydat</button>',x)).join('')||'<p class="mut">Nic neodpovídá hledání.</p>'}
  else if(G.f==='typ'){const ts=[...new Set(vid.filter(g=>g.stav!=='vyrazeno').map(g=>g.typ))].sort((a,b)=>typI(a)-typI(b));b=ts.map(t=>grp(esc(t),vid.filter(g=>g.typ===t&&g.stav!=='vyrazeno'),true)).join('')||'<p class="mut">Zatím tu nic není.</p>'}
  else if(G.f==='kontrola'){const l=vid.filter(g=>g.dalsi&&g.stav!=='vyrazeno').sort((a,b)=>a.dalsi.localeCompare(b.dalsi));b=l.length?'<div class="grl">'+l.map(g=>'<button class="gr '+stavK(g)+'" data-gear="'+esc(g.id)+'"><b>'+day(g.dalsi)+'</b><span>'+esc([g.typ,clenJ(g.clen)||'sklad',popisG(g)].filter(Boolean).join(' · '))+'</span></button>').join('')+'</div>':'<p class="mut">U žádného kusu není zapsaný termín příští kontroly.</p>'}
+ else if(G.f==='podpisy'){const l=G.pod.filter(p=>!q||[p.jmeno,...p.polozky.flatMap(x=>[x.typ,x.vel,x.inv])].join(' ').toLowerCase().includes(q));b=l.length?'<div class="grl">'+l.map(p=>'<button class="gr" data-gearpod="'+esc(p.id)+'"><b>'+esc(p.jmeno)+'</b><span>'+dnePod(p)+' · '+esc(p.polozky.map(x=>x.typ||'Výstroj').join(', '))+'</span></button>').join('')+'</div>':'<p class="mut">Zatím nikdo nic nepodepsal. Členové podepisují na svém telefonu v části Moje výstroj.</p>'}
  else b=grp('Na skladě',vid.filter(g=>!g.clen&&g.stav!=='vyrazeno'),false,'Všechno je rozdané.')+grp('Vyřazené',vid.filter(g=>g.stav==='vyrazeno'),true,'Nic vyřazeného.');
  return card('🧰 Výstroj členů','<p class="mut small">Kdo má co půjčené, velikosti, inventární čísla, kontroly a výměny. Klepnutím na kus ho upravíš.</p>'+add+
-  (G.rows.length?'<div class="tiles">'+tile('📦','Kusů celkem',akt.length)+tile('👥','Rozdané',akt.filter(g=>g.clen).length)+tile('🔧','Ke kontrole',akt.filter(g=>stavK(g)).length)+'</div>'+seg+'<input type="search" data-gearq placeholder="Hledat jméno, číslo, velikost" aria-label="Hledat ve výstroji" value="'+esc(G.q)+'" style="width:100%;margin:4px 0 8px">'+'<div id="gearb">'+b+'</div>'+(downloads?'<div class="row"><button data-gearxls>📊 Stáhnout do Excelu</button></div><p class="small" id="gearmsg" role="status"></p>':''):'<p>Zatím tu nic není zapsané. Začni tlačítkem „Vydat výstroj členovi“, najednou mu zapíšeš všechno od dresu po tričko.</p>'));
+  (G.rows.length?'<div class="tiles">'+tile('📦','Kusů celkem',akt.length)+tile('👥','Rozdané',akt.filter(g=>g.clen).length)+tile('🔧','Ke kontrole',akt.filter(g=>stavK(g)).length)+tile('✏️','Nepodepsané',nepodep().length)+'</div>'+pripP()+seg+'<input type="search" data-gearq placeholder="Hledat jméno, číslo, velikost" aria-label="Hledat ve výstroji" value="'+esc(G.q)+'" style="width:100%;margin:4px 0 8px">'+'<div id="gearb">'+b+'</div>'+(downloads?'<div class="row"><button data-gearxls>📊 Stáhnout do Excelu</button></div><p class="small" id="gearmsg" role="status"></p>':''):'<p>Zatím tu nic není zapsané. Začni tlačítkem „Vydat výstroj členovi“, najednou mu zapíšeš všechno od dresu po tričko.</p>'));
+}
+// připomenutí podpisu: komu ještě něco chybí podepsat
+const komuP=()=>data.tym.filter(m=>nepodep().some(g=>g.clen===m.id));
+const pripP=()=>{const n=komuP().length;return n?'<div class="row"><button data-gearprip>📣 Připomenout podpis ('+n+')</button></div><p class="small" id="gearpm" role="status"></p>':''};
+async function gearPrip(b){
+ const l=komuP(),m=$('#gearpm');if(!l.length||!window.Sekce||!confirm('Poslat upozornění těm, kdo ještě nepodepsali výstroj? ('+l.map(x=>x.name).join(', ')+')'))return;
+ b.disabled=true;m.textContent='Odesílám…';const t=await Sekce.posli(l.map(x=>x.id),'Podepiš půjčenou výstroj','Máš od sboru půjčené věci, které čekají na tvůj podpis. Klepni, zkontroluj je a podepiš.','/#vystroj');b.disabled=false;m.textContent=t;
 }
 const chybiS=id=>{const m=TYPY.filter(t=>!G.rows.some(g=>g.clen===id&&g.typ===t&&g.stav!=='vyrazeno'));return m.length&&m.length<TYPY.length?' <span class="mut small">chybí: '+esc(m.join(', ').toLowerCase())+'</span>':''};
 const nid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
@@ -173,6 +190,7 @@ function gearDlg(id){
   '<h3>Kdo ji má</h3>'+clenVyb(g.clen,'Nikdo (sklad)')+'<div class="rzg"><label>Přiděleno dne<input type="date" name="od" value="'+esc(g.od||'')+'"></label><label>Vráceno dne<input type="date" name="do" value=""></label></div><p class="mut small">Když vyplníš „Vráceno dne“, kus se vrátí na sklad a člen zůstane v historii.</p>'+
   '<h3>Kontroly a výměny</h3><div id="gkl">'+klist()+'</div><div class="rzg"><label>Datum<input type="date" id="gkd" value="'+today+'"></label><label>Co se dělalo<select id="gkc">'+opt(CO.map(c=>[c,c]),'Kontrola')+'</select></label><label>Poznámka<input id="gkp" maxlength="120"></label></div><div class="row"><button type="button" class="small" data-gkadd>+ Přidat záznam</button></div>'+
   '<div class="rzg"><label>Příští kontrola<input type="date" name="dalsi" value="'+esc(g.dalsi||'')+'"></label><label>Stav<select name="stav">'+opt([['','V pořádku'],['oprava','K opravě'],['vyrazeno','Vyřazeno']],g.stav||'')+'</select></label></div><label>Poznámka<input name="pozn" maxlength="200" value="'+esc(g.pozn||'')+'" style="width:100%"></label>'+
+  (id&&g.clen&&podpisK(g)?'<p class="small">Převzetí je podepsané '+dnePod(podpisK(g))+'. Když změníš druh, velikost, číslo nebo datum přidělení, bude ho člen muset podepsat znovu.</p>':'')+
   ((g.historie||[]).length?'<h3>Kdo ji měl dřív</h3><ul class="gkl">'+g.historie.slice().reverse().map(h=>'<li><span>'+esc(clenJ(h.clen)||h.jmeno||'?')+' <span class="mut small">'+(h.od?day(h.od):'?')+' – '+(h.do?day(h.do):'?')+'</span></span></li>').join('')+'</ul>':'')+
   '<p id="err" class="err" role="alert"></p><div class="row"><button class="pri">Uložit</button><button type="button" data-close>Zrušit</button>'+(id?'<button type="button" class="danger" data-geardel style="margin-left:auto">Smazat</button>':'')+'</div></form>';
  const f=$('#gef');
@@ -207,7 +225,7 @@ function gearSet(komu){
 }
 async function gearXls(){
  const l=G.rows.slice().sort((a,b)=>String(clenJ(a.clen)||'~').localeCompare(String(clenJ(b.clen)||'~'),'cs')||radG(a,b)),dt=v=>v?{v,s:3}:'';
- const b=Rozpis.xlsx([{jmeno:'Výstroj',nadpis:'SDH Krásná – výstroj členů',sirky:[24,18,10,16,13,13,14,13,34],hlava:['Člen','Výstroj','Velikost','Inventární číslo','Přiděleno','Vráceno','Příští kontrola','Stav','Poznámka'],radky:l.map(g=>[clenJ(g.clen)||'sklad',g.typ,g.vel||'',g.inv||'',dt(g.od),dt(g.clen?'':g.vraceno),dt(g.dalsi),g.stav==='vyrazeno'?'vyřazeno':g.stav==='oprava'?'k opravě':'v pořádku',g.pozn||''])},
+ const b=Rozpis.xlsx([{jmeno:'Výstroj',nadpis:'SDH Krásná – výstroj členů',sirky:[24,18,10,16,13,13,14,13,13,34],hlava:['Člen','Výstroj','Velikost','Inventární číslo','Přiděleno','Vráceno','Příští kontrola','Stav','Podepsáno','Poznámka'],radky:l.map(g=>[clenJ(g.clen)||'sklad',g.typ,g.vel||'',g.inv||'',dt(g.od),dt(g.clen?'':g.vraceno),dt(g.dalsi),g.stav==='vyrazeno'?'vyřazeno':g.stav==='oprava'?'k opravě':'v pořádku',!g.clen?'':podpisK(g)?dt(new Date(podpisK(g).created_at).toLocaleDateString('sv-SE',{timeZone:'Europe/Prague'})):'ne',g.pozn||''])},
   {jmeno:'Kontroly a výměny',nadpis:'Kontroly a výměny',sirky:[13,14,18,16,24,40],hlava:['Datum','Co','Výstroj','Inventární číslo','Člen','Poznámka'],radky:l.flatMap(g=>(g.kontroly||[]).map(k=>[g,k])).sort((a,b)=>String(b[1].d).localeCompare(String(a[1].d))).map(([g,k])=>[dt(k.d),k.co,g.typ,g.inv||'',clenJ(g.clen)||'sklad',k.p||''])}]);
  const ok=await save('sdh-krasna-vystroj.xlsx',b),m=$('#gearmsg');if(m)m.textContent=ok?'Uloženo do souboru sdh-krasna-vystroj.xlsx.':'Stažení se nepovedlo.';
 }
@@ -304,6 +322,8 @@ document.addEventListener('click',async e=>{
  if(q('[data-gearnew]'))return gearDlg('');if(b=q('[data-gearset]'))return gearSet(b.dataset.gearset);
  if(b=q('[data-gcl]')){const g=b.closest('.gcl');g.querySelector('input').value=b.dataset.gcl;g.querySelectorAll('[data-gcl]').forEach(x=>x.setAttribute('aria-pressed',x===b));const er=$('#err');if(er)er.textContent='';return}if(q('[data-gearxls]'))return gearXls();
  if(q('[data-gearref]')){G.err='';loadGear(true);return}
+ if(b=q('[data-gearprip]')){gearPrip(b);return}
+ if(b=q('[data-gearpod]')){const p=G.pod.find(x=>x.id===b.dataset.gearpod);if(p&&window.Sekce)Sekce.podpisDlg(p,kdeTed);return}
  if(b=q('[data-gearf]')){G.f=b.dataset.gearf;render()}
 });
 document.addEventListener('change',e=>{const t=e.target;if(t.matches('[data-doch]')){dY=t.value;render()}if(t.matches('[data-grsel]')&&t.value){openGr(t.value);t.value=''}});
