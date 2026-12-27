@@ -17,11 +17,12 @@ const LBL=()=>LBLc||(LBLc={
  hra:{jmeno:'Jméno',ms:'Čas (ms)'},skore:{jmeno:'Jméno',ms:'Čas (ms)'},tipy:{jmeno:'Jméno',cas:'Čas (s)'},
  pokuty:{clen:'Hráč',nazev:'Název',castka:'Částka',datum:'Datum',poznamka:'Poznámka',stav:'Stav',zaplaceno:'Zaplaceno dne',katalogId:'Položka sazebníku',zavod:'Závod',zdroj:'Původ'},
  vystroj:{name:'Popis',typ:'Druh',vel:'Velikost',inv:'Inventární číslo',clen:'Člen',od:'Přiděleno dne',vraceno:'Vráceno dne',dalsi:'Příští kontrola',stav:'Stav',pozn:'Poznámka',kontroly:'Kontroly a výměny',historie:'Kdo ji měl dřív'},
+ ucast:{clen:'Člen',stav:'Přijde',pozde:'Pozdní omluva'},
  pokladna:{typ:'Typ',castka:'Částka',datum:'Datum',popis:'Popis'},
- pokuty_katalog:{nazev:'Název',popis:'Popis',castka:'Částka',auto:'Navrhovat automaticky',poradi:'Pořadí',od:'Návrhy od data'},
+ pokuty_katalog:{nazev:'Název',popis:'Popis',castka:'Částka',auto:'Navrhovat automaticky',predem:'Kolik dní předem se omluvit',poradi:'Pořadí',od:'Návrhy od data'},
  nastaveni:typeof VIS!=='undefined'?Object.fromEntries(VIS.flatMap(([,l])=>l)):{}
 });
-const CO={zavody:'závod',tym:'člena týmu',galerie:'položku v galerii',aktuality:'aktualitu',partneri:'partnera',odznaky:'odznak',nastaveni:'nastavení',hlasky:'hlášku',tipy:'tip',hra:'výsledek reakční hry',skore:'skóre ve hře',hlasy:'hlas v anketě',nabor:'zájemce o nábor',zpetna_vazba:'zpětnou vazbu',pokuty:'pokutu',pokladna:'záznam v pokladně',pokuty_katalog:'položku sazebníku pokut',pokuty_ucty:'účet člena pro pokuty',vystroj:'výstroj',pokuty_namitky:'nesouhlas s pokutou',fotky_clenu:'fotku ke schválení',zimni_vyzva:'trénink do zimní výzvy',ankety:'anketu'};
+const CO={zavody:'závod',tym:'člena týmu',galerie:'položku v galerii',aktuality:'aktualitu',partneri:'partnera',odznaky:'odznak',nastaveni:'nastavení',hlasky:'hlášku',tipy:'tip',hra:'výsledek reakční hry',skore:'skóre ve hře',hlasy:'hlas v anketě',nabor:'zájemce o nábor',zpetna_vazba:'zpětnou vazbu',pokuty:'pokutu',pokladna:'záznam v pokladně',pokuty_katalog:'položku sazebníku pokut',pokuty_ucty:'účet člena pro pokuty',vystroj:'výstroj',pokuty_namitky:'nesouhlas s pokutou',fotky_clenu:'fotku ke schválení',zimni_vyzva:'trénink do zimní výzvy',ankety:'anketu',ucast:'odpověď',vystroj_podpisy:'podpis výstroje'};
 const NAST={zobrazeni:'Co uvidí návštěvníci',cil:'Cíl sezóny',onas:'O nás',memfoto:'Fotky do memů',oscary:'Hasičské Oscary',zabava:'Zábava',zaloha:'Záloha dat',nabor_form:'Formulář náboru',vazba_form:'Formulář zpětné vazby',banery:'Úvodní banery'};
 const UNDO=['zavody','tym','odznaky','nastaveni','galerie','aktuality','partneri'];
 const ICON={pridani:'➕',uprava:'✏️',smazani:'🗑️',prihlaseni:'🔑'};
@@ -51,6 +52,8 @@ function line(r){
  if(t==='hlasky'&&a==='pridani'&&r.kdo==null)return who(null)+' navrhl hlášku „'+esc(r.nazev)+'“';
  if(t==='hlasky'&&a==='uprava'&&Array.isArray(z.schvaleno)&&z.schvaleno[1]===true)return who(r.kdo)+' schválil hlášku „'+esc(r.nazev)+'“';
  if(t==='pokuty'&&a==='uprava'&&Array.isArray(z.stav)){const to=z.stav[1];return who(r.kdo)+' '+(to==='zaplacena'?'označil jako zaplacenou':to==='zamitnuta'?'zamítl':to==='potvrzena'&&z.stav[0]==='zaplacena'?'vrátil platbu u':'změnil stav u')+' pokut'+(to==='zaplacena'?'u':to==='zamitnuta'?'u':'y')+' <b>'+esc(r.nazev||'')+'</b>'}
+ if(t==='ucast')return who(r.kdo)+(a==='smazani'?' zrušil odpověď: <b>':' zapsal: <b>')+esc(isoDay(r.nazev))+'</b>';
+ if(t==='vystroj_podpisy')return who(r.kdo)+' podepsal převzetí výstroje: <b>'+esc(r.nazev)+'</b>';
  const verb={pridani:'přidal',uprava:'upravil',smazani:'smazal'}[a]||a;
  return who(r.kdo)+' '+verb+' '+(CO[t]||esc(t))+' '+what(r);
 }

@@ -249,7 +249,7 @@ async function save(filename,blob){
  try{await downloads.save({filename,data:blob});return true}catch{return false}
 }
 // Zbytek databáze do zálohy (co web nemá načtené pořád). Hesla, klíče a seznam správců v záloze nejsou.
-const BACKUP_T=[['pokuty','id','pokuty'],['pokladna','id','pokladna'],['pokuty_katalog','id','sazebník pokut'],['pokuty_ucty','email','účty členů'],['hlasky','id','hlášky'],['hlasky_srdce','id','srdíčka u hlášek'],['hlasy','id','hlasy do Oscarů'],['hra','id','reakční hra'],['skore','id','žebříčky her'],['fandeni','id','fandění'],['nabor','id','zájemci o nábor'],['zpetna_vazba','id','zpětná vazba'],['navstevnost','den','návštěvnost'],['vystroj','id','výstroj členů'],['pokuty_namitky','id','nesouhlasy s pokutou'],['zimni_vyzva','id','zimní výzva'],['fotky_clenu','id','fotky ke schválení'],['ucast','created_at','kdo přijde'],['ankety','id','ankety'],['ankety_hlasy','created_at','hlasy v anketách']];
+const BACKUP_T=[['pokuty','id','pokuty'],['pokladna','id','pokladna'],['pokuty_katalog','id','sazebník pokut'],['pokuty_ucty','email','účty členů'],['hlasky','id','hlášky'],['hlasky_srdce','id','srdíčka u hlášek'],['hlasy','id','hlasy do Oscarů'],['hra','id','reakční hra'],['skore','id','žebříčky her'],['fandeni','id','fandění'],['nabor','id','zájemci o nábor'],['zpetna_vazba','id','zpětná vazba'],['navstevnost','den','návštěvnost'],['vystroj','id','výstroj členů'],['pokuty_namitky','id','nesouhlasy s pokutou'],['zimni_vyzva','id','zimní výzva'],['fotky_clenu','id','fotky ke schválení'],['ucast','created_at','kdo přijde'],['ankety','id','ankety'],['ankety_hlasy','created_at','hlasy v anketách'],['vystroj_podpisy','id','podpisy výstroje']];
 async function backupRest(){
  const out={},bad=[];
  await Promise.all(BACKUP_T.map(async([t,k,n])=>{
@@ -1308,7 +1308,7 @@ function postyBox(box,r,ids){
  return {kresli,uloz(o){const p={};for(const m of lidi())if(POSTS.includes(vol[m.id])&&vol[m.id]!==m.role)p[m.id]=vol[m.id];if(Object.keys(p).length||r.posty)o.posty=p}};
 }
 function openForm(k,rec={},quick=false){
- armed=false;const isRace=k==='zavody';
+ armed=false;const isRace=k==='zavody',jedePred=!isRace||quick?[]:window.Sekce?Sekce.kdoJede(rec):going(rec); // kdo podle odpovědí členů přijede
  const field=([n,l,t='text'])=>{
   let v=n==='np'?(rec.np?'ano':'ne'):String(rec[n]??'');
   if(!rec.id&&n==='league')v='Pohárová soutěž';
@@ -1328,7 +1328,7 @@ function openForm(k,rec={},quick=false){
  $('#dlg').innerHTML='<h2>'+(k==='aktuality'?(rec.id?'Upravit aktualitu':'Nová aktualita'):k==='partneri'?(rec.id?'Upravit partnera':'Nový partner'):k==='galerie'?(rec.id?'Upravit položku':'Přidat do galerie'):k==='nastaveni'?'Náklady sezóny '+esc(rec.id):isRace?(rec.id?'Upravit záznam':'Nový záznam'):k==='odznaky'?(rec.id?'Upravit odznak':'Nový odznak'):(rec.id?'Upravit člena':'Nový člen'))+'</h2><form id="f">'+(isRace&&!quick?raceFieldsHtml(field,rec):'')+(isRace&&!quick?[]:isRace?RACE.filter(f=>QUICK.includes(f[0])):k==='galerie'?GALLERY:k==='aktuality'?NEWS:k==='partneri'?PARTNER:k==='nastaveni'?COSTS:k==='odznaky'?BADGE:MEMBER).map(field).join('')+
  (isRace&&!rec.id&&!quick?'<label data-f="repeatUntil" class="full">🔁 Opakovat každý týden až do (nepovinné)<input type="date" name="repeatUntil"><span class="small mut" id="rephint">Nech prázdné, když jde o jeden trénink.</span></label>':'')+
  (k==='tym'&&data.odznaky.some(b=>!metric[b.metric])?'<div class="full"><p class="mut small">Ručně přidělené odznaky</p><div class="checks">'+badges2().filter(b=>!metric[b.metric]).map(b=>'<label data-bezikon><input type="checkbox" name="badges" value="'+esc(b.id)+'"'+(Array.isArray(rec.badges)&&rec.badges.includes(b.id)?' checked':'')+'>'+esc(b.icon||'🎖️')+' '+esc(b.name)+'</label>').join('')+'</div></div>':'')+
- (isRace&&!quick?'<div class="full" data-goingbox><p class="mut small">Kdo jede (docházka předem)</p><div class="checks">'+data.tym.map(m=>'<label><input type="checkbox" name="going" value="'+esc(m.id)+'"'+(going(rec).includes(m.id)?' checked':'')+'>'+esc(m.name)+'</label>').join('')+'</div></div>':'')+
+ (isRace&&!quick?'<div class="full" data-goingbox><p class="mut small">Kdo jede (docházka předem)</p><div class="checks">'+data.tym.map(m=>{const ne=window.Sekce&&rec.id?Sekce.nejede(rec,m.id):'';return '<label><input type="checkbox" name="going" value="'+esc(m.id)+'"'+(jedePred.includes(m.id)?' checked':'')+'>'+esc(m.name)+(ne?' <span class="small pk-red">('+esc(ne)+')</span>':'')+'</label>'}).join('')+'</div>'+(window.Sekce?'<p class="mut small">Vyplňuje se samo podle toho, co členové napíšou v Přijdu / nepřijdu. Můžeš to i změnit.</p>':'')+'</div>':'')+
  (isRace?'<div class="full"><p class="mut small" data-lineuplbl>Sestava na startu</p><div class="checks">'+(data.tym.slice().sort(podlePostu()).map(m=>'<label><input type="checkbox" name="lineup" value="'+esc(m.id)+'"'+(lineup(rec).includes(m.id)?' checked':'')+'>'+esc(m.name)+'</label>').join('')||'<span class="mut small">Nejdřív přidejte členy v záložce Náš tým.</span>')+'</div></div>'+POSTY_BOX:'')+
  '<div class="row full"><button class="pri">Uložit</button><button type="button" data-close>Zrušit</button>'+(!isRace&&k!=='nastaveni'&&rec.id?'<button type="button" data-del="'+k+'/'+esc(rec.id)+'">'+(k==='tym'?'Smazat člena':k==='aktuality'?'Smazat aktualitu':k==='partneri'?'Smazat partnera':k==='galerie'?'Smazat z galerie':'Smazat odznak')+'</button>':'')+'</div><p id="err" class="full" role="alert"></p></form>';
  if(!$('#dlg').open)$('#dlg').showModal();
@@ -1372,8 +1372,9 @@ function openForm(k,rec={},quick=false){
   if(k==='tym')o.badges=fd.getAll('badges');
   const id=rec.id||Date.now().toString(36)+Math.random().toString(36).slice(2,6);
   const rep=isRace&&!rec.id&&o.league==='Trénink'?weeklyDates(o.date,o.repeatUntil):[];delete o.repeatUntil;
-  if(rep.length>1){o.series=id;try{for(const [i,dd] of rep.entries()){await db.doc(k+'/'+(i?id+'-'+i:id)).set(i?{...o,date:dd,lineup:[],going:[],left:'',right:'',focus:'',utoky:''}:o)}$('#dlg').close()}catch{btn.disabled=false;$('#err').textContent='Uložení se nepovedlo celé. Zkontrolujte kalendář a zkuste to znovu.'}return}
-  try{await db.doc(k+'/'+id).set(o);$('#dlg').close()}catch{btn.disabled=false;$('#err').textContent='Uložení se nepovedlo. Zkuste to znovu.'}
+  const odpovedi=async()=>{if(isRace&&!quick&&window.Sekce)await Sekce.predem(id,jedePred,o.going)};
+  if(rep.length>1){o.series=id;try{for(const [i,dd] of rep.entries()){await db.doc(k+'/'+(i?id+'-'+i:id)).set(i?{...o,date:dd,lineup:[],going:[],left:'',right:'',focus:'',utoky:''}:o)}await odpovedi();$('#dlg').close()}catch{btn.disabled=false;$('#err').textContent='Uložení se nepovedlo celé. Zkontrolujte kalendář a zkuste to znovu.'}return}
+  try{if(rec.id)await odpovedi();await db.doc(k+'/'+id).set(o);if(!rec.id)await odpovedi();$('#dlg').close()}catch{btn.disabled=false;$('#err').textContent='Uložení se nepovedlo. Zkuste to znovu.'}
  };
 }
 function shrink(file,max,q,white,webp){
