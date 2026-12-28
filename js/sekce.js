@@ -236,7 +236,7 @@ function prehled(){
  return '<h1>'+t+'</h1><p class="mut">Ahoj, '+esc(jm(m))+'! Tady je všechno, co se týká tebe.</p>'+chyba()+
   '<div class="tiles pr-t">'+dl('💰','Dluh',kc(d),d?'zaplať správci':'nic nedlužíš','pokuty')+
    (h?dl('🏋️','Tréninky '+h.y,h.t?Math.round(h.tj/h.t*100)+' %':'–',h.t?'byl jsi na '+h.tj+' z '+h.t:'docházka není zapsaná','denik')+dl('🏁','Závody '+h.y,h.zj+' / '+h.z,'závodů s tebou','statistiky'):'')+
-   (v?dl('❄️','Zimní výzva',v.i>=0?(v.i+1)+'. místo':'–',v.i>=0?v.cas:'zatím nic zapsaného','vyzva'):'')+
+   (v?dl('❄️','Zimní výzva',!v.ok?'…':v.i>=0?(v.i+1)+'. místo':'–',!v.ok?'načítám':v.i>=0?v.cas:'zatím nic zapsaného','vyzva'):'')+
    (S.vys?dl('🧰','Výstroj',String(S.vys.length),kPodpisu().length?kPodpisu().length+' čeká na podpis':S.vys.length?'půjčených kusů':'nic zapsaného','vystroj'):'')+
    (S.ank?dl('📊','Ankety',String(an.length),an.length?'čeká na tvůj hlas':'nic nečeká','ankety'):'')+'</div>'+
   '<h2 style="margin-top:20px">Co tě čeká</h2>'+(!S.uc?'<p class="mut">'+(S.nacteno?'Nepodařilo se načíst.':'Načítám…')+'</p>':l.length?'<div class="stack">'+l.map(r=>ucKarta(r)).join('')+'</div><div class="row"><a class="btn" href="#ucast">Všechny akce</a></div>':'<section class="card"><p class="mut">V kalendáři zatím nic není.</p></section>')+

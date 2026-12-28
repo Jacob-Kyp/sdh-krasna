@@ -88,7 +88,7 @@ function poradi(){
 }
 const vidi=()=>session&&(ja()||adm())&&zima();
 const akt=x=>x.typ==='jine'&&x.cinnost?x.cinnost:TYPN[x.typ]||x.typ;
-const moje=()=>{const p=poradi(),i=p.findIndex(r=>r.clen===ja());return {i,cas:i>=0?hm(p[i].min):''}};
+const moje=()=>{chci();const p=poradi(),i=p.findIndex(r=>r.clen===ja());return {i,cas:i>=0?hm(p[i].min):'',ok:!!S.vyz}};
 // jeden záznam: co, jak dlouho, kdy a fotka jako důkaz
 const zaznam=(x,kdo)=>'<div class="pk-row vyz-r">'+(x.foto?'<button class="vyz-f" data-vyz-foto="'+esc(x.id)+'" aria-label="Zvětšit fotku"><img '+foto(x.foto,'64px',[128,256])+' alt="Fotka z tréninku" loading="lazy"></button>':'')+'<div class="vyz-i">'+(kdo?'<b>'+esc(jmeno(x.clen))+'</b> · ':'')+(kdo?esc(akt(x)):'<b>'+esc(akt(x))+'</b>')+' · '+hm(+x.minuty)+(x.km?' · '+cz1(+x.km)+' km':'')+'<br><span class="mut small">'+day(x.datum)+(x.pozn?' · '+esc(x.pozn):'')+(x.foto?'':' · bez fotky')+'</span></div>'+(x.clen===ja()||adm()?'<button class="small" data-vyz-del="'+esc(x.id)+'" aria-label="Smazat záznam">Smazat</button>':'')+'</div>';
 function stranka(){
@@ -96,16 +96,11 @@ function stranka(){
  const z=zima(),l=(S.vyz||[]).filter(x=>x.datum>=z.od&&x.datum<=z.do&&data.tym.some(m=>m.id===x.clen)).sort((a,b)=>String(b.datum).localeCompare(String(a.datum))||String(b.created_at).localeCompare(String(a.created_at)));
  return h+vyzva()+(l.length?'<section class="card"><h2>📷 Poslední tréninky</h2>'+l.slice(0,S.vic?200:10).map(x=>zaznam(x,true)).join('')+(l.length>10&&!S.vic?'<div class="row"><button data-vyz-vic>Ukázat všechny ('+l.length+')</button></div>':'')+'</section>':'');
 }
-const odkaz=()=>vidi()?'<div class="row"><a class="btn" href="#vyzva">❄️ Zimní výzva</a></div>':'';
 function vyzva(){
  if(!vidi())return '';chci();const z=zima(),p=poradi(),me=ja(),max=p.length?p[0].min:1,bez=data.tym.filter(m=>!zalozni(m)&&!p.some(r=>r.clen===m.id));
  return '<section class="card" id="vyzva"><h2>🏆 Pořadí</h2><p class="mut small">'+z.t+', do konce dubna. Zapisuj běh, posilovnu nebo cokoli, co tě připraví na sezónu. Vyhrává, kdo natrénuje nejvíc času. Ťukni na jméno a uvidíš jeho tréninky i fotky. Vidí to jen přihlášení.</p>'+
   (!S.vyz?'<p class="mut">Načítám…</p>':p.length?'<ol class="vyz">'+p.map((r,i)=>'<li'+(r.clen===me?' class="ja"':'')+'><b class="vyz-p">'+(i+1)+'.</b><div><button type="button" class="fx-link" data-vyz-kdo="'+esc(r.clen)+'"><b>'+esc(jmeno(r.clen))+'</b> <span aria-hidden="true">›</span></button> <span class="vyz-c">'+hm(r.min)+'</span><div class="bar"><i style="width:'+Math.max(3,Math.round(r.min/max*100))+'%"></i></div><span class="mut small">'+r.n+'× trénink'+(r.km?' · běh '+cz1(r.km)+' km':'')+(r.tyden?' · za 7 dní '+hm(r.tyden):'')+'</span></div></li>').join('')+'</ol>'+(bez.length?'<p class="mut small">Ještě nezačali: '+bez.map(m=>esc(m.name)).join(', ')+'</p>':''):'<p>Zatím nikdo nic nezapsal. Buď první!</p>')+
   (me?'<div class="row"><button class="pri" data-vyz-new>+ Zapsat trénink</button><button data-vyz-moje>Moje záznamy</button></div>':'')+'</section>';
-}
-function vyzKarta(){
- if(!vidi()||!ja())return '';chci();if(!S.vyz)return '';const p=poradi(),i=p.findIndex(r=>r.clen===ja());
- return '<section class="card vyz-d"><h2>❄️ Zimní výzva</h2><p>'+(p.length?(i===0?'Vedeš s <b>'+hm(p[0].min)+'</b>.':'Vede <b>'+esc(jmeno(p[0].clen))+'</b> ('+hm(p[0].min)+'). '+(i>0?'Ty jsi <b>'+(i+1)+'.</b>, chybí ti '+hm(p[0].min-p[i].min)+'.':'Ty ještě nemáš nic zapsané.')):'Zatím nikdo nic nezapsal. Buď první!')+'</p><div class="row"><button class="pri small" data-vyz-new>+ Zapsat trénink</button><a class="btn small" href="#vyzva">Žebříček</a></div></section>';
 }
 function vyzForm(){
  const od=new Date(Date.parse(today)-14*864e5).toISOString().slice(0,10),z=zima();
@@ -146,5 +141,5 @@ document.addEventListener('click',async e=>{
 document.addEventListener('submit',e=>{const id=e.target.getAttribute('id');if(id==='fotf'){e.preventDefault();posli(e.target)}else if(id==='vyzf'){e.preventDefault();vyzUloz(e.target)}});
 document.addEventListener('input',e=>{const k=e.target.dataset&&e.target.dataset.fotPopis;if(k)S.pop[k]=e.target.value});
 document.addEventListener('change',e=>{if(e.target.matches('#vyzf [name=typ]')){const k=document.querySelector('[data-vyz-km]');if(k)k.hidden=['posilovna','jine'].includes(e.target.value);const c=document.querySelector('[data-vyz-co]');if(c){c.hidden=e.target.value!=='jine';if(!c.hidden)c.querySelector('input').focus()}}});
-window.Clenove={stranka,odkaz,moje,bezi:()=>!!zima(),fotky,vyzva,vyzKarta,obnov,reset,poradi};
+window.Clenove={stranka,moje,bezi:()=>!!zima(),fotky,vyzva,obnov,reset,poradi};
 })();
