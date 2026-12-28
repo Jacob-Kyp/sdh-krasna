@@ -32,6 +32,8 @@ button.fx-pd{background:none;border:0;padding:0;min-height:0;width:100%;font:inh
 @media (hover:hover){.fx-pd:hover{transform:translateY(-6px)}}
 .fx-who{font-weight:700;line-height:1.2;margin-bottom:8px;animation:fx-up .6s cubic-bezier(.2,.8,.2,1) backwards}
 .fx-who span{display:block;font-size:1.25rem;font-weight:800}
+/* delší jména se na mobilu musí vejít do svého sloupce */
+@media(max-width:560px){.fx-pd:not([data-fxmedal]) .fx-who span{font-size:clamp(.86rem,4.3vw,1.15rem);overflow-wrap:anywhere}}
 .fx-who small{color:var(--mut);font-weight:500;font-size:.78rem}
 .fx-blk{display:grid;place-items:center;border-radius:12px 12px 4px 4px;font-size:2.4rem;font-weight:800;color:#1a1400;transform-origin:bottom;animation:fx-rise .9s cubic-bezier(.2,.8,.2,1) backwards;box-shadow:inset 0 -10px 20px rgba(0,0,0,.15)}
 .fx-pd.p1 .fx-blk{height:120px;background:linear-gradient(#fde68a,#facc15 50%,#d97706);animation-delay:.35s}
@@ -173,7 +175,8 @@ html.vz .fx-next2,html.vz button.fx-next2{border-left:4px solid #cbd5e1}
 /* 💬 zpětná vazba */
 #vz-fab{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:60;display:flex;align-items:center;gap:8px;height:52px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--card2);color:var(--fg);font-weight:700;font-size:.95rem;box-shadow:0 6px 20px #0008;cursor:pointer}
 #vz-fab span:first-child{font-size:1.35rem}
-@media(max-width:560px){#vz-fab{width:52px;padding:0;justify-content:center}#vz-fab .vz-t{display:none}}
+/* na mobilu je tlačítko až pod patičkou, ať nezakrývá text */
+@media(max-width:560px){#vz-fab{position:relative;z-index:1;right:auto;bottom:auto;height:46px;margin:0 auto calc(28px + env(safe-area-inset-bottom,0px));box-shadow:none}.wrap:has(~#vz-fab){padding-bottom:0}.wrap:has(~#vz-fab) .pata{padding-bottom:10px}}
 @media print{#vz-fab{display:none}}
 .vzf{display:flex;flex-direction:column;gap:14px}
 .vzf fieldset{border:0;margin:0;padding:0;min-width:0}.vzf legend{padding:0;margin-bottom:6px;color:var(--mut,#aaa);font-size:.9rem}
