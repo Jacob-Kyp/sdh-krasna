@@ -8,13 +8,15 @@ const omap=()=>{const m=rec('poradi').map;return m&&typeof m==='object'?m:{}};
 const isAdm=()=>{try{return !!canWrite&&!asVisitor}catch{return false}};
 // text i s emoji, které na stránce nahradily ikony (js/ikony.js); part = pokračování textu za ikonou, patří k hlavnímu uzlu
 const raw=n=>window.Ikony?Ikony.raw(n):n.data,put=(n,t)=>{if(window.Ikony)Ikony.set(n,t);else n.data=t},part=n=>!!window.Ikony&&Ikony.part(n);
-const SKIP='script,style,textarea,input,select,canvas,svg,[data-noxl],.upr-ui,.fun-edit';
+const SKIP='script,style,textarea,input,select,canvas,svg,[data-noxl],.upr-ui,.fun-edit,.dlg-x';
+// přepsat jde jen opravdový text (písmena, čísla, emoji), ne značky tlačítek jako křížek na zavření
+const jeText=t=>/[\p{L}\p{N}\p{Extended_Pictographic}]/u.test(t);
 
 // ===== Texty =====
 function fixNode(n,map){
  const p=n.parentElement;if(!p||p.closest(SKIP)||part(n))return;
  const o=ORIG.has(n)?ORIG.get(n):raw(n),k=o.trim();if(!k)return;
- const v=Object.prototype.hasOwnProperty.call(map,k)?map[k]:null;
+ const v=jeText(k)&&Object.prototype.hasOwnProperty.call(map,k)?map[k]:null;
  if(v!=null&&v!==''){const nd=o.replace(k,()=>v);if(raw(n)!==nd){ORIG.set(n,o);put(n,nd)}}
  else if(ORIG.has(n)&&raw(n)!==o){put(n,o);ORIG.delete(n)}
 }
@@ -88,8 +90,8 @@ function textAt(e){
  let n=null;
  try{if(document.caretRangeFromPoint){const r=document.caretRangeFromPoint(e.clientX,e.clientY);n=r&&r.startContainer}else if(document.caretPositionFromPoint){const p=document.caretPositionFromPoint(e.clientX,e.clientY);n=p&&p.offsetNode}}catch{}
  if(n&&window.Ikony)n=Ikony.main(n);
- if(n&&n.nodeType===3&&raw(n).trim()&&e.target.contains(n)&&!n.parentElement.closest(SKIP))return n;
- const w=document.createTreeWalker(e.target,NodeFilter.SHOW_TEXT);let x;while((x=w.nextNode()))if(!part(x)&&raw(x).trim()&&!x.parentElement.closest(SKIP))return x;return null;
+ if(n&&n.nodeType===3&&jeText(raw(n))&&e.target.contains(n)&&!n.parentElement.closest(SKIP))return n;
+ const w=document.createTreeWalker(e.target,NodeFilter.SHOW_TEXT);let x;while((x=w.nextNode()))if(!part(x)&&jeText(raw(x))&&!x.parentElement.closest(SKIP))return x;return null;
 }
 function editText(node){
  const o=origOf(node).trim(),cur=raw(node).trim(),map=tmap(),has=Object.prototype.hasOwnProperty.call(map,o);
@@ -98,7 +100,7 @@ function editText(node){
   '<p class="small" data-bezikon><b>Původní:</b> '+esc(o)+'</p><form id="uprf"><label>Nový text<textarea name="t" rows="3" maxlength="500">'+esc(cur)+'</textarea></label>'+
   '<p id="err" class="err" role="alert"></p><div class="row"><button class="pri">Uložit</button>'+(has?'<button type="button" data-upr="reset">↩ Vrátit původní</button>':'')+'<button type="button" data-close>Zrušit</button></div></form></div>';
  if(!d.open)d.showModal();
- const save=async v=>{const m={...tmap()};if(v==null||v===o)delete m[o];else m[o]=v;try{await db.doc('nastaveni/texty').set({map:m});d.close()}catch{const er=document.getElementById('err');if(er)er.textContent='Uložení se nepovedlo. Zkus to znovu.'}};
+ const save=async v=>{const m=Object.fromEntries(Object.entries(tmap()).filter(([k])=>jeText(k)));if(v==null||v===o)delete m[o];else m[o]=v;try{await db.doc('nastaveni/texty').set({map:m});d.close()}catch{const er=document.getElementById('err');if(er)er.textContent='Uložení se nepovedlo. Zkus to znovu.'}};
  document.getElementById('uprf').onsubmit=e=>{e.preventDefault();const v=e.target.t.value.replace(/\s+/g,' ').trim();save(v||null)};
  d.querySelector('[data-upr=reset]')?.addEventListener('click',()=>save(null));
 }
@@ -140,6 +142,8 @@ document.addEventListener('click',e=>{
   return}
  if(mode!=='txt'||!isAdm())return;
  if(e.target.closest('.upr-ui,[data-noxl]')||e.target.closest('input,textarea,select'))return;
+ // otevřené okno s úpravou: křížek ho zavře, ťuknutí vedle nic nedělá, ať se rozepsaný text neztratí
+ const okno=document.getElementById('dlg');if(okno&&okno.open&&okno.contains(e.target)&&okno.querySelector('#uprf')){if(!e.target.closest('.dlg-x')){e.preventDefault();e.stopPropagation();e.stopImmediatePropagation()}return}
  const n=textAt(e);e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
  if(n)editText(n);
 },true);
