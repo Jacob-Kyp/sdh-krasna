@@ -201,7 +201,7 @@ function memberPage(){
   '<section class="card"><h2>Moje pokuty</h2>'+(mine.length?listRows(mine):'<p class="mut">Zatím žádná pokuta. 👏</p>')+'<p class="mut small">Platbu předej správci. Až ji zaznamená, pokuta se přepne na Zaplaceno.</p></section>'+
   (P.katalog.length?'<section class="card"><h2>Sazebník</h2>'+tbl(['Pokuta','Částka'],P.katalog.map(k=>[esc(k.nazev)+(k.popis?'<br><span class="mut small">'+esc(k.popis)+'</span>':''),'<b>'+kc(k.castka)+'</b>']))+'</section>':'');
 }
-const TABS=[['prehled','👥 Hráči'],['navrhy','💡 Návrhy'],['pokuty','🧾 Pokuty'],['report','📊 Report'],['pokladna','🏦 Pokladna'],['katalog','📋 Sazebník']];
+const TABS=[['prehled','👥 Členové'],['navrhy','💡 Návrhy'],['pokuty','🧾 Pokuty'],['report','📊 Report'],['pokladna','🏦 Pokladna'],['katalog','📋 Sazebník']];
 function adminPage(){
  const ns=suggestions().length;
  const bar='<div class="row pk-tabs">'+TABS.map(([k,t])=>'<button data-pk-tab="'+k+'" class="'+(P.tab===k?'on':'')+'">'+t+(k==='navrhy'&&ns?' <b class="pk-n">'+ns+'</b>':'')+'</button>').join('')+'<button class="pri" data-pk-new>+ Nová pokuta</button></div>';
@@ -214,7 +214,7 @@ function tabPrehled(){
  return '<div class="tiles"><div class="tile"><i>⏳</i><span>DLUH CELKEM</span><b>'+kc(D)+'</b></div><div class="tile"><i>✅</i><span>ZAPLACENO</span><b>'+kc(Z)+'</b></div><div class="tile"><i>🏦</i><span>V POKLADNĚ</span><b>'+kc(bal())+'</b></div>'+
   (top&&top.d?'<div class="tile"><i>🚩</i><span>NEJVĚTŠÍ DLUH</span><b>'+esc(top.m.name)+'</b><small>'+kc(top.d)+'</small></div>':'')+(pay&&pay.z?'<div class="tile"><i>🤑</i><span>SPONZOR</span><b>'+esc(pay.m.name)+'</b><small>'+kc(pay.z)+'</small></div>':'')+'</div>'+
   '<div class="row"><button data-pk-dl class="'+(P.dl?'on':'')+'">S dluhem</button><button data-pk-remind="*">📣 Připomenout dluhy</button></div>'+
-  '<section class="card">'+tbl(['Hráč','Dluh','Zaplaceno'],rows.map(x=>['<button type="button" class="fx-link" data-pk-clen="'+esc(x.m.id)+'" title="Detail pokut"><b>'+esc(x.m.name)+'</b> <span aria-hidden="true">›</span></button>',x.d?'<b class="pk-red">'+kc(x.d)+'</b>':'<span class="pk-ok-t">vyrovnáno ✓</span>',kc(x.z)]))+'</section>';
+  '<section class="card">'+tbl(['Člen','Dluh','Zaplaceno'],rows.map(x=>['<button type="button" class="fx-link" data-pk-clen="'+esc(x.m.id)+'" title="Detail pokut"><b>'+esc(x.m.name)+'</b> <span aria-hidden="true">›</span></button>',x.d?'<b class="pk-red">'+kc(x.d)+'</b>':'<span class="pk-ok-t">vyrovnáno ✓</span>',kc(x.z)]))+'</section>';
 }
 const dnu=n=>+n===1?'1 den':+n<5&&+n>0?n+' dny':n+' dní';
 function tabNavrhy(){
@@ -234,7 +234,7 @@ function tabNavrhy(){
 function tabPokuty(){
  const l=P.pokuty.filter(p=>(p.stav==='potvrzena'||p.stav==='zaplacena')&&(P.f==='vse'||(P.f==='dluh'?p.stav==='potvrzena':p.stav==='zaplacena')));
  return '<div class="row">'+[['vse','Vše'],['dluh','Nezaplacené'],['zapl','Zaplacené']].map(([k,t])=>'<button data-pk-f="'+k+'" class="'+(P.f===k?'on':'')+'">'+t+'</button>').join('')+'</div>'+
-  '<section class="card">'+tbl(['Datum','Hráč','Za co','Částka','Stav',''],l.sort((a,b)=>String(b.datum).localeCompare(String(a.datum))).map(p=>[day(p.datum),esc(nm(p.clen)),label(p)+(p.poznamka?'<br><span class="mut small">'+esc(p.poznamka)+'</span>':'')+(window.Logy&&Logy.stamp?'<br>'+Logy.stamp('pokuty',p.id):''),'<b>'+kc(p.castka)+'</b>',p.stav==='zaplacena'?'<span class="badge pk-ok">Zaplaceno</span>':'<span class="badge pk-due">Dluh</span>',fineBtns(p)]))+'</section>';
+  '<section class="card">'+tbl(['Datum','Člen','Za co','Částka','Stav',''],l.sort((a,b)=>String(b.datum).localeCompare(String(a.datum))).map(p=>[day(p.datum),esc(nm(p.clen)),label(p)+(p.poznamka?'<br><span class="mut small">'+esc(p.poznamka)+'</span>':'')+(window.Logy&&Logy.stamp?'<br>'+Logy.stamp('pokuty',p.id):''),'<b>'+kc(p.castka)+'</b>',p.stav==='zaplacena'?'<span class="badge pk-ok">Zaplaceno</span>':'<span class="badge pk-due">Dluh</span>',fineBtns(p)]))+'</section>';
 }
 const fineBtns=p=>'<div class="pk-act">'+(p.stav==='zaplacena'?'<button data-pk-unpay="'+esc(p.id)+'" title="Vrátit platbu">↩</button>':'<button class="pri" data-pk-pay="'+esc(p.id)+'">Zaplaceno</button>')+'<button data-pk-delf="'+esc(p.id)+'" title="Smazat" aria-label="Smazat">🗑️</button></div>';
 
@@ -260,7 +260,7 @@ function rpData(){
  return{R,l,B,who,why:Object.values(wh).sort((a,b)=>b.s-a.s)};
 }
 function rpTable(D){
- return tbl(['Hráč','Pokut','Celkem','Zaplaceno'],D.who.map(x=>[esc(x.n),x.c,'<b>'+kc(x.s)+'</b>',kc(x.z)]).concat([['<b>Celkem</b>','<b>'+D.l.length+'</b>','<b>'+kc(sumOf(D.l))+'</b>','<b>'+kc(sumOf(D.l.filter(p=>p.stav==='zaplacena')))+'</b>']]));
+ return tbl(['Člen','Pokut','Celkem','Zaplaceno'],D.who.map(x=>[esc(x.n),x.c,'<b>'+kc(x.s)+'</b>',kc(x.z)]).concat([['<b>Celkem</b>','<b>'+D.l.length+'</b>','<b>'+kc(sumOf(D.l))+'</b>','<b>'+kc(sumOf(D.l.filter(p=>p.stav==='zaplacena')))+'</b>']]));
 }
 function tabReport(){
  const D=rpData(),m=P.rp.m,mx=Math.max(1,...D.B.map(b=>b.v)),tot=sumOf(D.l);
@@ -269,7 +269,7 @@ function tabReport(){
  '<section class="card"><h2>📊 '+esc(D.R.title)+'</h2>'+
  '<div class="tiles"><div class="tile"><i>💸</i><span>POKUT</span><b>'+kc(tot)+'</b><small>'+D.l.length+' ks</small></div><div class="tile"><i>✅</i><span>ZAPLACENO</span><b>'+kc(sumOf(D.l.filter(p=>p.stav==='zaplacena')))+'</b></div><div class="tile"><i>⏳</i><span>NEZAPLACENO</span><b>'+kc(sumOf(D.l.filter(p=>p.stav==='potvrzena')))+'</b></div></div>'+
  (D.l.length?'<h3>Vývoj</h3><div class="fx-bars">'+D.B.map(b=>'<div class="fx-br"><span>'+esc(b.l)+'</span><span class="fx-tr"><i style="width:'+(b.v?Math.max(2,b.v/mx*100):0)+'%;background:#38bdf8"></i></span><b>'+kc(b.v)+'</b></div>').join('')+'</div>'+
- '<h3>Podle hráčů</h3>'+rpTable(D)+'<h3>Za co</h3>'+tbl(['Pokuta','Počet','Celkem'],D.why.map(x=>[esc(x.n),x.c,'<b>'+kc(x.s)+'</b>']))+
+ '<h3>Podle členů</h3>'+rpTable(D)+'<h3>Za co</h3>'+tbl(['Pokuta','Počet','Celkem'],D.why.map(x=>[esc(x.n),x.c,'<b>'+kc(x.s)+'</b>']))+
  '<div class="row"><button class="pri" data-pk-rpprint>🖨️ Tisk / PDF</button><button data-pk-rpcsv>⬇️ CSV (Excel)</button></div>':'<p class="mut">V tomto období žádné pokuty.</p>')+'</section>';
 }
 function rpPrint(){
@@ -277,13 +277,13 @@ function rpPrint(){
  const mx=Math.max(1,...D.B.map(b=>b.v));
  w.document.write('<!doctype html><meta charset="utf-8"><title>Pokuty – '+esc(D.R.title)+'</title><style>body{font:14px system-ui,sans-serif;margin:24px;color:#111}table{border-collapse:collapse;width:100%;margin:8px 0 18px}td,th{border:1px solid #bbb;padding:5px 8px;text-align:left}th{background:#eee}.b{display:grid;grid-template-columns:110px 1fr 90px;gap:8px;align-items:center;margin:3px 0}.b i{display:block;height:14px;background:#2563eb}</style><h1>SDH Krásná – pokuty</h1><h2>'+esc(D.R.title)+'</h2><p>Celkem '+kc(sumOf(D.l))+' ('+D.l.length+' ks)</p>'+
  D.B.map(b=>'<div class="b"><span>'+esc(b.l)+'</span><span><i style="width:'+(b.v/mx*100)+'%"></i></span><b>'+kc(b.v)+'</b></div>').join('')+
- '<h3>Podle hráčů</h3><table><tr><th>Hráč</th><th>Pokut</th><th>Celkem</th><th>Zaplaceno</th></tr>'+D.who.map(x=>'<tr><td>'+esc(x.n)+'</td><td>'+x.c+'</td><td>'+kc(x.s)+'</td><td>'+kc(x.z)+'</td></tr>').join('')+'</table>'+
- '<h3>Všechny pokuty</h3><table><tr><th>Datum</th><th>Hráč</th><th>Za co</th><th>Částka</th><th>Stav</th></tr>'+[...D.l].sort((a,b)=>String(a.datum).localeCompare(String(b.datum))).map(p=>'<tr><td>'+day(p.datum)+'</td><td>'+esc(nm(p.clen))+'</td><td>'+esc(p.nazev||'')+'</td><td>'+kc(p.castka)+'</td><td>'+(p.stav==='zaplacena'?'zaplaceno':'dluh')+'</td></tr>').join('')+'</table>');
+ '<h3>Podle členů</h3><table><tr><th>Člen</th><th>Pokut</th><th>Celkem</th><th>Zaplaceno</th></tr>'+D.who.map(x=>'<tr><td>'+esc(x.n)+'</td><td>'+x.c+'</td><td>'+kc(x.s)+'</td><td>'+kc(x.z)+'</td></tr>').join('')+'</table>'+
+ '<h3>Všechny pokuty</h3><table><tr><th>Datum</th><th>Člen</th><th>Za co</th><th>Částka</th><th>Stav</th></tr>'+[...D.l].sort((a,b)=>String(a.datum).localeCompare(String(b.datum))).map(p=>'<tr><td>'+day(p.datum)+'</td><td>'+esc(nm(p.clen))+'</td><td>'+esc(p.nazev||'')+'</td><td>'+kc(p.castka)+'</td><td>'+(p.stav==='zaplacena'?'zaplaceno':'dluh')+'</td></tr>').join('')+'</table>');
  w.document.close();setTimeout(()=>{try{w.focus();w.print()}catch{}},300);
 }
 function rpCsv(){
  const D=rpData(),q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
- const rows=[['Datum','Hráč','Za co','Částka','Stav','Poznámka']].concat([...D.l].sort((a,b)=>String(a.datum).localeCompare(String(b.datum))).map(p=>[p.datum,nm(p.clen),p.nazev||'',p.castka,p.stav==='zaplacena'?'zaplaceno':'dluh',p.poznamka||'']));
+ const rows=[['Datum','Člen','Za co','Částka','Stav','Poznámka']].concat([...D.l].sort((a,b)=>String(a.datum).localeCompare(String(b.datum))).map(p=>[p.datum,nm(p.clen),p.nazev||'',p.castka,p.stav==='zaplacena'?'zaplaceno':'dluh',p.poznamka||'']));
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+rows.map(r=>r.map(q).join(';')).join('\r\n')],{type:'text/csv;charset=utf-8'}));a.download='pokuty-'+(P.rp.m==='all'?'vse':P.rp.m+'-'+D.R.a)+'.csv';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);
 }
 function tabPokladna(){
@@ -331,11 +331,11 @@ function remind(id){
  const one=id!=='*';
  const ms=(one?[memb(id)]:hraci()).filter(Boolean).map(m=>({m,l:P.pokuty.filter(p=>p.clen===m.id&&p.stav==='potvrzena').sort((a,b)=>String(a.datum).localeCompare(String(b.datum)))})).filter(x=>x.l.length);
  let t;
- if(!ms.length)t=one?'Hráč nemá žádný dluh. 👏':'Nikdo nemá dluh. 👏';
+ if(!ms.length)t=one?'Člen nemá žádný dluh. 👏':'Nikdo nemá dluh. 👏';
  else if(one){const x=ms[0];t='💰 '+x.m.name+', máš nezaplacené pokuty za '+kc(sumOf(x.l))+':\n'+x.l.map(p=>'• '+(p.nazev||'Pokuta')+' ('+day(p.datum)+') – '+kc(p.castka)).join('\n')+'\nPlatbu předej správci. 🙏'}
  else t='💰 Dluhy v týmu ('+day(today)+'):\n'+ms.sort((a,b)=>sumOf(b.l)-sumOf(a.l)).map(x=>'• '+x.m.name+' – '+kc(sumOf(x.l))).join('\n')+'\nCelkem '+kc(ms.reduce((a,x)=>a+sumOf(x.l),0))+'. Platbu předejte správci. 🙏';
  const push=ms.length&&window.Extra&&Extra.pushTo?'<h3 style="margin:16px 0 6px;font-size:1rem">Poslat upozornění do telefonu</h3><p class="mut small" style="margin:0 0 6px">Zprávu dostane jen ten, koho zaškrtneš. Přijde jen členům se zapnutými upozorněními.</p><fieldset class="full pk-who" id="pkrwho"><legend>Komu</legend>'+ms.map(x=>'<label><input type="checkbox" name="rcl" value="'+esc(x.m.id)+'" checked> '+esc(x.m.name)+' <span class="mut small">'+kc(sumOf(x.l))+'</span></label>').join('')+'</fieldset><label class="full">Text zprávy <span class="mut small">({jmeno}, {castka} a {pocet} se doplní u každého zvlášť)</span><textarea id="pkrpt" rows="3" style="width:100%">{jmeno}, máš nezaplacené pokuty za {castka} ({pocet}). Platbu předej pokladníkovi.</textarea></label><div class="row"><button class="pri" data-pk-rsend>📣 Poslat upozornění vybraným</button></div><p id="pkrmsg" class="small" role="status"></p>':'';
- dlg('<h2>📣 Připomenutí dluhu</h2><p class="mut small">Zkopíruj text a pošli ho do skupiny nebo hráči.</p><textarea id="pkrt" rows="'+Math.min(14,t.split('\n').length+1)+'" style="width:100%">'+esc(t)+'</textarea><div class="row"><button class="pri" data-pk-rcopy>📋 Zkopírovat</button>'+(navigator.share?'<button data-pk-rshare>📤 Sdílet</button>':'')+'<button data-close>Zavřít</button></div>'+push,one?id:'');
+ dlg('<h2>📣 Připomenutí dluhu</h2><p class="mut small">Zkopíruj text a pošli ho do skupiny nebo členovi.</p><textarea id="pkrt" rows="'+Math.min(14,t.split('\n').length+1)+'" style="width:100%">'+esc(t)+'</textarea><div class="row"><button class="pri" data-pk-rcopy>📋 Zkopírovat</button>'+(navigator.share?'<button data-pk-rshare>📤 Sdílet</button>':'')+'<button data-close>Zavřít</button></div>'+push,one?id:'');
 }
 
 function dashCard(){

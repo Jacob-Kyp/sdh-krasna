@@ -15,7 +15,7 @@ const LBL=()=>LBLc||(LBLc={
  odznaky:{icon:'Ikona',name:'Název',desc:'Popis',metric:'Co se počítá',threshold:'Hranice',scope:'Rozsah',order:'Pořadí'},
  hlasky:{text:'Text',kdo:'Kdo to řekl',kdy:'Kdy',schvaleno:'Schváleno'},
  hra:{jmeno:'Jméno',ms:'Čas (ms)'},skore:{jmeno:'Jméno',ms:'Čas (ms)'},tipy:{jmeno:'Jméno',cas:'Čas (s)'},
- pokuty:{clen:'Hráč',nazev:'Název',castka:'Částka',datum:'Datum',poznamka:'Poznámka',stav:'Stav',zaplaceno:'Zaplaceno dne',katalogId:'Položka sazebníku',zavod:'Závod',zdroj:'Původ'},
+ pokuty:{clen:'Člen',nazev:'Název',castka:'Částka',datum:'Datum',poznamka:'Poznámka',stav:'Stav',zaplaceno:'Zaplaceno dne',katalogId:'Položka sazebníku',zavod:'Závod',zdroj:'Původ'},
  vystroj:{name:'Popis',typ:'Druh',vel:'Velikost',inv:'Inventární číslo',clen:'Člen',od:'Přiděleno dne',vraceno:'Vráceno dne',dalsi:'Příští kontrola',stav:'Stav',pozn:'Poznámka',kontroly:'Kontroly a výměny',historie:'Kdo ji měl dřív'},
  ucast:{clen:'Člen',stav:'Přijde',pozde:'Pozdní omluva'},
  pokladna:{typ:'Typ',castka:'Částka',datum:'Datum',popis:'Popis'},
