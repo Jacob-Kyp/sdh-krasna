@@ -46,6 +46,8 @@
 .podoc table{width:100%;border-collapse:collapse;margin:10px 0 14px;font-size:.92rem}.podoc td,.podoc th{text-align:left;padding:6px 8px 6px 0;border-bottom:1px solid var(--line);white-space:normal;vertical-align:top}.podoc td:nth-child(2){white-space:nowrap}
 .podp{max-width:320px;background:#fff;color:#111827;border-radius:12px;padding:8px 14px 12px;border:1px solid var(--line)}.podp svg{display:block;width:100%;border-bottom:1px solid #9aa3b5;margin-bottom:6px}
 .gr em.grn{color:var(--accent)}
+/* Pravidla týmu, Nebudu od – do */
+.prl{margin:0 0 14px;padding-left:22px}.prl li{margin:8px 0;line-height:1.5}.prn{max-height:38vh;overflow:auto;border:1px solid var(--line);border-radius:12px;padding:6px 12px;margin-bottom:10px}#dlg #prvf,#dlg #nepf{display:block}#prvf textarea,#nepf input,#nepf select{display:block;width:100%;margin-top:4px}#prvf label.zas input{width:20px}#nepf label{display:block;margin:0 0 10px}.nepd{display:grid;grid-template-columns:1fr 1fr;gap:10px}.nepd label{min-width:0}
 /* Převzetí výstroje zpět */
 #dlg #gzf{display:block}.gzr{border-bottom:1px solid var(--line);padding:2px 0 8px}.gzr [data-gzp]:not([hidden]){display:block;margin:0 0 4px 30px}.gzr [data-gzp] input,.gzd input{display:block;width:100%;margin-top:4px}.gzd{display:block;margin:12px 0}
 #podtisk{display:none}

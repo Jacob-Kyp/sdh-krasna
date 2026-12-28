@@ -9,7 +9,7 @@
 | `js/sprava.js` | Admin panel po částech, grafika výsledku na Instagram, docházka za rok a kdo nepřišel bez omluvy, výstroj s podpisy a vrácením (načte se jen správcům) |
 | `js/ucet.js` | přihlášení, registrace, nové heslo, hláška při otevření uvnitř Instagramu, Messengeru apod. |
 | `js/clenove.js` | fotky od členů do galerie (schvaluje správce) a zimní výzva s fotkou jako důkazem; načte se až po přihlášení |
-| `js/sekce.js` | rámeček „Jen pro členy“ v menu a jeho stránky: Můj přehled, Přijdu / nepřijdu (omluvy s důvodem a lhůtou), Moje výstroj s podpisem prstem, Ankety; načte se až po přihlášení |
+| `js/sekce.js` | rámeček „Jen pro členy“ v menu a jeho stránky: Můj přehled, Přijdu / nepřijdu (omluvy s důvodem a lhůtou), Nebudu od – do, Pravidla týmu s potvrzením, Moje výstroj s podpisem prstem, Ankety; načte se až po přihlášení |
 | `js/zive.js` | průběžné obnovování dat (nábor, zpětná vazba, pokuty, závody) bez restartu aplikace, otevření správného místa po klepnutí na upozornění pro správce, lišta „Je tu nová verze“ |
 | `js/rozpis.js` | Rozpis sezóny v jedné tabulce, tisk a ukládání do Excelu |
 | `css/zaklad.css`, `css/vzhled.css`, `css/svetly.css` | základní vzhled, tmavý vzhled a světlý režim |
