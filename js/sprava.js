@@ -95,8 +95,14 @@ function dochazka(y){
  const pm=mes.map((k,i)=>{const l=lidi.reduce((s,x)=>s+x.mes[i][0],0),of=lidi.reduce((s,x)=>s+x.mes[i][1],0);return {k,n:t.filter(r=>+r.date.slice(5,7)===k).length,pct:of?Math.round(l/of*100):0}});
  return {vse,t,bez,mes,lidi,pm,prum:t.length?t.reduce((s,r)=>s+dosli(r).length,0)/t.length:0,pct:t.length&&lidi.length?Math.round(lidi.reduce((s,x)=>s+x.n,0)/(t.length*lidi.length)*100):0};
 }
+// kdo napsal „přijdu“ a nepřišel, nebo se vůbec neozval (tréninky i závody, počítá databáze)
+function slibCard(y){
+ const P=window.Pokuty&&Pokuty.state,l=(P&&P.neo||[]).map(u=>({...u,r:data.zavody.find(x=>x.id===u.zavod)})).filter(u=>u.r&&(!y||String(u.r.date).startsWith(y)));if(!l.length)return '';
+ const kde=(m,k)=>{const x=l.filter(u=>u.clen===m.id&&(u.rekl==='ano')===k).sort((a,b)=>byDate(a.r,b.r));return x.length?'<b>'+x.length+'×</b><br><span class="mut small">'+x.map(u=>'<button class="fx-link" data-open="'+esc(u.zavod)+'">'+esc(u.r.name)+' '+esc(day(u.r.date))+'</button>').join(', ')+'</span>':'–'};
+ return '<h3>Nepřišli bez omluvy</h3>'+tbl(['Jméno','Napsal „přijdu“ a nepřišel','Neozval se a nepřišel'],data.tym.filter(m=>l.some(u=>u.clen===m.id)).sort((a,b)=>l.filter(u=>u.clen===b.id).length-l.filter(u=>u.clen===a.id).length||String(a.name).localeCompare(String(b.name),'cs')).map(m=>[esc(m.name),kde(m,true),kde(m,false)]))+'<p class="mut small">Tréninky i závody'+(P.cfg.neomluvaOd?' od '+day(P.cfg.neomluvaOd):'')+'. Návrhy pokut za to najdeš v Pokutách.</p>';
+}
 function dochazkaCard(){
- const ys=rokyT();if(!ys.length)return card('📋 Docházka na tréninky','<p class="mut">Zatím neproběhl žádný trénink. Přidej ho v Kalendáři (liga „Trénink“) a po tréninku zaškrtni, kdo přišel.</p>');
+ const ys=rokyT();if(!ys.length)return card('📋 Docházka na tréninky','<p class="mut">Zatím neproběhl žádný trénink. Přidej ho v Kalendáři (liga „Trénink“) a po tréninku zaškrtni, kdo přišel.</p>'+slibCard(''));
  if(!ys.includes(dY))dY=ys.at(-1);
  const D=dochazka(dY),pct=(n,of)=>of?Math.round(n/of*100):0;
  return card('📋 Docházka na tréninky '+esc(dY),
@@ -105,7 +111,7 @@ function dochazkaCard(){
   (D.bez.length?'<p class="mut small">Docházka chybí u: '+D.bez.map(r=>'<button class="fx-link" data-open="'+esc(r.id)+'">'+esc(day(r.date))+'</button>').join(', ')+'. Do procent se tyhle tréninky nepočítají.</p>':'')+
   (D.t.length?'<h3>Po měsících</h3>'+'<div class="dochM">'+D.pm.map(p=>'<div><span>'+MONTHS[p.k-1]+'</span>'+attBar(p.pct)+'<span class="mut small">'+pocet(p.n,'trénink','tréninky','tréninků')+'</span></div>').join('')+'</div>'+
    '<h3>Jednotliví členové</h3><div class="scroll"><table class="dochT"><tr><th>Jméno</th><th>Byl</th><th>Účast</th>'+D.mes.map(k=>'<th>'+MES[k-1]+'</th>').join('')+'</tr>'+
-   D.lidi.map(x=>'<tr><td>'+esc(x.m.name)+'</td><td>'+x.n+' / '+D.t.length+'</td><td>'+attBar(pct(x.n,D.t.length))+'</td>'+x.mes.map(([a,b])=>'<td>'+a+'/'+b+'</td>').join('')+'</tr>').join('')+'</table></div><p class="mut small">Řazeno podle abecedy. Počítá se jen aktuální sestava.</p>':'<p class="mut">U tréninků zatím není zapsaná docházka. Otevři trénink v Kalendáři, dej Upravit a zaškrtni, kdo přišel.</p>')+
+   D.lidi.map(x=>'<tr><td>'+esc(x.m.name)+'</td><td>'+x.n+' / '+D.t.length+'</td><td>'+attBar(pct(x.n,D.t.length))+'</td>'+x.mes.map(([a,b])=>'<td>'+a+'/'+b+'</td>').join('')+'</tr>').join('')+'</table></div><p class="mut small">Řazeno podle abecedy. Počítá se jen aktuální sestava.</p>':'<p class="mut">U tréninků zatím není zapsaná docházka. Otevři trénink v Kalendáři, dej Upravit a zaškrtni, kdo přišel.</p>')+slibCard(dY)+
   (D.t.length&&downloads?'<div class="row"><button data-dochxls>📊 Stáhnout do Excelu</button></div><p class="small" id="dochmsg" role="status"></p>':''));
 }
 async function dochazkaXls(){
@@ -117,24 +123,29 @@ async function dochazkaXls(){
 
 // ===================== Evidence výstroje =====================
 const TYPY=['Dres s krátkým rukávem','Dres s dlouhým rukávem','Dresové legíny','Mikina','Kraťasy','Tričko'],CO=['Kontrola','Oprava','Výměna','Čištění'];
-const G={rows:null,pod:[],err:'',busy:false,f:'clen',q:''};
+const G={rows:null,pod:[],vrac:[],err:'',busy:false,f:'clen',q:''};
 // podpisy převzetí: databáze je dovolí jen přidat, změnit ani smazat nejdou
-async function podpisy(){try{const {data:p,error}=await sb.from('vystroj_podpisy').select('*').order('created_at',{ascending:false});return error||!Array.isArray(p)?G.pod:p.sort((a,b)=>String(b.created_at).localeCompare(String(a.created_at)))}catch{return G.pod}}
+async function papiry(){
+ const nacti=async(t,ted)=>{try{const {data:p,error}=await sb.from(t).select('*').order('created_at',{ascending:false});return error||!Array.isArray(p)?ted:p.sort((a,b)=>String(b.created_at).localeCompare(String(a.created_at)))}catch{return ted}};
+ const [p,v]=await Promise.all([nacti('vystroj_podpisy',G.pod),nacti('vystroj_vraceni',G.vrac)]),zm=p.length!==G.pod.length||v.length!==G.vrac.length;G.pod=p;G.vrac=v;return zm;
+}
 const stejny=(g,x)=>x.id===g.id&&['typ','vel','inv','od'].every(k=>(x[k]||'')===(g[k]||''));
-const podpisK=g=>G.pod.find(p=>p.clen===g.clen&&p.polozky.some(x=>stejny(g,x)));
+// první vrácení kusu po daném podpisu; podpis platí, jen dokud ho člen nevrátil
+const vracP=(x,p)=>G.vrac.filter(r=>r.clen===p.clen&&r.created_at>p.created_at&&r.polozky.some(y=>y.id===x.id)).at(-1);
+const podpisK=g=>G.pod.find(p=>p.clen===g.clen&&p.polozky.some(x=>stejny(g,x))&&!vracP(g,p));
 const nepodep=()=>(G.rows||[]).filter(g=>g.clen&&g.stav!=='vyrazeno'&&data.tym.some(m=>m.id===g.clen)&&!podpisK(g));
 const dnePod=p=>day(new Date(p.created_at).toLocaleDateString('sv-SE',{timeZone:'Europe/Prague'}));
-const kdeTed=(x,p)=>{const g=(G.rows||[]).find(r=>r.id===x.id);if(!g)return 'smazáno z evidence';if(g.clen===p.clen&&(g.od||'')===(x.od||''))return g.stav==='vyrazeno'?'vyřazeno':'má u sebe';const h=(g.historie||[]).filter(h=>h.clen===p.clen&&(h.od||'')===(x.od||'')).at(-1);return h?'vráceno '+(h.do?day(h.do):''):g.clen===p.clen?'má u sebe (jiné datum)':'nemá u sebe'};
+const kdeTed=(x,p)=>{const v=vracP(x,p);if(v&&window.Sekce)return Sekce.vracTxt(v,x);const g=(G.rows||[]).find(r=>r.id===x.id);if(!g)return 'smazáno z evidence';if(g.clen===p.clen&&(g.od||'')===(x.od||''))return g.stav==='vyrazeno'?'vyřazeno':'má u sebe';const h=(g.historie||[]).filter(h=>h.clen===p.clen&&(h.od||'')===(x.od||'')).at(-1);return h?'vráceno '+(h.do?day(h.do):''):g.clen===p.clen?'má u sebe (jiné datum)':'nemá u sebe'};
 async function loadGear(force){
  if(G.busy||(G.rows&&!force)||(G.err&&!force)||typeof sb==='undefined'||!sb)return;G.busy=true;
  const {data:d,error}=await sb.from('vystroj').select('*').then(x=>x,e=>({error:e}));
- if(!error)G.pod=await podpisy();
+ if(!error)await papiry();
  G.busy=false;G.err=error?'Výstroj se nepodařilo načíst.':'';if(!error)G.rows=(d||[]).map(x=>({...x.data,id:x.id}));
  if(page_()&&!$('#dlg').open)render();
 }
 async function obnov(){
  if(!canWrite||!G.rows||G.busy)return {};const {data:d,error}=await sb.from('vystroj').select('*');if(error||!d)return {};
- const np=await podpisy(),pz=np.length!==G.pod.length;G.pod=np;
+ const pz=await papiry();
  const n=d.map(x=>({...x.data,id:x.id})),o=l=>JSON.stringify(l.slice().sort((a,b)=>a.id<b.id?-1:1).map(x=>Object.keys(x).sort().map(k=>[k,x[k]])));if(o(n)===o(G.rows))return {zmena:pz};G.rows=n;return {zmena:true};
 }
 // otevře admin panel rovnou na dané části a rozbalí v ní oddíl
@@ -159,10 +170,10 @@ function gearCard(){
  let b='';const grp=(t,l,jm,pr)=>'<div class="gg"><h4>'+t+'</h4>'+(l.length?'<div class="grl">'+l.sort(radG).map(g=>gearRow(g,jm)).join('')+'</div>':'<p class="mut small">'+(pr||'Nic nemá zapsané.')+'</p>')+'</div>';
  const vid=G.rows.filter(hit);
  if(G.f==='clen'){const l=data.tym.slice().sort((a,b)=>String(a.name).localeCompare(String(b.name),'cs')).map(m=>[m,vid.filter(g=>g.clen===m.id)]).filter(([m,x])=>x.length||!q||m.name.toLowerCase().includes(q));
-  b=l.map(([m,x])=>grp(esc(m.name)+chybiS(m.id)+' <button class="small" data-gearset="'+esc(m.id)+'" aria-label="Vydat výstroj: '+esc(m.name)+'">+ Vydat</button>',x)).join('')||'<p class="mut">Nic neodpovídá hledání.</p>'}
+  b=l.map(([m,x])=>grp(esc(m.name)+chybiS(m.id)+' <button class="small" data-gearset="'+esc(m.id)+'" aria-label="Vydat výstroj: '+esc(m.name)+'">+ Vydat</button>'+(x.some(g=>g.stav!=='vyrazeno')?' <button class="small" data-gearzpet="'+esc(m.id)+'" aria-label="Převzít zpět: '+esc(m.name)+'">Převzít zpět</button>':''),x)).join('')||'<p class="mut">Nic neodpovídá hledání.</p>'}
  else if(G.f==='typ'){const ts=[...new Set(vid.filter(g=>g.stav!=='vyrazeno').map(g=>g.typ))].sort((a,b)=>typI(a)-typI(b));b=ts.map(t=>grp(esc(t),vid.filter(g=>g.typ===t&&g.stav!=='vyrazeno'),true)).join('')||'<p class="mut">Zatím tu nic není.</p>'}
  else if(G.f==='kontrola'){const l=vid.filter(g=>g.dalsi&&g.stav!=='vyrazeno').sort((a,b)=>a.dalsi.localeCompare(b.dalsi));b=l.length?'<div class="grl">'+l.map(g=>'<button class="gr '+stavK(g)+'" data-gear="'+esc(g.id)+'"><b>'+day(g.dalsi)+'</b><span>'+esc([g.typ,clenJ(g.clen)||'sklad',popisG(g)].filter(Boolean).join(' · '))+'</span></button>').join('')+'</div>':'<p class="mut">U žádného kusu není zapsaný termín příští kontroly.</p>'}
- else if(G.f==='podpisy'){const l=G.pod.filter(p=>!q||[p.jmeno,...p.polozky.flatMap(x=>[x.typ,x.vel,x.inv])].join(' ').toLowerCase().includes(q));b=l.length?'<div class="grl">'+l.map(p=>'<button class="gr" data-gearpod="'+esc(p.id)+'"><b>'+esc(p.jmeno)+'</b><span>'+dnePod(p)+' · '+esc(p.polozky.map(x=>x.typ||'Výstroj').join(', '))+'</span></button>').join('')+'</div>':'<p class="mut">Zatím nikdo nic nepodepsal. Členové podepisují na svém telefonu v části Moje výstroj.</p>'}
+ else if(G.f==='podpisy'){const l=G.pod.filter(p=>!q||[p.jmeno,...p.polozky.flatMap(x=>[x.typ,x.vel,x.inv])].join(' ').toLowerCase().includes(q));b=l.length?'<div class="grl">'+l.map(p=>'<button class="gr" data-gearpod="'+esc(p.id)+'"><b>'+esc(p.jmeno)+'</b><span>'+dnePod(p)+' · '+esc(p.polozky.map(x=>x.typ||'Výstroj').join(', '))+'</span></button>').join('')+'</div>':'<p class="mut">Zatím nikdo nic nepodepsal. Členové podepisují na svém telefonu v části Moje výstroj.</p>';const v=G.vrac.filter(r=>!q||[r.jmeno,r.prevzal,...r.polozky.flatMap(x=>[x.typ,x.vel,x.inv,x.pozn])].join(' ').toLowerCase().includes(q));if(v.length)b+='<div class="gg"><h4>Vrácené</h4>'+v.map(r=>'<div class="pk-row"><div><b>'+esc(r.jmeno)+'</b> · '+day(r.datum)+' · převzal/a '+esc(r.prevzal)+'<br><span class="mut small">'+esc(r.polozky.map(x=>window.Sekce?Sekce.popisV(x):x.typ).join(', '))+'</span></div></div>').join('')+'</div>'}
  else b=grp('Na skladě',vid.filter(g=>!g.clen&&g.stav!=='vyrazeno'),false,'Všechno je rozdané.')+grp('Vyřazené',vid.filter(g=>g.stav==='vyrazeno'),true,'Nic vyřazeného.');
  return card('🧰 Výstroj členů','<p class="mut small">Kdo má co půjčené, velikosti, inventární čísla, kontroly a výměny. Klepnutím na kus ho upravíš.</p>'+add+
   (G.rows.length?'<div class="tiles">'+tile('📦','Kusů celkem',akt.length)+tile('👥','Rozdané',akt.filter(g=>g.clen).length)+tile('🔧','Ke kontrole',akt.filter(g=>stavK(g)).length)+tile('✏️','Nepodepsané',nepodep().length)+'</div>'+pripP()+seg+'<input type="search" data-gearq placeholder="Hledat jméno, číslo, velikost" aria-label="Hledat ve výstroji" value="'+esc(G.q)+'" style="width:100%;margin:4px 0 8px">'+'<div id="gearb">'+b+'</div>'+(downloads?'<div class="row"><button data-gearxls>📊 Stáhnout do Excelu</button></div><p class="small" id="gearmsg" role="status"></p>':''):'<p>Zatím tu nic není zapsané. Začni tlačítkem „Vydat výstroj členovi“, najednou mu zapíšeš všechno od dresu po tričko.</p>'));
@@ -173,6 +184,36 @@ const pripP=()=>{const n=komuP().length;return n?'<div class="row"><button data-
 async function gearPrip(b){
  const l=komuP(),m=$('#gearpm');if(!l.length||!window.Sekce||!confirm('Poslat upozornění těm, kdo ještě nepodepsali výstroj? ('+l.map(x=>x.name).join(', ')+')'))return;
  b.disabled=true;m.textContent='Odesílám…';const t=await Sekce.posli(l.map(x=>x.id),'Podepiš půjčenou výstroj','Máš od sboru půjčené věci, které čekají na tvůj podpis. Klepni, zkontroluj je a podepiš.','/#vystroj');b.disabled=false;m.textContent=t;
+}
+// zpráva členovi po vydání nebo vrácení; když ji nedostane, správce to hned ví
+const ucetMa=id=>!window.Pokuty||!Pokuty.state.loaded||Pokuty.state.ucty.some(u=>u.clen===id);
+const vyjm=l=>l.length<=3?l.map(g=>g.typ||'výstroj').join(', '):l.slice(0,2).map(g=>g.typ||'výstroj').join(', ')+' a další '+(l.length-2)+(l.length-2<5?' věci':' věcí');
+async function zprava(clen,nadpis,text,co){
+ const j=clenJ(clen)||'Člen',rekni=t=>window.Extra&&Extra.flash&&Extra.flash(t);
+ if(!ucetMa(clen)){rekni('ℹ️ '+j+' nemá účet na webu, '+co.bez);return}
+ try{(await Extra.pushTo(clen,nadpis,text.slice(0,160),'/#vystroj'))?rekni('📣 Zpráva odeslaná: '+j):rekni('ℹ️ '+j+' nemá zapnutá upozornění. '+co.vyp)}catch{rekni('Zpráva se nepodařila odeslat. '+co.vyp)}
+}
+const vydano=(clen,l)=>zprava(clen,'Půjčená výstroj k podpisu','Máš od sboru: '+vyjm(l)+'. Klepni, zkontroluj to a podepiš.',{bez:'takže výstroj nemůže podepsat.',vyp:'Dej vědět jinak, ať to podepíše v Moje výstroj.'});
+// převzetí zpět: databáze zapíše vrácení (nejde změnit) a kusy přesune na sklad; vrací text chyby
+async function vratit(clen,l,datum){
+ const {error}=await sb.rpc('prevezmi_vystroj',{p_clen:clen,p_polozky:l.map(g=>({id:g.id,typ:g.typ||'',vel:g.vel||'',inv:g.inv||'',od:g.od||'',pozn:g.vpozn||''})),p_datum:datum||today}).then(x=>x,e=>({error:e}));
+ const {data:d,error:e2}=await sb.from('vystroj').select('*').then(x=>x,e=>({error:e}));if(!e2&&d)G.rows=d.map(x=>({...x.data,id:x.id}));await papiry();
+ if(error)return /ZMENA/.test(error.message||'')?'Výstroj se mezitím změnila. Zavři okno a zkus to znovu.':'Uložení se nepovedlo. Zkus to znovu.';
+ const ja=window.Pokuty&&Pokuty.state.me?clenJ(Pokuty.state.me):'';zprava(clen,'Výstroj vrácená',(ja||'Správce')+' převzal zpět: '+vyjm(l)+'. Potvrzení máš v Moje výstroj.',{bez:'potvrzení o vrácení uvidíš v Podpisech.',vyp:'Potvrzení uvidí v Moje výstroj.'});return '';
+}
+const ptejV=(clen,l)=>confirm('Převzal jsi zpět od: '+clenJ(clen)+'?\n\n'+l.map(g=>'• '+(window.Sekce?Sekce.popisV({...g,pozn:g.vpozn||''}):g.typ)).join('\n')+'\n\nPo uložení to nejde změnit ani smazat.');
+function prevzit(id){
+ const l=G.rows.filter(g=>g.clen===id&&g.stav!=='vyrazeno').sort(radG),d=$('#dlg');if(!l.length)return;
+ d.innerHTML='<h2>Převzít zpět</h2><p><b>'+esc(clenJ(id))+'</b> <span class="mut">vrací:</span></p><form id="gzf" autocomplete="off">'+l.map((g,i)=>'<div class="gzr"><label class="zas"><input type="checkbox" name="k'+i+'"> <span><b>'+esc(g.typ||'Výstroj')+'</b>'+(popisG(g)?' <span class="mut small">'+esc(popisG(g))+'</span>':'')+(podpisK(g)?'':' <span class="small pk-red">nepodepsané</span>')+'</span></label><label class="small" data-gzp="'+i+'" hidden>Stav (nepovinné)<input name="p'+i+'" maxlength="120" placeholder="např. roztržený rukáv"></label></div>').join('')+
+  (l.length>1?'<div class="row"><button type="button" class="small" data-gzall>Vrací všechno</button></div>':'')+'<label class="gzd">Vráceno dne<input type="date" name="datum" value="'+today+'" max="'+today+'" required></label><p class="mut small">Člen to uvidí u svého podpisu a přijde mu zpráva. Po uložení to nejde změnit ani smazat.</p><p id="err" class="err" role="alert"></p><div class="row"><button class="pri">Převzít</button><button type="button" data-close>Zrušit</button></div></form>';
+ const f=$('#gzf'),st=()=>l.forEach((g,i)=>f.querySelector('[data-gzp="'+i+'"]').hidden=!f.elements['k'+i].checked);
+ f.addEventListener('change',()=>{$('#err').textContent='';st()});f.querySelector('[data-gzall]')?.addEventListener('click',()=>{l.forEach((g,i)=>f.elements['k'+i].checked=true);st()});
+ f.onsubmit=async e=>{
+  e.preventDefault();const b=f.querySelector('.pri');if(b.disabled)return;const v=l.map((g,i)=>({...g,vpozn:f.elements['p'+i].value.trim(),ano:f.elements['k'+i].checked})).filter(g=>g.ano);
+  if(!v.length)return $('#err').textContent='Zaškrtni aspoň jeden kus.';if(!ptejV(id,v))return;
+  b.disabled=true;$('#err').textContent='';const er=await vratit(id,v,f.elements.datum.value);if(er){b.disabled=false;$('#err').textContent=er;return}d.close();render();
+ };
+ if(!d.open)d.showModal();
 }
 const chybiS=id=>{const m=TYPY.filter(t=>!G.rows.some(g=>g.clen===id&&g.typ===t&&g.stav!=='vyrazeno'));return m.length&&m.length<TYPY.length?' <span class="mut small">chybí: '+esc(m.join(', ').toLowerCase())+'</span>':''};
 const nid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
@@ -206,9 +247,12 @@ function gearDlg(id){
   const typ=f.typ.value,o={...g,typ,vel:f.vel.value.trim(),inv:f.inv.value.trim(),dalsi:f.dalsi.value,stav:f.stav.value,pozn:f.pozn.value.trim(),kontroly:kon,historie:(g.historie||[]).slice()};
   const novy=f.clen.value,vr=f.do.value;
   if(o.inv&&G.rows.some(x=>x.id!==id&&x.typ===typ&&String(x.inv||'').toLowerCase()===o.inv.toLowerCase()&&x.stav!=='vyrazeno')&&btn.dataset.jo!=='1'){btn.dataset.jo='1';$('#err').textContent='Stejné inventární číslo už má jiný kus ('+typ.toLowerCase()+'). Uložíš to přesto? Klepni na Uložit znovu.';return}
-  if(g.clen&&(novy!==g.clen||vr))o.historie.push({clen:g.clen,jmeno:clenJ(g.clen),od:g.od||'',do:vr||today});
+  // podepsaný kus: vrácení se zapíše i jako potvrzení pro člena
+  const pryc=g.clen&&(novy!==g.clen||vr),pap=pryc&&id&&podpisK(g);
+  if(pap){if(!ptejV(g.clen,[g]))return;btn.disabled=true;const er=await vratit(g.clen,[g],vr);if(er){btn.disabled=false;$('#err').textContent=er;return}o.historie=(G.rows.find(x=>x.id===id)||{}).historie||o.historie}
+  else if(pryc)o.historie.push({clen:g.clen,jmeno:clenJ(g.clen),od:g.od||'',do:vr||today});
   if(vr&&(novy===g.clen||!novy)){o.clen='';o.od='';o.vraceno=vr}else{o.clen=novy;o.od=novy?(novy!==g.clen&&f.od.value===(g.od||'')&&id?today:f.od.value):'';if(!novy&&g.clen)o.vraceno=today}
-  btn.disabled=true;try{await saveGear(id||nid(),o);d.close();render()}catch{btn.disabled=false;$('#err').textContent='Uložení se nepovedlo. Zkus to znovu.'}
+  btn.disabled=true;const kid=id||nid(),mel=id&&!!podpisK(g);try{await saveGear(kid,o);d.close();render();if(o.clen&&o.stav!=='vyrazeno'&&!podpisK({...o,id:kid})&&(o.clen!==g.clen||mel))vydano(o.clen,[o])}catch{btn.disabled=false;$('#err').textContent='Uložení se nepovedlo. Zkus to znovu.'}
  };
  if(!d.open)d.showModal();
 }
@@ -219,7 +263,7 @@ function gearSet(komu){
   '<p id="err" class="err" role="alert"></p><div class="row"><button class="pri">Uložit</button><button type="button" data-close>Zrušit</button></div></form>';
  $('#gsf').onsubmit=async e=>{e.preventDefault();const f=e.target,b=f.querySelector('.pri'),l=TYPY.map((t,i)=>[t,i]).filter(([,i])=>f['z'+i].checked);
   if(!f.clen.value){f.querySelector('.gcl').scrollIntoView({block:'center'});return $('#err').textContent='Nahoře klepni na jméno, komu výstroj vydáváš.'}if(!l.length)return $('#err').textContent='Zaškrtni aspoň jeden kus.';
-  b.disabled=true;let ok=0;try{for(const [t,i] of l){await saveGear(nid(),{typ:t,vel:f['v'+i].value.trim(),inv:f['n'+i].value.trim(),clen:f.clen.value,od:f.od.value,dalsi:f.dalsi.value,stav:'',pozn:'',kontroly:[],historie:[]});f['z'+i].checked=false;ok++}d.close();render()}
+  b.disabled=true;let ok=0;const komuV=f.clen.value,dane=l.map(([t])=>({typ:t}));try{for(const [t,i] of l){await saveGear(nid(),{typ:t,vel:f['v'+i].value.trim(),inv:f['n'+i].value.trim(),clen:f.clen.value,od:f.od.value,dalsi:f.dalsi.value,stav:'',pozn:'',kontroly:[],historie:[]});f['z'+i].checked=false;ok++}d.close();render();vydano(komuV,dane)}
   catch{b.disabled=false;$('#err').textContent=(ok?'Uložily se jen některé kusy ('+ok+'), zaškrtnuté ještě chybí.':'Uložení se nepovedlo.')+' Zkus to znovu.'}};
  if(!d.open)d.showModal();
 }
@@ -322,6 +366,7 @@ document.addEventListener('click',async e=>{
  if(q('[data-gearnew]'))return gearDlg('');if(b=q('[data-gearset]'))return gearSet(b.dataset.gearset);
  if(b=q('[data-gcl]')){const g=b.closest('.gcl');g.querySelector('input').value=b.dataset.gcl;g.querySelectorAll('[data-gcl]').forEach(x=>x.setAttribute('aria-pressed',x===b));const er=$('#err');if(er)er.textContent='';return}if(q('[data-gearxls]'))return gearXls();
  if(q('[data-gearref]')){G.err='';loadGear(true);return}
+ if(b=q('[data-gearzpet]')){prevzit(b.dataset.gearzpet);return}
  if(b=q('[data-gearprip]')){gearPrip(b);return}
  if(b=q('[data-gearpod]')){const p=G.pod.find(x=>x.id===b.dataset.gearpod);if(p&&window.Sekce)Sekce.podpisDlg(p,kdeTed);return}
  if(b=q('[data-gearf]')){G.f=b.dataset.gearf;render()}

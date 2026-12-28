@@ -75,11 +75,12 @@ function page(){
 // ===== vyplnění řádku (čas, umístění, kdo chyběl) =====
 function edit(id){
  const r=data.zavody.find(x=>x.id===id);if(!r||!canWrite)return;
- const l=lineup(r);let znam=l.length>0;const chyb=new Set((chybeli(r)||[]).map(m=>m.id)),zask=new Set(stridaci().filter(m=>l.includes(m.id)).map(m=>m.id));
+ const slib=!lineup(r).length&&window.Sekce&&zacala(r)?Sekce.slibili(r):[],l=slib.length?slib:lineup(r);let znam=l.length>0; // po závodě se předvyplní ti, co napsali „přijdu“
+ const chyb=new Set(l.length?zaklad().filter(m=>!l.includes(m.id)).map(m=>m.id):[]),zask=new Set(stridaci().filter(m=>l.includes(m.id)).map(m=>m.id));
  const d=$('#dlg'),ch=(set,m,t)=>'<button type="button" class="rzch" data-'+t+'="'+esc(m.id)+'" aria-pressed="'+set.has(m.id)+'">'+esc(m.name)+'</button>',num=v=>v==null||v===''?'':esc(String(v).replace('.',','));
  d.innerHTML='<h2>✏️ '+esc(r.name)+'</h2><p class="mut small">'+esc(den(r))+(zac(r)?' · '+esc(zac(r)):'')+' · '+esc(leagueLabel(r)||'')+'</p><form id="rzf" autocomplete="off"><div class="rzg"><label>Levý proud (s)<input name="left" inputmode="decimal" value="'+num(r.left)+'"></label><label>Pravý proud (s)<input name="right" inputmode="decimal" value="'+num(r.right)+'"></label><label>Umístění<input name="rank" inputmode="numeric" value="'+num(r.rank)+'"></label></div>'+
   '<label class="npl"><input type="checkbox" name="np"'+(r.np?' checked':'')+'> Neplatný pokus (NP)</label>'+
-  '<h3>Kdo chyběl</h3><p class="mut small" id="rzst"></p><div class="rzl">'+zaklad().map(m=>ch(chyb,m,'rzc')).join('')+'</div><div class="row"><button type="button" class="small" data-rzall>Byli všichni</button></div>'+
+  '<h3>Kdo chyběl</h3>'+(slib.length?'<p class="small" data-slib><b>Předvyplněno podle odpovědí v Přijdu / nepřijdu.</b> Zkontroluj to a ulož.</p>':'')+'<p class="mut small" id="rzst"></p><div class="rzl">'+zaklad().map(m=>ch(chyb,m,'rzc')).join('')+'</div><div class="row"><button type="button" class="small" data-rzall>Byli všichni</button></div>'+
   (stridaci().length?'<h3>Zaskočil náhradník</h3><div class="rzl">'+stridaci().map(m=>ch(zask,m,'rzz')).join('')+'</div>':'')+POSTY_BOX+
   '<p id="err" class="err" role="alert"></p><div class="row"><button class="pri">Uložit</button><button type="button" data-close>Zrušit</button></div></form>';
  const st=()=>{$('#rzst').textContent=!znam?'Zatím nezapsáno. Klepni na jména, kdo nejel, nebo na „Byli všichni“.':chyb.size?'Chybí: '+chyb.size+'. Ostatní se zapíšou do sestavy.':'Nikdo nechyběl.'};st();

@@ -53,6 +53,8 @@ const gap=r=>winT(r)!=null&&time(r)!=null?Math.round((time(r)-winT(r))*1000)/100
 // docházka a absence se počítají jen aktuální sestavě (záložní nikdy); jednotlivce jde vypnout v úpravě člena
 const zalozni=m=>m.squad?m.squad==='zalozni':m.role==='Náhradník',skipAbs=m=>zalozni(m)||m.skipAbsence==='ano';
 const going=r=>Array.isArray(r.going)?r.going:[];
+// akce už začala (docházka a sestava se předvyplní z odpovědí až potom)
+const zacala=r=>{if(r.date!==today)return r.date<today;const m=/^(\d{1,2}):(\d{2})$/.exec(r.start||''),n=new Date();return !m||n.getHours()*60+n.getMinutes()>=m[1]*60+ +m[2]};
 let predtim='';addEventListener('hashchange',e=>{const o=e.oldURL.split('#')[1]||'';if(!/^(rozpis|sezona)/.test(o))predtim=o});
 const zpetSem=vzdy=>{const a=predtim==='sprava'&&canWrite;return a||vzdy?'<div class="row sz-bar zpet"><a class="btn" href="#'+(a?'sprava':'kalendar')+'">← Zpět do '+(a?'admin panelu':'kalendáře')+'</a></div>':''};
 const page=()=>{const p=pageRaw();return p==='dashboard'||p==='sezona'||(p==='sprava'&&canWrite)||(p!=='sprava'&&see('tab_'+p))?p:'dashboard'};
@@ -249,7 +251,7 @@ async function save(filename,blob){
  try{await downloads.save({filename,data:blob});return true}catch{return false}
 }
 // Zbytek databáze do zálohy (co web nemá načtené pořád). Hesla, klíče a seznam správců v záloze nejsou.
-const BACKUP_T=[['pokuty','id','pokuty'],['pokladna','id','pokladna'],['pokuty_katalog','id','sazebník pokut'],['pokuty_ucty','email','účty členů'],['hlasky','id','hlášky'],['hlasky_srdce','id','srdíčka u hlášek'],['hlasy','id','hlasy do Oscarů'],['hra','id','reakční hra'],['skore','id','žebříčky her'],['fandeni','id','fandění'],['nabor','id','zájemci o nábor'],['zpetna_vazba','id','zpětná vazba'],['navstevnost','den','návštěvnost'],['vystroj','id','výstroj členů'],['pokuty_namitky','id','nesouhlasy s pokutou'],['zimni_vyzva','id','zimní výzva'],['fotky_clenu','id','fotky ke schválení'],['ucast','created_at','kdo přijde'],['ankety','id','ankety'],['ankety_hlasy','created_at','hlasy v anketách'],['vystroj_podpisy','id','podpisy výstroje']];
+const BACKUP_T=[['pokuty','id','pokuty'],['pokladna','id','pokladna'],['pokuty_katalog','id','sazebník pokut'],['pokuty_ucty','email','účty členů'],['hlasky','id','hlášky'],['hlasky_srdce','id','srdíčka u hlášek'],['hlasy','id','hlasy do Oscarů'],['hra','id','reakční hra'],['skore','id','žebříčky her'],['fandeni','id','fandění'],['nabor','id','zájemci o nábor'],['zpetna_vazba','id','zpětná vazba'],['navstevnost','den','návštěvnost'],['vystroj','id','výstroj členů'],['pokuty_namitky','id','nesouhlasy s pokutou'],['zimni_vyzva','id','zimní výzva'],['fotky_clenu','id','fotky ke schválení'],['ucast','created_at','kdo přijde'],['ankety','id','ankety'],['ankety_hlasy','created_at','hlasy v anketách'],['vystroj_podpisy','id','podpisy výstroje'],['vystroj_vraceni','id','vrácená výstroj']];
 async function backupRest(){
  const out={},bad=[];
  await Promise.all(BACKUP_T.map(async([t,k,n])=>{
@@ -1309,6 +1311,7 @@ function postyBox(box,r,ids){
 }
 function openForm(k,rec={},quick=false){
  armed=false;const isRace=k==='zavody',jedePred=!isRace||quick?[]:window.Sekce?Sekce.kdoJede(rec):going(rec); // kdo podle odpovědí členů přijede
+ const poAkci=isRace&&rec.id&&window.Sekce&&zacala(rec),slib=poAkci&&!lineup(rec).length?Sekce.slibili(rec):[]; // zápis po akci: předvyplnit ty, co napsali „přijdu“
  const field=([n,l,t='text'])=>{
   let v=n==='np'?(rec.np?'ano':'ne'):String(rec[n]??'');
   if(!rec.id&&n==='league')v='Pohárová soutěž';
@@ -1329,7 +1332,7 @@ function openForm(k,rec={},quick=false){
  (isRace&&!rec.id&&!quick?'<label data-f="repeatUntil" class="full">🔁 Opakovat každý týden až do (nepovinné)<input type="date" name="repeatUntil"><span class="small mut" id="rephint">Nech prázdné, když jde o jeden trénink.</span></label>':'')+
  (k==='tym'&&data.odznaky.some(b=>!metric[b.metric])?'<div class="full"><p class="mut small">Ručně přidělené odznaky</p><div class="checks">'+badges2().filter(b=>!metric[b.metric]).map(b=>'<label data-bezikon><input type="checkbox" name="badges" value="'+esc(b.id)+'"'+(Array.isArray(rec.badges)&&rec.badges.includes(b.id)?' checked':'')+'>'+esc(b.icon||'🎖️')+' '+esc(b.name)+'</label>').join('')+'</div></div>':'')+
  (isRace&&!quick?'<div class="full" data-goingbox><p class="mut small">Kdo jede (docházka předem)</p><div class="checks">'+data.tym.map(m=>{const ne=window.Sekce&&rec.id?Sekce.nejede(rec,m.id):'';return '<label><input type="checkbox" name="going" value="'+esc(m.id)+'"'+(jedePred.includes(m.id)?' checked':'')+'>'+esc(m.name)+(ne?' <span class="small pk-red">('+esc(ne)+')</span>':'')+'</label>'}).join('')+'</div>'+(window.Sekce?'<p class="mut small">Vyplňuje se samo podle toho, co členové napíšou v Přijdu / nepřijdu. Můžeš to i změnit.</p>':'')+'</div>':'')+
- (isRace?'<div class="full"><p class="mut small" data-lineuplbl>Sestava na startu</p><div class="checks">'+(data.tym.slice().sort(podlePostu()).map(m=>'<label><input type="checkbox" name="lineup" value="'+esc(m.id)+'"'+(lineup(rec).includes(m.id)?' checked':'')+'>'+esc(m.name)+'</label>').join('')||'<span class="mut small">Nejdřív přidejte členy v záložce Náš tým.</span>')+'</div></div>'+POSTY_BOX:'')+
+ (isRace?'<div class="full"><p class="mut small" data-lineuplbl>Sestava na startu</p><div class="checks">'+(data.tym.slice().sort(podlePostu()).map(m=>{const ne=poAkci?Sekce.nejede(rec,m.id):'';return '<label><input type="checkbox" name="lineup" value="'+esc(m.id)+'"'+(lineup(rec).includes(m.id)||slib.includes(m.id)?' checked':'')+'>'+esc(m.name)+(ne?' <span class="small pk-red">(omluva: '+esc(ne)+')</span>':'')+'</label>'}).join('')||'<span class="mut small">Nejdřív přidejte členy v záložce Náš tým.</span>')+'</div>'+(slib.length?'<p class="small" data-slib><b>Předvyplněno podle toho, kdo napsal „přijdu“.</b> Oprav, kdo nakonec nepřišel, a ulož to.</p>':'')+'</div>'+POSTY_BOX:'')+
  '<div class="row full"><button class="pri">Uložit</button><button type="button" data-close>Zrušit</button>'+(!isRace&&k!=='nastaveni'&&rec.id?'<button type="button" data-del="'+k+'/'+esc(rec.id)+'">'+(k==='tym'?'Smazat člena':k==='aktuality'?'Smazat aktualitu':k==='partneri'?'Smazat partnera':k==='galerie'?'Smazat z galerie':'Smazat odznak')+'</button>':'')+'</div><p id="err" class="full" role="alert"></p></form>';
  if(!$('#dlg').open)$('#dlg').showModal();
  if(isRace)rememberRace(rec);

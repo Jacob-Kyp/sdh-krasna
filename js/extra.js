@@ -575,5 +575,5 @@ document.addEventListener('click',async e=>{
 let ft=0;
 new MutationObserver(()=>{clearTimeout(ft);ft=setTimeout(()=>{if(!document.getElementById('xnav'))navPlace();fillWeekly();linkPush();planVyzvy();badge()},120)}).observe(document.body,{childList:true,subtree:true});
 document.addEventListener('DOMContentLoaded',navPlace);if(document.readyState!=='loading')navPlace();
-window.Extra={pushState,standalone,obnovZar,badge,bezUpozorneni,pushHint,pushTo,devicesCard,fineAdded,finePaid,raceSaved,banner,weeklyCard,tools,weeklyText};
+window.Extra={flash,pushState,standalone,obnovZar,badge,bezUpozorneni,pushHint,pushTo,devicesCard,fineAdded,finePaid,raceSaved,banner,weeklyCard,tools,weeklyText};
 })();

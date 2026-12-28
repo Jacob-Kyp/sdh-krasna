@@ -9,7 +9,7 @@ const clen=id=>data.tym.find(m=>m.id===id),jm=m=>m?m.nick||m.name:'?';
 const lidi=()=>data.tym.filter(m=>!zalozni(m));
 const kc=n=>String(Math.round(+n||0)).replace(/\B(?=(\d{3})+(?!\d))/g,'\u00a0')+'\u00a0Kč';
 const D=()=>$('#dlg'),otevri=h=>{D().innerHTML=h;if(!D().open)D().showModal()};
-const S={uc:null,lh:null,ne:'',nt:'',ank:null,hl:null,vys:null,pod:null,busy:false,err:'',msg:'',vse:false};
+const S={uc:null,lh:null,ne:'',nt:'',ank:null,hl:null,vys:null,pod:null,vrac:null,busy:false,err:'',msg:'',vse:false};
 // dnešní akce zmizí hodinu po začátku
 const poHodine=r=>{if(r.date!==today||!cas(r))return false;const [h,m]=r.start.split(':').map(Number),n=new Date();return n.getHours()*60+n.getMinutes()>h*60+m+60};
 const akce=()=>data.zavody.filter(r=>r.date>=today&&(training(r)||!ran(r))&&!poHodine(r)).sort(byDate);
@@ -21,10 +21,11 @@ const cas=r=>/^\d{1,2}:\d{2}$/.test(r.start||'')?r.start:'';
 
 // ----- načtení -----
 async function stahni(){
- const ids=akce().map(r=>r.id),q=[ids.length?sb.from('ucast').select('*').in('zavod',ids):Promise.resolve({data:[]}),sb.from('ankety').select('*').order('created_at',{ascending:false}),sb.from('ankety_hlasy').select('*'),ja()?sb.rpc('moje_vystroj'):Promise.resolve({data:[]}),sb.rpc('ucast_lhuty'),ja()?sb.from('vystroj_podpisy').select('*').eq('clen',ja()).order('created_at',{ascending:false}):Promise.resolve({data:[]})];
- const [u,a,h,v,l,p]=await Promise.all(q.map(x=>Promise.resolve(x).then(y=>y,()=>({error:1}))));
+ // i proběhlé akce bez zapsané sestavy, aby se docházka předvyplnila z odpovědí
+ const ids=[...new Set([...akce(),...data.zavody.filter(r=>r.date<=today&&zaDni(r.date)>=-60&&!lineup(r).length)].map(r=>r.id))],q=[ids.length?sb.from('ucast').select('*').in('zavod',ids):Promise.resolve({data:[]}),sb.from('ankety').select('*').order('created_at',{ascending:false}),sb.from('ankety_hlasy').select('*'),ja()?sb.rpc('moje_vystroj'):Promise.resolve({data:[]}),sb.rpc('ucast_lhuty'),ja()?sb.from('vystroj_podpisy').select('*').eq('clen',ja()).order('created_at',{ascending:false}):Promise.resolve({data:[]}),ja()?sb.from('vystroj_vraceni').select('*').eq('clen',ja()).order('created_at',{ascending:false}):Promise.resolve({data:[]})];
+ const [u,a,h,v,l,p,w]=await Promise.all(q.map(x=>Promise.resolve(x).then(y=>y,()=>({error:1}))));
  const o={};if(!u.error&&Array.isArray(u.data))o.uc=u.data;if(!a.error&&Array.isArray(a.data))o.ank=a.data.sort((x,y)=>String(y.created_at).localeCompare(String(x.created_at)));if(!h.error&&Array.isArray(h.data))o.hl=h.data;if(!v.error&&Array.isArray(v.data))o.vys=v.data;
- if(!l.error&&Array.isArray(l.data))o.lh=Object.fromEntries(l.data.map(x=>[x.zavod,x]));if(!p.error&&Array.isArray(p.data))o.pod=p.data.sort((x,y)=>String(y.created_at).localeCompare(String(x.created_at)));
+ if(!l.error&&Array.isArray(l.data))o.lh=Object.fromEntries(l.data.map(x=>[x.zavod,x]));if(!w.error&&Array.isArray(w.data))o.vrac=w.data.sort((x,y)=>String(y.created_at).localeCompare(String(x.created_at)));if(!p.error&&Array.isArray(p.data))o.pod=p.data.sort((x,y)=>String(y.created_at).localeCompare(String(x.created_at)));
  o.err=u.error||a.error||h.error||v.error?'Něco se nepodařilo načíst. Zkontroluj připojení a otevři stránku znovu.':'';return o;
 }
 async function load(){
@@ -34,10 +35,10 @@ async function load(){
 }
 const chci=()=>{if(!S.nacteno&&!S.busy)queueMicrotask(load)};
 async function obnov(){
- if(!S.nacteno||S.busy||!session||!smi())return {};const o=()=>JSON.stringify([S.uc,S.lh,S.ank,S.hl,S.vys,S.pod]),pred=o();
+ if(!S.nacteno||S.busy||!session||!smi())return {};const o=()=>JSON.stringify([S.uc,S.lh,S.ank,S.hl,S.vys,S.pod,S.vrac]),pred=o();
  try{Object.assign(S,await stahni())}catch{return {}}menu();return {zmena:o()!==pred};
 }
-function reset(){Object.assign(S,{uc:null,lh:null,ne:'',nt:'',ank:null,hl:null,vys:null,pod:null,nacteno:false,err:'',msg:'',vse:false})}
+function reset(){Object.assign(S,{uc:null,lh:null,ne:'',nt:'',ank:null,hl:null,vys:null,pod:null,vrac:null,nacteno:false,err:'',msg:'',vse:false})}
 
 // ----- rámeček v menu -----
 const dluh=()=>{const me=ja();return me&&Pokuty.state.loaded?Pokuty.state.pokuty.filter(p=>p.clen===me&&p.stav==='potvrzena').reduce((a,p)=>a+(+p.castka||0),0):0};
@@ -123,6 +124,8 @@ function ucZa(id,ne=''){
 // formulář závodu a tréninku: „Kdo jede (docházka předem)“ se vyplní z odpovědí členů a změny správce se propíšou zpátky
 const kdoJede=r=>data.tym.filter(m=>stav(r,m.id)==='ano').map(m=>m.id);
 const nejede=(r,id)=>{const x=radek(r,id);return x&&x.stav==='ne'?(x.pozn||'nepřijde')+(x.pozde?', pozdě':''):''};
+// kdo napsal „přijdu“: podle nich se po akci předvyplní docházka nebo sestava
+const slibili=r=>S.uc||going(r).length?kdoJede(r):[];
 async function predem(id,pred,po){
  if(!S.uc)return;const plus=po.filter(i=>!pred.includes(i)&&clen(i)),minus=pred.filter(i=>!po.includes(i));
  if(plus.length){const {error}=await sb.from('ucast').upsert(plus.map(c=>({zavod:id,clen:c,stav:'ano',pozn:''})),{onConflict:'zavod,clen'});if(error)throw error}
@@ -174,15 +177,19 @@ async function hlasuj(id,v){
 const kPodpisu=()=>ja()&&Array.isArray(S.vys)?S.vys.filter(g=>g.id&&!g.podepsano):[];
 const kusu=n=>n+(n===1?' kus':n<5&&n>0?' kusy':' kusů');
 const popisK=g=>[g.vel&&'vel. '+g.vel,g.inv&&'č. '+g.inv].filter(Boolean).join(' · ');
+const popisV=g=>(g.typ||'Výstroj')+(popisK(g)?' '+popisK(g):'')+(g.pozn?' ('+g.pozn+')':'');
+const vracKus=(l,g,p)=>(l||[]).filter(r=>r.clen===p.clen&&r.created_at>p.created_at&&r.polozky.some(x=>x.id===g.id)).at(-1);
+const vracTxt=(r,g)=>{const x=r.polozky.find(y=>y.id===g.id);return 'vráceno '+day(r.datum)+', převzal/a '+r.prevzal+(x&&x.pozn?' ('+x.pozn+')':'')};
 const casT=t=>{const d=new Date(t);return day(isoD(t))+' v '+d.toLocaleTimeString('cs-CZ',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/Prague'})};
 const vysR=l=>l.map(g=>{const po=g.dalsi&&g.dalsi<=today;return '<div class="pk-row"><div><b>'+esc(g.typ||'Výstroj')+'</b>'+(popisK(g)?' · '+esc(popisK(g)):'')+'<br><span class="mut small">'+[g.od&&'máš od '+day(g.od),g.podepsano&&'podepsáno '+day(isoD(g.podepsano)),g.dalsi&&(po?'kontrola měla být '+day(g.dalsi):'kontrola '+day(g.dalsi)),g.stav==='oprava'&&'čeká na opravu'].filter(Boolean).join(' · ')+'</span></div></div>'}).join('');
 function vystroj(){
  const t='🧰 Moje výstroj',b=brana(t);if(b)return b;if(!ja())return jenClen(t);
- const ne=kPodpisu(),ok=(S.vys||[]).filter(g=>!ne.includes(g)),pod=S.pod||[];
+ const ne=kPodpisu(),ok=(S.vys||[]).filter(g=>!ne.includes(g)),pod=S.pod||[],vr=S.vrac||[];
  return '<h1>'+t+'</h1><p class="mut">Co máš půjčené od sboru.</p>'+chyba()+
   (ne.length?'<section class="card podw"><h2>✏️ Čeká na tvůj podpis</h2><p>Zkontroluj, jestli jsi tyhle věci opravdu dostal, a podepiš to prstem.</p>'+vysR(ne)+'<div class="row"><button class="pri" data-podepsat>Podepsat převzetí ('+kusu(ne.length)+')</button></div><p class="mut small">Když něco nesedí, nepodepisuj a napiš správci.</p></section>':'')+
   (ok.length||!ne.length?'<section class="card">'+(ne.length?'<h2>Už podepsané</h2>':'')+(!S.vys?(S.nacteno?'<p class="mut">Nepodařilo se načíst.</p>':'<p class="mut">Načítám…</p>'):ok.length?vysR(ok):'<p>Zatím nemáš nic zapsané.</p>')+'</section>':'')+
   (pod.length?'<section class="card"><h2>Moje podpisy</h2>'+pod.map(p=>'<div class="pk-row"><div><b>'+casT(p.created_at)+'</b><br><span class="mut small">'+esc(p.polozky.map(x=>x.typ||'Výstroj').join(', '))+'</span></div><button class="small" data-podpis="'+esc(p.id)+'">Zobrazit</button></div>').join('')+'</section>':'')+
+  (vr.length?'<section class="card"><h2>Vrácené</h2>'+vr.map(v=>'<div class="pk-row"><div><b>'+day(v.datum)+'</b> · převzal/a '+esc(v.prevzal)+'<br><span class="mut small">'+esc(v.polozky.map(popisV).join(', '))+'</span></div></div>').join('')+'<p class="mut small">Potvrzení, že jsi věci vrátil. Nejde změnit ani smazat.</p></section>':'')+
   '<p class="mut small">Když tu něco nesedí nebo je potřeba opravit, napiš správci.</p>';
 }
 // ----- podpis prstem: ukládá se jako čára, ne jako fotka -----
@@ -216,7 +223,8 @@ function podpisForm(){
 // potvrzení k zobrazení a tisku; „teď“ = kde kus je dnes (zjistí se z evidence)
 const podpisDoc=(p,ted)=>'<div class="podoc"><h2>Potvrzení o převzetí výstroje</h2><p>'+esc(p.prohlaseni)+'</p><table><tr><th>Co</th><th>Vydáno</th>'+(ted?'<th>Teď</th>':'')+'</tr>'+p.polozky.map(g=>'<tr><td><b>'+esc(g.typ||'Výstroj')+'</b>'+(popisK(g)?'<br><span class="mut small">'+esc(popisK(g))+'</span>':'')+'</td><td>'+(g.od?day(g.od):'–')+'</td>'+(ted?'<td>'+esc(ted(g,p))+'</td>':'')+'</tr>').join('')+'</table><div class="podp"><svg viewBox="0 0 '+PW+' '+PH+'" role="img" aria-label="Podpis: '+esc(p.jmeno)+'"><path d="'+(/^M[ML0-9 .]+$/.test(p.podpis)?p.podpis:'')+'" fill="none" stroke="#14286b" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg><b>'+esc(p.jmeno)+'</b></div><p class="mut small">Podepsáno '+casT(p.created_at)+' přes účet '+esc(p.email)+(p.zarizeni?' ('+esc(p.zarizeni)+')':'')+'. Číslo záznamu '+esc(p.id)+'. Záznam nejde změnit ani smazat.</p></div>';
 function podpisDlg(p,ted){otevri(podpisDoc(p,ted)+'<div class="row"><button data-podtisk>🖨️ Tisk / PDF</button><button data-close>Zavřít</button></div>')}
-const tedMoje=g=>(S.vys||[]).some(v=>v.id===g.id&&(v.od||'')===(g.od||''))?'máš u sebe':'vráceno';
+const tedMoje=(g,p)=>{const r=vracKus(S.vrac,g,p);return r?vracTxt(r,g):tedMam(g)};
+const tedMam=g=>(S.vys||[]).some(v=>v.id===g.id&&(v.od||'')===(g.od||''))?'máš u sebe':'vráceno';
 function podpisTisk(){
  const o=document.querySelector('#dlg .podoc');if(!o)return;const n=document.createElement('div');n.id='podtisk';n.append(o.cloneNode(true));document.body.append(n);document.documentElement.classList.add('tisk-podpis');D().close();
  const pryc=()=>{n.remove();document.documentElement.classList.remove('tisk-podpis');removeEventListener('hashchange',pryc)};addEventListener('afterprint',()=>setTimeout(pryc,300),{once:true});addEventListener('hashchange',pryc);window.print();
@@ -287,5 +295,5 @@ document.addEventListener('submit',async e=>{
  const po=!!f.elements.vcas;if(await ucUloz(id,m,'ne',t,m===ja()?undefined:po&&!f.elements.vcas.checked)){if(D().open&&D().querySelector('[data-uczaf]'))ucZa(id)}else{f.querySelector('.pri').disabled=false;er.textContent='Neuložilo se to. Zkus to znovu.'}
 });
 document.addEventListener('submit',e=>{if(e.target.getAttribute('id')==='ankf'){e.preventDefault();ankUloz(e.target)}});
-window.Sekce={stranka,menu,dash,detail,obnov,reset,kdoJede,nejede,predem,podpisDlg,posli};
+window.Sekce={stranka,menu,dash,detail,obnov,reset,kdoJede,nejede,slibili,predem,podpisDlg,posli,popisV,vracKus,vracTxt};
 })();

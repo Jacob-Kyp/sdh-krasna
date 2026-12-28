@@ -22,6 +22,8 @@ const DEFAULTS=[
  ['Dřívější odchod','Předem nenahlášený dřívější odchod z tréninku (4 h předem)',50,'jednorazova','',''],
  ['Pozdní omluvení tréninku','min. 2 dny předem',50,'jednorazova','','omluva_trenink',2],
  ['Pozdní omluvení ze soutěže','min. 4 dny předem',100,'jednorazova','','omluva_zavod',4],
+ ['Neomluvená absence na tréninku','Nepřišel a neomluvil se',50,'jednorazova','','neomluva_trenink'],
+ ['Neomluvená absence na soutěži','Nepřijel a neomluvil se',100,'jednorazova','','neomluva_zavod'],
  ['Týdenní úrok','Za každý započatý týden dluhu',20,'jednorazova','','']
 ];
 
@@ -47,9 +49,13 @@ async function loadReg(){
 // pozdní omluvy z „Přijdu / nepřijdu“ (jestli přišly pozdě, určuje databáze podle lhůty v sazebníku)
 async function loadOml(){
  try{const {data:o,error}=await client().from('ucast').select('*').eq('pozde',true);if(!error&&Array.isArray(o))P.oml=o.filter(x=>x.stav==='ne').sort((a,b)=>(a.zavod+a.clen).localeCompare(b.zavod+b.clen))}catch{}
+ // kdo nepřišel a neomluvil se (počítá databáze ze zapsané docházky a odpovědí)
+ try{const {data:o,error}=await client().rpc('neomluvene');if(!error&&Array.isArray(o))P.neo=o}catch{}
 }
+// za jednu akci jen jedna pokuta: buď pozdní omluva, nebo neomluvená absence
+const uzAbs=(zav,cl)=>P.pokuty.some(p=>(p.stav==='potvrzena'||p.stav==='zaplacena')&&/^(ne)?omluva:/.test(p.zdroj||'')&&p.zdroj.split(':')[2]===zav&&p.zdroj.split(':')[3]===cl);
 const jeReg=u=>!!P.reg&&P.reg.includes(String(u.email).toLowerCase());
-function reset(){Object.assign(P,{nam:[],oml:[],stav:null,reg:null,ucty:[],katalog:[],pokuty:[],pokladna:[],cfg:{},me:null,loaded:false,err:'',msg:''})}
+function reset(){Object.assign(P,{nam:[],oml:[],neo:[],stav:null,reg:null,ucty:[],katalog:[],pokuty:[],pokladna:[],cfg:{},me:null,loaded:false,err:'',msg:''})}
 async function init(){
  const c=client(),s=sess();if(!c||!s){reset();return}
  P.loading=true;P.err='';
@@ -108,9 +114,13 @@ function suggestions(){
    for(const k of kAbs){const z='absence:'+k.id+':'+r.id+':'+m.id;if(!done.has(z))out.push({z,k,clen:m.id,r,note:'',why:'Chyběl na závodě'})}}
  }
  for(const u of P.oml||[]){
-  const r=(data.zavody||[]).find(x=>x.id===u.zavod),m=memb(u.clen);if(!r||!m||isSub(m)||String(r.date)<od)continue;
+  const r=(data.zavody||[]).find(x=>x.id===u.zavod),m=memb(u.clen);if(!r||!m||isSub(m)||String(r.date)<od||uzAbs(u.zavod,u.clen))continue;
   const dn=u.omluveno_at?new Date(u.omluveno_at).toLocaleDateString('sv-SE',{timeZone:'Europe/Prague'}):today,t=r.name+', '+day(r.date)+' · omluva '+day(dn)+(u.lhuta?', lhůta byla do '+day(u.lhuta):'');
   for(const k of P.katalog.filter(k=>k.auto===(training(r)?'omluva_trenink':'omluva_zavod'))){const z='omluva:'+k.id+':'+r.id+':'+m.id;if(!done.has(z))out.push({z,k,clen:m.id,r:{id:r.id,name:r.name,date:dn},note:t,why:'Pozdní omluva',line:'Pozdní omluva: '+t+(u.pozn?' · „'+u.pozn+'“':'')})}
+ }
+ for(const u of P.neo||[]){
+  const r=(data.zavody||[]).find(x=>x.id===u.zavod),m=memb(u.clen);if(!r||!m||uzAbs(u.zavod,u.clen))continue;const t=r.name+', '+day(r.date)+' · '+(u.rekl==='ano'?'napsal „přijdu“, ale '+(training(r)?'na tréninku nebyl':'v sestavě není'):'neozval se a '+(training(r)?'na tréninku nebyl':'v sestavě není'));
+  for(const k of P.katalog.filter(k=>k.auto===(training(r)?'neomluva_trenink':'neomluva_zavod'))){const z='neomluva:'+k.id+':'+r.id+':'+m.id;if(!done.has(z))out.push({z,k,clen:m.id,r,note:t,why:'Neomluvená absence',line:t})}
  }
  const kUrok=P.katalog.filter(k=>k.auto==='urok');
  if(kUrok.length){
@@ -209,11 +219,12 @@ function tabPrehled(){
 const dnu=n=>+n===1?'1 den':+n<5&&+n>0?n+' dny':n+' dní';
 function tabNavrhy(){
  const od=P.cfg.od,s=suggestions(),ku=P.katalog.find(k=>k.auto==='urok');
- let h='<section class="card"><h2>💡 Návrhy pokut</h2><p class="mut">Web nabídne pokutu, když u závodu zapíšeš chybu (nebo absenci), když se někdo pozdě omluví a každou neděli jako úrok z dluhu. Ty ji potvrdíš nebo zamítneš.</p>'+
+ let h='<section class="card"><h2>💡 Návrhy pokut</h2><p class="mut">Web nabídne pokutu, když u závodu zapíšeš chybu (nebo absenci), když se někdo pozdě omluví nebo nepřijde bez omluvy a každou neděli jako úrok z dluhu. Ty ji potvrdíš nebo zamítneš.</p>'+
   '<form id="pkod"><label>Návrhy od data<input type="date" name="od" value="'+esc(od||today)+'" required></label>'+(ku?'<label>Úrok z pokut od data<input type="date" name="urokOd" value="'+esc(urokOd())+'" required></label>':'')+'<div class="row full"><button class="pri">'+(od?'Změnit':'Zapnout návrhy')+'</button></div></form>'+
   (ku?'<p class="mut small">Úrok '+kc(ku.castka)+' se navrhne každou neděli tomu, kdo má nezaplacenou pokutu s datem od '+day(urokOd())+'. Ze starších dluhů se nepočítá.</p>':'')+
   (P.katalog.some(k=>k.auto==='prostrik')?'<p class="mut small">Prostřik se navrhne, když u závodu zapíšeš proudaři chybu s poznámkou „prostřik“. Platí se za každou celou sekundu rozdílu mezi proudy.</p>':'')+
   P.katalog.filter(k=>/^omluva_/.test(k.auto)&&+k.predem>=0).map(k=>'<p class="mut small">'+(k.auto==='omluva_zavod'?'Ze soutěže':'Z tréninku')+' se jde bez pokuty omluvit nejpozději '+dnu(k.predem)+' předem, potom se navrhne '+kc(k.castka)+'. Když akci přidáš nebo přesuneš na poslední chvíli, je na omluvu čas ještě celý další den.</p>').join('')+
+  (P.cfg.neomluvaOd&&P.katalog.some(k=>/^neomluva_/.test(k.auto))?'<p class="mut small">Neomluvená absence se navrhne, až zapíšeš docházku nebo sestavu: kdo v ní není a neozval se, nebo napsal „přijdu“. Počítá se od '+day(P.cfg.neomluvaOd)+' a jen u akcí, které byly v kalendáři aspoň den předem. Kdo přijel, ale neběžel, toho zamítni.</p>':'')+
   (od?'':'<p class="mut small">Dokud datum nenastavíš, nic se nenavrhuje. Starší závody tak nezaplaví seznam.</p>')+'</section>';
  if(!P.katalog.some(k=>k.auto))h+='<section class="card"><p>V sazebníku není žádná pokuta napojená na chybu ze závodu ani na týdenní úrok. Napoj ji v záložce Sazebník (políčko „Navrhovat automaticky“).</p></section>';
  if(od){h+='<section class="card">'+(s.length?'<div class="row"><button class="pri" data-pk-ok-all>✅ Potvrdit všechny ('+s.length+')</button></div>':'<p class="mut">Žádné čekající návrhy. 👌</p>')+
@@ -285,7 +296,7 @@ function tabPokladna(){
 function tabKatalog(){
  const l=P.katalog;
  return '<div class="row"><button class="pri" data-pk-knew>+ Nová pokuta v sazebníku</button>'+(l.length?'':'<button data-pk-seed>Naplnit výchozím sazebníkem</button>')+'</div>'+
-  '<section class="card">'+(l.length?l.map((k,i)=>'<div class="pk-row"><div><b>'+esc(k.nazev)+'</b> <b class="pk-ok-t">'+kc(k.castka)+'</b>'+(k.auto?' <span class="badge">'+(k.auto==='chyba'?'navrhuje se z chyby v závodě':k.auto==='prostrik'?'navrhuje se z rozdílu proudů':k.auto==='urok'?'navrhuje se každou neděli z dluhu':/^omluva_/.test(k.auto)?'navrhuje se z pozdní omluvy '+(k.auto==='omluva_zavod'?'soutěže':'tréninku')+', lhůta '+dnu(k.predem)+' předem':'navrhuje se z absence')+'</span>':'')+(k.popis?'<br><span class="mut small">'+esc(k.popis)+'</span>':'')+'</div><div class="pk-act"><button data-pk-kup="'+i+'" aria-label="Nahoru" '+(i?'':'disabled')+'>▲</button><button data-pk-kdn="'+i+'" aria-label="Dolů" '+(i<l.length-1?'':'disabled')+'>▼</button><button data-pk-kedit="'+esc(k.id)+'">Upravit</button><button data-pk-kdel="'+esc(k.id)+'" aria-label="Smazat">🗑️</button></div></div>').join(''):'<p class="mut">Sazebník je prázdný.</p>')+'</section>';
+  '<section class="card">'+(l.length?l.map((k,i)=>'<div class="pk-row"><div><b>'+esc(k.nazev)+'</b> <b class="pk-ok-t">'+kc(k.castka)+'</b>'+(k.auto?' <span class="badge">'+(k.auto==='chyba'?'navrhuje se z chyby v závodě':k.auto==='prostrik'?'navrhuje se z rozdílu proudů':k.auto==='urok'?'navrhuje se každou neděli z dluhu':/^omluva_/.test(k.auto)?'navrhuje se z pozdní omluvy '+(k.auto==='omluva_zavod'?'soutěže':'tréninku')+', lhůta '+dnu(k.predem)+' předem':/^neomluva_/.test(k.auto)?'navrhuje se, když někdo nepřijde na '+(k.auto==='neomluva_zavod'?'soutěž':'trénink')+' bez omluvy':'navrhuje se z absence')+'</span>':'')+(k.popis?'<br><span class="mut small">'+esc(k.popis)+'</span>':'')+'</div><div class="pk-act"><button data-pk-kup="'+i+'" aria-label="Nahoru" '+(i?'':'disabled')+'>▲</button><button data-pk-kdn="'+i+'" aria-label="Dolů" '+(i<l.length-1?'':'disabled')+'>▼</button><button data-pk-kedit="'+esc(k.id)+'">Upravit</button><button data-pk-kdel="'+esc(k.id)+'" aria-label="Smazat">🗑️</button></div></div>').join(''):'<p class="mut">Sazebník je prázdný.</p>')+'</section>';
 }
 // účty členů a registrace: ukazují se v Admin panelu v části Tým (js/sprava.js)
 function uctyHtml(){
@@ -308,7 +319,7 @@ function fineForm(pre={}){
 function katForm(k={}){
  dlg('<h2>'+(k.id?'Upravit pokutu':'Nová pokuta v sazebníku')+'</h2><form id="pkk"><input type="hidden" name="kid" value="'+esc(k.id||'')+'"><label>Název<input name="nazev" required maxlength="80" value="'+esc(k.nazev||'')+'"></label><label>Částka (Kč)<input type="number" name="castka" min="0" step="1" required value="'+esc(k.castka??'')+'"></label>'+
   '<label class="full">Popis (nepovinné)<input name="popis" maxlength="200" value="'+esc(k.popis||'')+'"></label>'+
-  '<label class="full">Navrhovat automaticky<select name="auto"><option value="">Ne, jen ručně</option><option value="chyba"'+(k.auto==='chyba'?' selected':'')+'>Z chyby zapsané u závodu</option><option value="prostrik"'+(k.auto==='prostrik'?' selected':'')+'>Prostřik: částka × celé sekundy rozdílu proudů</option><option value="absence"'+(k.auto==='absence'?' selected':'')+'>Z absence na závodě</option><option value="urok"'+(k.auto==='urok'?' selected':'')+'>Týdenní úrok z dluhu (každou neděli)</option><option value="omluva_trenink"'+(k.auto==='omluva_trenink'?' selected':'')+'>Pozdní omluva z tréninku</option><option value="omluva_zavod"'+(k.auto==='omluva_zavod'?' selected':'')+'>Pozdní omluva ze soutěže</option></select></label>'+
+  '<label class="full">Navrhovat automaticky<select name="auto"><option value="">Ne, jen ručně</option><option value="chyba"'+(k.auto==='chyba'?' selected':'')+'>Z chyby zapsané u závodu</option><option value="prostrik"'+(k.auto==='prostrik'?' selected':'')+'>Prostřik: částka × celé sekundy rozdílu proudů</option><option value="absence"'+(k.auto==='absence'?' selected':'')+'>Z absence na závodě</option><option value="urok"'+(k.auto==='urok'?' selected':'')+'>Týdenní úrok z dluhu (každou neděli)</option><option value="omluva_trenink"'+(k.auto==='omluva_trenink'?' selected':'')+'>Pozdní omluva z tréninku</option><option value="omluva_zavod"'+(k.auto==='omluva_zavod'?' selected':'')+'>Pozdní omluva ze soutěže</option><option value="neomluva_trenink"'+(k.auto==='neomluva_trenink'?' selected':'')+'>Neomluvená absence na tréninku</option><option value="neomluva_zavod"'+(k.auto==='neomluva_zavod'?' selected':'')+'>Neomluvená absence na soutěži</option></select></label>'+
   '<label class="full" data-pkpredem'+(/^omluva_/.test(k.auto||'')?'':' hidden')+'>Kolik dní předem se musí omluvit<input type="number" name="predem" min="0" max="30" step="1" value="'+esc(k.predem??2)+'"></label>'+
   '<div class="row full"><button class="pri">Uložit</button><button type="button" data-close>Zrušit</button></div></form>');
 }
@@ -433,7 +444,7 @@ document.addEventListener('submit',async e=>{
 // průběžné hlídání (js/zive.js): pokuty, pokladna a účty
 async function obnov(){
  if(!P.loaded||P.loading||P.err||!sess()||!(isA()||P.me))return {};
- const otisk=()=>JSON.stringify([P.nam,P.oml,P.stav,P.reg,P.ucty,P.katalog,P.pokuty,P.pokladna,P.cfg]),pred=otisk();
+ const otisk=()=>JSON.stringify([P.nam,P.oml,P.neo,P.stav,P.reg,P.ucty,P.katalog,P.pokuty,P.pokladna,P.cfg]),pred=otisk();
  const {data:u,error}=await client().from('pokuty_ucty').select('email,clen');if(!error&&u&&JSON.stringify(u)!==JSON.stringify(P.ucty))P.ucty=u;
  await loadAll();return {zmena:otisk()!==pred};
 }
