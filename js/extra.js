@@ -51,6 +51,7 @@ function banner(){
 function pushHint(){
  if(typeof asVisitor!=='undefined'&&asVisitor)return '';
  const mob=isIOS||/Android/.test(navigator.userAgent);if(!mob)return '';
+ if(window.Sekce&&Sekce.pruvMa())return ''; // členovi to samé ukazuje průvodce (js/sekce.js)
  const perm='Notification' in window?Notification.permission:'';
  const card=(k,ico,t,s,b)=>'<div class="xbn xhint" role="note"><span class="xbn-i" aria-hidden="true">'+ico+'</span><div><b>'+t+'</b><span>'+s+'</span><div class="row">'+b+'<button type="button" class="small" data-xhint="'+k+'">Teď ne</button></div><p class="small" data-xhmsg role="status"></p></div></div>';
  if(standalone()){
@@ -373,8 +374,8 @@ async function pushToggle(on){
   const reg=await navigator.serviceWorker.ready;
   if(!on){const s=await reg.pushManager.getSubscription();ls.set('xpush','off');if(s){const k=s.toJSON();await s.unsubscribe();
    if(ucetMail())try{const {data:ok}=await sb.rpc('push_vypnout',{p_endpoint:k.endpoint,p_auth:k.keys.auth});if(ok!==true&&admin())await sb.from('push_odber').delete().eq('endpoint',k.endpoint)}catch{}}
-   toast('Upozornění vypnuta.');return}
-  await zapisOdber(reg);
+   toast('Upozornění vypnuta.');if(window.Sekce)Sekce.pruvObnov();return}
+  await zapisOdber(reg);if(window.Sekce)Sekce.pruvObnov();
   toast('✅ Hotovo, upozornění máš zapnutá.');setTimeout(openPush,900);
  }catch(er){toast('Zapnutí se nepovedlo: '+(er&&(er.message||er.name)||'neznámá chyba'))}
 }

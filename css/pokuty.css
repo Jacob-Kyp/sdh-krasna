@@ -52,3 +52,6 @@
 #dlg #gzf{display:block}.gzr{border-bottom:1px solid var(--line);padding:2px 0 8px}.gzr [data-gzp]:not([hidden]){display:block;margin:0 0 4px 30px}.gzr [data-gzp] input,.gzd input{display:block;width:100%;margin-top:4px}.gzd{display:block;margin:12px 0}
 #podtisk{display:none}
 @media print{.tisk-podpis body>*:not(#podtisk){display:none!important}.tisk-podpis body{display:block!important;padding:0!important;margin:0!important}.tisk-podpis #podtisk,.tisk-podpis #podtisk *{visibility:visible!important;color:#000!important}.tisk-podpis #podtisk{display:block!important}.tisk-podpis .podoc td,.tisk-podpis .podoc th{border-color:#999}.tisk-podpis .podp{border:0;padding:0}}
+
+/* průvodce pro členy */
+.pruv [data-xhmsg]:empty{display:none}.pruv h2{margin-bottom:2px}.pruv>p{margin:0}.pruv ol{margin:12px 0 0;padding-left:22px;display:grid;gap:14px}.pruv ol:has(>li:only-child){list-style:none;padding-left:0}.pruv li p{margin:2px 0 0;color:var(--mut)}.pruv li .row{margin-top:8px}

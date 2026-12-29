@@ -9,7 +9,7 @@ const clen=id=>data.tym.find(m=>m.id===id),jm=m=>m?m.nick||m.name:'?';
 const lidi=()=>data.tym.filter(m=>!zalozni(m));
 const kc=n=>String(Math.round(+n||0)).replace(/\B(?=(\d{3})+(?!\d))/g,'\u00a0')+'\u00a0Kč';
 const D=()=>$('#dlg'),otevri=h=>{D().innerHTML=h;if(!D().open)D().showModal()};
-const S={uc:null,lh:null,ne:'',nt:'',ank:null,hl:null,vys:null,pod:null,vrac:null,prav:null,souh:null,nep:null,busy:false,err:'',msg:'',vse:false};
+const S={uc:null,lh:null,ne:'',nt:'',ank:null,hl:null,vys:null,pod:null,vrac:null,prav:null,souh:null,nep:null,pru:null,busy:false,err:'',msg:'',vse:false};
 // dnešní akce zmizí hodinu po začátku
 const poHodine=r=>{if(r.date!==today||!cas(r))return false;const [h,m]=r.start.split(':').map(Number),n=new Date();return n.getHours()*60+n.getMinutes()>h*60+m+60};
 const akce=()=>data.zavody.filter(r=>r.date>=today&&(training(r)||!ran(r))&&!poHodine(r)).sort(byDate);
@@ -22,24 +22,25 @@ const cas=r=>/^\d{1,2}:\d{2}$/.test(r.start||'')?r.start:'';
 // ----- načtení -----
 async function stahni(){
  // i proběhlé akce bez zapsané sestavy, aby se docházka předvyplnila z odpovědí
- const ids=[...new Set([...akce(),...data.zavody.filter(r=>r.date<=today&&zaDni(r.date)>=-60&&!lineup(r).length)].map(r=>r.id))],q=[ids.length?sb.from('ucast').select('*').in('zavod',ids):Promise.resolve({data:[]}),sb.from('ankety').select('*').order('created_at',{ascending:false}),sb.from('ankety_hlasy').select('*'),ja()?sb.rpc('moje_vystroj'):Promise.resolve({data:[]}),sb.rpc('ucast_lhuty'),ja()?sb.from('vystroj_podpisy').select('*').eq('clen',ja()).order('created_at',{ascending:false}):Promise.resolve({data:[]}),ja()?sb.from('vystroj_vraceni').select('*').eq('clen',ja()).order('created_at',{ascending:false}):Promise.resolve({data:[]}),sb.from('pravidla').select('*').order('verze',{ascending:false}),sb.from('pravidla_souhlas').select('*'),sb.from('nepritomnosti').select('*').order('od')];
- const [u,a,h,v,l,p,w,pr,so,np]=await Promise.all(q.map(x=>Promise.resolve(x).then(y=>y,()=>({error:1}))));
+ const ids=[...new Set([...akce(),...data.zavody.filter(r=>r.date<=today&&zaDni(r.date)>=-60&&!lineup(r).length)].map(r=>r.id))],q=[ids.length?sb.from('ucast').select('*').in('zavod',ids):Promise.resolve({data:[]}),sb.from('ankety').select('*').order('created_at',{ascending:false}),sb.from('ankety_hlasy').select('*'),ja()?sb.rpc('moje_vystroj'):Promise.resolve({data:[]}),sb.rpc('ucast_lhuty'),ja()?sb.from('vystroj_podpisy').select('*').eq('clen',ja()).order('created_at',{ascending:false}):Promise.resolve({data:[]}),ja()?sb.from('vystroj_vraceni').select('*').eq('clen',ja()).order('created_at',{ascending:false}):Promise.resolve({data:[]}),sb.from('pravidla').select('*').order('verze',{ascending:false}),sb.from('pravidla_souhlas').select('*'),sb.from('nepritomnosti').select('*').order('od'),sb.rpc('pruvodce_stav')];
+ const [u,a,h,v,l,p,w,pr,so,np,ps]=await Promise.all(q.map(x=>Promise.resolve(x).then(y=>y,()=>({error:1}))));
  const o={};if(!u.error&&Array.isArray(u.data))o.uc=u.data;if(!a.error&&Array.isArray(a.data))o.ank=a.data.sort((x,y)=>String(y.created_at).localeCompare(String(x.created_at)));if(!h.error&&Array.isArray(h.data))o.hl=h.data;if(!v.error&&Array.isArray(v.data))o.vys=v.data;
  if(!l.error&&Array.isArray(l.data))o.lh=Object.fromEntries(l.data.map(x=>[x.zavod,x]));if(!pr.error&&Array.isArray(pr.data))o.prav=pr.data.sort((x,y)=>y.verze-x.verze);if(!so.error&&Array.isArray(so.data))o.souh=so.data;if(!np.error&&Array.isArray(np.data))o.nep=np.data.sort((x,y)=>String(x.od).localeCompare(String(y.od)));
+ if(!ps.error&&Array.isArray(ps.data))o.pru=ps.data;
  if(!w.error&&Array.isArray(w.data))o.vrac=w.data.sort((x,y)=>String(y.created_at).localeCompare(String(x.created_at)));if(!p.error&&Array.isArray(p.data))o.pod=p.data.sort((x,y)=>String(y.created_at).localeCompare(String(x.created_at)));
  o.err=u.error||a.error||h.error||v.error?'Něco se nepodařilo načíst. Zkontroluj připojení a otevři stránku znovu.':'';return o;
 }
 async function load(){
  if(S.busy||!sb||!session||!smi())return;S.busy=true;
  try{Object.assign(S,await stahni())}catch{S.err='Něco se nepodařilo načíst. Zkontroluj připojení a otevři stránku znovu.'}
- S.busy=false;S.nacteno=true;if(!rozepsano())render();else menu();
+ S.busy=false;S.nacteno=true;zapisPlochu();if(!rozepsano())render();else menu();
 }
 const chci=()=>{if(!S.nacteno&&!S.busy)queueMicrotask(load)};
 async function obnov(){
- if(!S.nacteno||S.busy||!session||!smi())return {};const o=()=>JSON.stringify([S.uc,S.lh,S.ank,S.hl,S.vys,S.pod,S.vrac,S.prav,S.souh,S.nep]),pred=o();
+ if(!S.nacteno||S.busy||!session||!smi())return {};const o=()=>JSON.stringify([S.uc,S.lh,S.ank,S.hl,S.vys,S.pod,S.vrac,S.prav,S.souh,S.nep,S.pru]),pred=o();
  try{Object.assign(S,await stahni())}catch{return {}}menu();return {zmena:o()!==pred};
 }
-function reset(){Object.assign(S,{uc:null,lh:null,ne:'',nt:'',ank:null,hl:null,vys:null,pod:null,vrac:null,prav:null,souh:null,nep:null,nacteno:false,err:'',msg:'',vse:false})}
+function reset(){Object.assign(S,{uc:null,lh:null,ne:'',nt:'',ank:null,hl:null,vys:null,pod:null,vrac:null,prav:null,souh:null,nep:null,pru:null,nacteno:false,err:'',msg:'',vse:false})}
 
 // ----- rámeček v menu -----
 const dluh=()=>{const me=ja();return me&&Pokuty.state.loaded?Pokuty.state.pokuty.filter(p=>p.clen===me&&p.stav==='potvrzena').reduce((a,p)=>a+(+p.castka||0),0):0};
@@ -129,8 +130,8 @@ async function nepZrus(id,b){
 }
 const detail=r=>!session||!window.Pokuty||!Pokuty.state.loaded||!smi()||r.date<today||!training(r)&&ran(r)?'':(chci(),ucKarta(r,true));
 function dash(){
- if(!session||!ja())return '';chci();const l=bezOdpovedi();if(!l.length)return '';
- return ucKarta(l[0]).replace('class="card uc"','class="card uc uc-d"')+(l.length>1?'<p class="small" style="margin:-4px 0 12px"><a href="#ucast">Čeká na tebe ještě '+(l.length-1)+' '+(l.length===2?'akce':l.length<6?'akce':'akcí')+' →</a></p>':'');
+ if(!session||!ja())return '';chci();const l=bezOdpovedi(),pruv=pruvodce(true);if(!l.length)return pruv;
+ return pruv+ucKarta(l[0]).replace('class="card uc"','class="card uc uc-d"')+(l.length>1?'<p class="small" style="margin:-4px 0 12px"><a href="#ucast">Čeká na tebe ještě '+(l.length-1)+' '+(l.length===2?'akce':l.length<6?'akce':'akcí')+' →</a></p>':'');
 }
 // překreslí jen karty jedné akce (na stránce i v otevřeném detailu závodu)
 function ucZmena(id){
@@ -312,6 +313,44 @@ function podpisTisk(){
  const pryc=()=>{n.remove();document.documentElement.classList.remove('tisk-podpis');removeEventListener('hashchange',pryc)};addEventListener('afterprint',()=>setTimeout(pryc,300),{once:true});addEventListener('hashchange',pryc);window.print();
 }
 
+// ===================== Průvodce pro členy =====================
+// Tři kroky: web na ploše, zapnutá upozornění, potvrzená pravidla. Hotový krok zmizí a po posledním zmizí celá karta.
+// Ikonu na ploše pozná web podle toho, že ho člen aspoň jednou otevřel odtamtud (tabulka pruvodce).
+const mujStav=()=>{const me=ja();return me&&S.pru?S.pru.find(x=>x.clen===me)||null:null};
+function kroky(){
+ const p=mujStav(),o=[];if(p&&!p.plocha)o.push('plocha');if(p&&!p.upozorneni)o.push('push');if(nepotvrzena())o.push('pravidla');return o;
+}
+const druhZar=()=>/^iPhone/.test(zarT())?'iphone':zarT()==='Android'?'android':'pocitac';
+let zapsano=false;
+function zapisPlochu(){
+ const p=mujStav();if(zapsano||!p||p.plocha||!window.Extra||!Extra.standalone())return;zapsano=true;p.plocha=true;
+ sb.rpc('pruvodce_plocha',{p_zarizeni:druhZar()}).then(r=>{if(r&&r.error)zapsano=false},()=>{zapsano=false});
+}
+const NE='pru-ne',odlozeno=()=>{try{return Date.now()-(+localStorage.getItem(NE)||0)<7*864e5}catch{return false}};
+function pruvodce(uvod){
+ const k=kroky();if(!k.length||uvod&&odlozeno())return '';
+ const z=druhZar(),app=!!(window.Extra&&Extra.standalone()),umi='serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window,zak=umi&&Notification.permission==='denied',pc=z==='pocitac';
+ const H={
+  plocha:()=>['📲 Dej si web na plochu',(pc?'Udělej to v telefonu. ':'')+'Otevře se pak jako aplikace'+(z==='android'?'.':' a na iPhonu bez toho nejdou zapnout upozornění.')+(pc?'':' Ikonu už máš? Otevři web jednou z ní a tenhle krok zmizí.'),'<button class="pri" data-xinst>Ukázat, jak na to</button>'],
+  push:()=>pc?['🔔 Zapni si upozornění','Zapínají se v telefonu. Dozvíš se hned o závodech, trénincích i pokutách.','']:z==='iphone'&&!app?['🔔 Zapni si upozornění','Půjde to, až web otevřeš z ikony na ploše a přihlásíš se tam.','']:zak?['🔔 Povol upozornění','V telefonu je máš zakázaná. Povol je v nastavení '+(app?'telefonu u aplikace SDH Krásná':'prohlížeče u tohohle webu')+' a pak je tady zapni.','<button data-xpush="on">Zapnout</button>']:umi?['🔔 Zapni si upozornění','Dozvíš se hned o závodech, trénincích i pokutách. Telefon se zeptá, dej Povolit.','<button class="pri" data-xpush="on">Zapnout</button>']:['🔔 Zapni si upozornění','Tenhle prohlížeč je neumí. Otevři web v Chromu nebo z ikony na ploše.',''],
+  pravidla:()=>['📜 Potvrď pravidla týmu','Jsou v nich lhůty na omluvy a pokuty.','<a class="btn pri" href="#pravidla">Přečíst</a>']
+ };
+ return '<section class="card podw pruv"><h2>🧭 Ještě si to dokonči</h2><p class="mut">'+(k.length===1?'Zbývá ti poslední krok.':'Zbývají ti '+k.length+' kroky.')+'</p><ol>'+k.map(x=>{const [n,t,b]=H[x]();return '<li><b>'+n+'</b><p class="small">'+t+'</p>'+(b?'<div class="row">'+b+'</div>':'')+(x==='push'&&b?'<p class="small" data-xhmsg role="status"></p>':'')+'</li>'}).join('')+'</ol>'+(uvod?'<div class="row"><button class="small" data-pruvne>Teď ne</button></div>':'')+'</section>';
+}
+// po zapnutí nebo vypnutí upozornění se kroky přepočítají hned
+async function pruvObnov(){
+ if(!S.nacteno||!session||!smi())return;try{const {data:d,error}=await sb.rpc('pruvodce_stav');if(!error&&Array.isArray(d)){S.pru=d;if(!rozepsano())render()}}catch{}
+}
+// Admin panel → Tým: komu co chybí
+function pruvTym(){
+ chci();if(!S.pru)return {n:null,html:'<p class="mut">'+(S.nacteno?'Nepodařilo se načíst. Otevři stránku znovu.':'Načítám…')+'</p>'};
+ const pr=platna(),PS=Pokuty.state,ano=(v,co)=>v?'<span class="pk-reg" role="img" aria-label="'+co+': ano">✓</span>':'<span class="pk-red" role="img" aria-label="'+co+': chybí">✗</span>',nic='<span class="mut">–</span>';
+ const L=lidi().map(m=>{const p=S.pru.find(x=>x.clen===m.id),u=PS.ucty.filter(x=>x.clen===m.id).map(x=>String(x.email).toLowerCase()),reg=!!u.length&&(!PS.reg||u.some(e=>PS.reg.includes(e)));return {m,p,reg,so:pr?!!souhlas(pr.verze,m.id):true}});
+ const hot=x=>x.reg&&x.p&&x.p.plocha&&x.p.upozorneni&&x.so,n=L.filter(hot).length;
+ return {n:[n,L.length],html:'<p class="mut small">Každý člen má na Dashboardu kroky, které mu ještě chybí. Co udělá, to mu zmizí.</p>'+tbl(['Člen','Účet','Ikona','Zprávy',...(pr?['Pravidla']:[])],L.map(x=>[esc(jm(x.m)),ano(x.reg,'Zaregistrovaný účet'),...(x.reg?[ano(x.p&&x.p.plocha,'Web na ploše'),ano(x.p&&x.p.upozorneni,'Zapnutá upozornění')]:[nic,nic]),...(pr?[x.reg?ano(x.so,'Potvrzená pravidla'):nic]:[])]))+
+  '<p class="mut small">Ikona je web přidaný na ploše. Zapíše se, až ho člen z ikony poprvé otevře. Zprávy jsou zapnutá upozornění.</p>'+(pr?'':'<p class="small">Pravidla týmu ještě nejsou vydaná, proto je průvodce zatím po nikom nechce. <a href="#pravidla">Vydat pravidla</a></p>')};
+}
+
 // ===================== Můj přehled =====================
 let push='';
 const nactiPush=()=>{if(push||!window.Extra||!Extra.pushState)return;push='…';Promise.race([Extra.pushState(),new Promise(k=>setTimeout(()=>k('nelze'),4000))]).then(s=>{push=s;if(pageRaw()==='prehled'&&!rozepsano())render()},()=>{push='nelze'})};
@@ -323,7 +362,7 @@ function prehled(){
  const t='👤 Můj přehled',b=brana(t);if(b)return b;const me=ja();if(!me)return jenClen(t);nactiPush();
  const m=clen(me),d=dluh(),h=dochazkaMoje(me),l=akce().slice(0,3),v=window.Clenove&&Clenove.bezi()?Clenove.moje():null,an=bezHlasu(),app=window.Extra&&Extra.standalone();
  const dl=(i,n,val,extra,kam)=>'<a class="tile hov" href="#'+kam+'"><i>'+i+'</i><span>'+n+'</span><b>'+val+'</b>'+(extra?'<div class="small mut">'+extra+'</div>':'')+'</a>';
- return '<h1>'+t+'</h1><p class="mut">Ahoj, '+esc(jm(m))+'! Tady je všechno, co se týká tebe.</p>'+chyba()+(nepotvrzena()?'<section class="card podw"><h2>📜 Pravidla týmu</h2><p>Přečti si je a potvrď. Jsou tam lhůty na omluvy a pokuty.</p><div class="row"><a class="btn pri" href="#pravidla">Přečíst</a></div></section>':'')+
+ return '<h1>'+t+'</h1><p class="mut">Ahoj, '+esc(jm(m))+'! Tady je všechno, co se týká tebe.</p>'+chyba()+pruvodce()+
   '<div class="tiles pr-t">'+dl('💰','Dluh',kc(d),d?'zaplať správci':'nic nedlužíš','pokuty')+
    (h?dl('🏋️','Tréninky '+h.y,h.t?Math.round(h.tj/h.t*100)+' %':'–',h.t?'byl jsi na '+h.tj+' z '+h.t:'docházka není zapsaná','denik')+dl('🏁','Závody '+h.y,h.zj+' / '+h.z,'závodů s tebou','statistiky'):'')+
    (v?dl('❄️','Zimní výzva',!v.ok?'…':v.i>=0?(v.i+1)+'. místo':'–',!v.ok?'načítám':v.i>=0?v.cas:'zatím nic zapsaného','vyzva'):'')+
@@ -383,5 +422,6 @@ document.addEventListener('submit',async e=>{
  const po=!!f.elements.vcas;if(await ucUloz(id,m,'ne',t,m===ja()?undefined:po&&!f.elements.vcas.checked)){if(D().open&&D().querySelector('[data-uczaf]'))ucZa(id)}else{f.querySelector('.pri').disabled=false;er.textContent='Neuložilo se to. Zkus to znovu.'}
 });
 document.addEventListener('submit',e=>{if(e.target.getAttribute('id')==='ankf'){e.preventDefault();ankUloz(e.target)}});
-window.Sekce={stranka,menu,dash,detail,obnov,reset,kdoJede,nejede,slibili,predem,podpisDlg,posli,popisV,vracKus,vracTxt};
+document.addEventListener('click',e=>{if(e.target.closest('[data-pruvne]')){try{localStorage.setItem(NE,String(Date.now()))}catch{}render()}});
+window.Sekce={pruvTym,pruvObnov,pruvMa:()=>!!session&&!!ja()&&kroky().length>0,stranka,menu,dash,detail,obnov,reset,kdoJede,nejede,slibili,predem,podpisDlg,posli,popisV,vracKus,vracTxt};
 })();
