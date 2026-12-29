@@ -54,3 +54,12 @@
 
 /* průvodce pro členy */
 .pruv [data-xhmsg]:empty{display:none}.pruv h2{margin-bottom:2px}.pruv>p{margin:0}.pruv ol{margin:12px 0 0;padding-left:22px;display:grid;gap:14px}.pruv ol:has(>li:only-child){list-style:none;padding-left:0}.pruv li p{margin:2px 0 0;color:var(--mut)}.pruv li .row{margin-top:8px}
+
+/* Můj přehled: nová podoba */
+.mp .mp-h{margin:22px 0 8px}.mp-n{display:inline-grid;place-items:center;min-width:26px;height:26px;padding:0 7px;border-radius:13px;background:#dc2626;color:#fff;font:700 .95rem/1 Outfit,system-ui,sans-serif;vertical-align:3px}
+.mp .mp-ok{margin-top:12px}.mp .mp-ok p{margin:0}.mp .stack{display:grid;gap:10px}.mp .mp-l{padding-top:4px;padding-bottom:4px;margin-top:10px}
+.mp-r{display:flex;justify-content:space-between;align-items:center;gap:8px 14px;flex-wrap:wrap;padding:12px 0;border-bottom:1px solid var(--line)}.mp-r:last-of-type{border-bottom:0}.mp-r>div:first-child{flex:1 1 190px;min-width:0}.mp-r p{margin:2px 0 0}.mp-r .row{margin:0;gap:8px}
+.mp .kdo{margin-top:8px}.mp .kdo summary{cursor:pointer;color:var(--mut);padding:6px 0;min-height:32px}.mp .kdo[open] summary{color:var(--fg)}.mp .kdo .uc-l{margin-top:2px}.mp-post{margin:8px 0 0}
+html.vz .mp .mp-t{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0 0 14px}html.vz .mp .mp-t>.tile{font:inherit;color:inherit;width:100%;margin:0;justify-content:flex-start;align-items:stretch}html.vz .mp .mp-t b{overflow-wrap:break-word;line-height:1.15}@media(min-width:760px){html.vz .mp .mp-t{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.mp-ra{margin-top:14px}.mp-up{margin:14px 0 0}
+.mp .stack>.card{margin:0}.mp-r:has(+.row),.mp-r:has(+p){border-bottom:0}

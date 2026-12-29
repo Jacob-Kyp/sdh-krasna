@@ -9,7 +9,7 @@ const clen=id=>data.tym.find(m=>m.id===id),jm=m=>m?m.nick||m.name:'?';
 const lidi=()=>data.tym.filter(m=>!zalozni(m));
 const kc=n=>String(Math.round(+n||0)).replace(/\B(?=(\d{3})+(?!\d))/g,'\u00a0')+'\u00a0Kč';
 const D=()=>$('#dlg'),otevri=h=>{D().innerHTML=h;if(!D().open)D().showModal()};
-const S={uc:null,lh:null,ne:'',nt:'',ank:null,hl:null,vys:null,pod:null,vrac:null,prav:null,souh:null,nep:null,pru:null,busy:false,err:'',msg:'',vse:false};
+const S={uc:null,lh:null,ne:'',nt:'',ank:null,hl:null,vys:null,pod:null,vrac:null,prav:null,souh:null,nep:null,pru:null,oml:null,busy:false,err:'',msg:'',vse:false};
 // dnešní akce zmizí hodinu po začátku
 const poHodine=r=>{if(r.date!==today||!cas(r))return false;const [h,m]=r.start.split(':').map(Number),n=new Date();return n.getHours()*60+n.getMinutes()>h*60+m+60};
 const akce=()=>data.zavody.filter(r=>r.date>=today&&(training(r)||!ran(r))&&!poHodine(r)).sort(byDate);
@@ -22,11 +22,11 @@ const cas=r=>/^\d{1,2}:\d{2}$/.test(r.start||'')?r.start:'';
 // ----- načtení -----
 async function stahni(){
  // i proběhlé akce bez zapsané sestavy, aby se docházka předvyplnila z odpovědí
- const ids=[...new Set([...akce(),...data.zavody.filter(r=>r.date<=today&&zaDni(r.date)>=-60&&!lineup(r).length)].map(r=>r.id))],q=[ids.length?sb.from('ucast').select('*').in('zavod',ids):Promise.resolve({data:[]}),sb.from('ankety').select('*').order('created_at',{ascending:false}),sb.from('ankety_hlasy').select('*'),ja()?sb.rpc('moje_vystroj'):Promise.resolve({data:[]}),sb.rpc('ucast_lhuty'),ja()?sb.from('vystroj_podpisy').select('*').eq('clen',ja()).order('created_at',{ascending:false}):Promise.resolve({data:[]}),ja()?sb.from('vystroj_vraceni').select('*').eq('clen',ja()).order('created_at',{ascending:false}):Promise.resolve({data:[]}),sb.from('pravidla').select('*').order('verze',{ascending:false}),sb.from('pravidla_souhlas').select('*'),sb.from('nepritomnosti').select('*').order('od'),sb.rpc('pruvodce_stav')];
- const [u,a,h,v,l,p,w,pr,so,np,ps]=await Promise.all(q.map(x=>Promise.resolve(x).then(y=>y,()=>({error:1}))));
+ const ids=[...new Set([...akce(),...data.zavody.filter(r=>r.date<=today&&zaDni(r.date)>=-60&&!lineup(r).length)].map(r=>r.id))],q=[ids.length?sb.from('ucast').select('*').in('zavod',ids):Promise.resolve({data:[]}),sb.from('ankety').select('*').order('created_at',{ascending:false}),sb.from('ankety_hlasy').select('*'),ja()?sb.rpc('moje_vystroj'):Promise.resolve({data:[]}),sb.rpc('ucast_lhuty'),ja()?sb.from('vystroj_podpisy').select('*').eq('clen',ja()).order('created_at',{ascending:false}):Promise.resolve({data:[]}),ja()?sb.from('vystroj_vraceni').select('*').eq('clen',ja()).order('created_at',{ascending:false}):Promise.resolve({data:[]}),sb.from('pravidla').select('*').order('verze',{ascending:false}),sb.from('pravidla_souhlas').select('*'),sb.from('nepritomnosti').select('*').order('od'),sb.rpc('pruvodce_stav'),ja()?sb.from('ucast').select('*').eq('clen',ja()).eq('stav','ne'):Promise.resolve({data:[]})];
+ const [u,a,h,v,l,p,w,pr,so,np,ps,om]=await Promise.all(q.map(x=>Promise.resolve(x).then(y=>y,()=>({error:1}))));
  const o={};if(!u.error&&Array.isArray(u.data))o.uc=u.data;if(!a.error&&Array.isArray(a.data))o.ank=a.data.sort((x,y)=>String(y.created_at).localeCompare(String(x.created_at)));if(!h.error&&Array.isArray(h.data))o.hl=h.data;if(!v.error&&Array.isArray(v.data))o.vys=v.data;
  if(!l.error&&Array.isArray(l.data))o.lh=Object.fromEntries(l.data.map(x=>[x.zavod,x]));if(!pr.error&&Array.isArray(pr.data))o.prav=pr.data.sort((x,y)=>y.verze-x.verze);if(!so.error&&Array.isArray(so.data))o.souh=so.data;if(!np.error&&Array.isArray(np.data))o.nep=np.data.sort((x,y)=>String(x.od).localeCompare(String(y.od)));
- if(!ps.error&&Array.isArray(ps.data))o.pru=ps.data;
+ if(!ps.error&&Array.isArray(ps.data))o.pru=ps.data;if(!om.error&&Array.isArray(om.data))o.oml=om.data;
  if(!w.error&&Array.isArray(w.data))o.vrac=w.data.sort((x,y)=>String(y.created_at).localeCompare(String(x.created_at)));if(!p.error&&Array.isArray(p.data))o.pod=p.data.sort((x,y)=>String(y.created_at).localeCompare(String(x.created_at)));
  o.err=u.error||a.error||h.error||v.error?'Něco se nepodařilo načíst. Zkontroluj připojení a otevři stránku znovu.':'';return o;
 }
@@ -40,7 +40,20 @@ async function obnov(){
  if(!S.nacteno||S.busy||!session||!smi())return {};const o=()=>JSON.stringify([S.uc,S.lh,S.ank,S.hl,S.vys,S.pod,S.vrac,S.prav,S.souh,S.nep,S.pru]),pred=o();
  try{Object.assign(S,await stahni())}catch{return {}}menu();return {zmena:o()!==pred};
 }
-function reset(){Object.assign(S,{uc:null,lh:null,ne:'',nt:'',ank:null,hl:null,vys:null,pod:null,vrac:null,prav:null,souh:null,nep:null,pru:null,nacteno:false,err:'',msg:'',vse:false})}
+function reset(){Object.assign(S,{uc:null,lh:null,ne:'',nt:'',ank:null,hl:null,vys:null,pod:null,vrac:null,prav:null,souh:null,nep:null,pru:null,oml:null,nacteno:false,err:'',msg:'',vse:false})}
+
+// ----- číslo na ikoně aplikace (iPhone od iOS 16.4 s povoleným upozorněním, počítač; Android ukazuje jen tečku) -----
+// Kolik čeho čeká si pamatuje i service worker, aby číslo naskočilo i s upozorněním, když je aplikace zavřená.
+let ikN='';
+// přihlášení uložené v telefonu, které web teprve ověřuje: číslo se do té doby nemaže
+const ulozeny=()=>{try{return Object.keys(localStorage).some(k=>/^sb-.+-auth-token/.test(k))}catch{return false}};
+const soucet=d=>Object.values(d).reduce((a,x)=>a+x,0);
+function ikona(d){
+ const k=JSON.stringify(d);if(k===ikN)return;ikN=k;const n=soucet(d);
+ try{const p=n?navigator.setAppBadge&&navigator.setAppBadge(n):navigator.clearAppBadge&&navigator.clearAppBadge();if(p&&p.catch)p.catch(()=>{})}catch{}
+ try{navigator.serviceWorker.ready.then(r=>r.active&&r.active.postMessage({ikona:d})).catch(()=>{})}catch{}
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){ikN='';menu()}});
 
 // ----- rámeček v menu -----
 const dluh=()=>{const me=ja();return me&&Pokuty.state.loaded?Pokuty.state.pokuty.filter(p=>p.clen===me&&p.stav==='potvrzena').reduce((a,p)=>a+(+p.castka||0),0):0};
@@ -48,12 +61,13 @@ const bezOdpovedi=()=>{const me=ja();return me&&S.uc?akce().filter(r=>zaDni(r.da
 const jde=a=>!a.zavrena&&(!a.konec||a.konec>=today);
 const bezHlasu=()=>{const me=ja();return me&&S.ank&&S.hl?S.ank.filter(a=>jde(a)&&!S.hl.some(h=>h.anketa===a.id&&h.clen===me)):[]};
 function menu(){
- const box=document.getElementById('mclen');if(!box)return;const on=!!session&&!!window.Pokuty&&Pokuty.state.loaded&&smi();if(box.hidden!==!on)box.hidden=!on;if(!on){$('#burger')?.classList.remove('tecka');return}chci();
+ const box=document.getElementById('mclen');if(!box)return;const on=!!session&&!!window.Pokuty&&Pokuty.state.loaded&&smi();if(box.hidden!==!on)box.hidden=!on;if(!on){$('#burger')?.classList.remove('tecka');if(!session&&!ulozeny())ikona({});return}chci();
  const me=ja(),q=h=>box.querySelector('a[href="#'+h+'"]'),uk=(h,v)=>{const a=q(h);if(a&&a.hidden!==!v)a.hidden=!v};
  uk('prehled',me);uk('vystroj',me);uk('poslat-fotku',me&&!canWrite);uk('vyzva',!!(window.Clenove&&Clenove.bezi()));
  const zn=(h,t,ti)=>{const a=q(h);if(!a)return;let e=a.querySelector('.mzn');if(!t){if(e)e.remove();return}if(!e){e=document.createElement('em');e.className='mzn';a.append(e)}if(e.textContent!==t)e.textContent=t;e.title=ti};
  const d=dluh(),u=bezOdpovedi().length,h=bezHlasu().length,p=kPodpisu().length,pq=nepotvrzena()?1:0;
  zn('pokuty',d?kc(d):'','Tvůj dluh');zn('ucast',u?String(u):'','Čeká na tvoji odpověď');zn('ankety',h?String(h):'','Ještě jsi nehlasoval');zn('vystroj',p?String(p):'','Čeká na tvůj podpis');zn('pravidla',pq?'nové':'','Přečti si je a potvrď');uk('pravidla',adm()||!!(S.prav&&S.prav.length));
+ if(S.nacteno)ikona(me?ceka():{});
  const b=$('#burger');if(b){b.classList.toggle('tecka',u+h+p+pq>0);b.setAttribute('aria-label',u+h+p+pq?'Otevřít menu, něco čeká na tvoji odpověď':'Otevřít menu')}
 }
 
@@ -71,6 +85,9 @@ const jenClen=t=>'<h1>'+t+'</h1><section class="card"><p>Tvůj účet správce n
 const radek=(r,id)=>(S.uc||[]).find(x=>x.zavod===r.id&&x.clen===id);
 const stav=(r,id)=>{const x=radek(r,id);return x?x.stav:going(r).includes(id)?'ano':''};
 // lhůta na omluvu bez pokuty (počítá ji databáze podle sazebníku); záložní sestava pokuty nemá
+// datum bez roku, když je blízko, a tečka na konec věty jen tam, kde ještě není
+const dm=d=>Math.abs(zaDni(d))<300?day(d).replace(/ \d{4}$/,''):day(d),tec=t=>t.endsWith('.')?t:t+'.';
+const doKdy=(lh,mu)=>{const n=zaDni(lh);return n>7?['Omluvit se bez pokuty jde do '+denG(lh)+' '+dm(lh)]:n===0?['Omluvit se bez pokuty jde už jen dnes.',!mu]:n===1?['Omluvit se bez pokuty jde ještě do zítřka']:['Omluvit se bez pokuty jde ještě '+n+(n<5?' dny':' dní')+', do '+denG(lh)+' '+dm(lh)]};
 const lhuta=r=>(S.lh&&S.lh[r.id]&&S.lh[r.id].lhuta)||'';
 const poLhute=r=>!!lhuta(r)&&today>lhuta(r);
 const cenaOml=r=>S.lh&&S.lh[r.id]&&S.lh[r.id].castka?kc(S.lh[r.id].castka):'';
@@ -78,19 +95,21 @@ const pokutuje=id=>!!id&&!!clen(id)&&!zalozni(clen(id));
 const isoD=t=>new Date(t).toLocaleDateString('sv-SE',{timeZone:'Europe/Prague'});
 function mojeOml(r,me,mu){
  const lh=lhuta(r),po=poLhute(r),c=cenaOml(r),plati=lh&&pokutuje(me),x=radek(r,me)||{};
- if(S.ne===r.id)return '<form class="uc-p" data-ucf="'+esc(r.id)+'" novalidate><label class="small">Proč nepřijdeš?<input data-ucd maxlength="80" autocomplete="off" placeholder="např. práce" value="'+esc(S.nt)+'"></label><p class="mut small">Bez důvodu to nejde odeslat. Uvidí ho celý tým.</p>'+(plati&&po&&mu!=='ne'?'<p class="small pk-red"><b>Je to pozdní omluva.</b> Lhůta byla do '+denG(lh)+' '+day(lh)+(c?', pokuta je '+c:'')+'.</p>':'')+'<div class="row"><button class="pri">'+(mu==='ne'?'Uložit důvod':'Odeslat omluvu')+'</button><button type="button" data-ucx>Zrušit</button></div><p class="small pk-red" data-ucerr role="alert"></p></form>';
- if(mu==='ne')return '<p class="small uc-p">Omluveno'+(x.omluveno_at?' '+day(isoD(x.omluveno_at)):'')+': '+(x.pozn?'„'+esc(x.pozn)+'“':'bez důvodu')+'. <button type="button" class="fx-link" data-ucdu="'+esc(r.id)+'">Změnit důvod</button></p>'+(x.pozde&&plati?'<p class="small pk-red">Pozdní omluva, lhůta byla do '+day(x.lhuta||lh)+(c?'. Pokuta '+c:'')+'.</p>':'');
- return plati?'<p class="small mut uc-p">'+(po?'Lhůta na omluvu byla do '+day(lh)+(c?'. Pozdní omluva stojí '+c:'')+'.':'Omluvit se bez pokuty jde do '+denG(lh)+' '+day(lh)+'.')+'</p>':'';
+ if(S.ne===r.id)return '<form class="uc-p" data-ucf="'+esc(r.id)+'" novalidate><label class="small">Proč nepřijdeš?<input data-ucd maxlength="80" autocomplete="off" placeholder="např. práce" value="'+esc(S.nt)+'"></label><p class="mut small">Bez důvodu to nejde odeslat. Uvidí ho celý tým.</p>'+(plati&&po&&mu!=='ne'?'<p class="small pk-red"><b>Je to pozdní omluva.</b> Lhůta byla do '+tec(denG(lh)+' '+dm(lh)+(c?', pokuta je '+c:''))+'</p>':'')+'<div class="row"><button class="pri">'+(mu==='ne'?'Uložit důvod':'Odeslat omluvu')+'</button><button type="button" data-ucx>Zrušit</button></div><p class="small pk-red" data-ucerr role="alert"></p></form>';
+ if(mu==='ne')return '<p class="small uc-p">Omluveno'+(x.omluveno_at?' '+dm(isoD(x.omluveno_at)):'')+': '+(x.pozn?'„'+esc(x.pozn)+'“':'bez důvodu')+'. <button type="button" class="fx-link" data-ucdu="'+esc(r.id)+'">Změnit důvod</button></p>'+(x.pozde&&plati?'<p class="small pk-red">Pozdní omluva, lhůta byla do '+tec(dm(x.lhuta||lh))+(c?' Pokuta '+c+'.':'')+'</p>':'');
+ if(!plati)return '';if(po)return '<p class="small mut uc-p">Lhůta na omluvu byla do '+tec(dm(lh))+(c?' Pozdní omluva stojí '+c+'.':'')+'</p>';
+ const [t,cer]=doKdy(lh,mu);return '<p class="small uc-p '+(cer?'pk-red':'mut')+'">'+(cer?'<b>'+t+'</b>':tec(t))+'</p>';
 }
-function ucKarta(r,det){
+function ucKarta(r,det,kr){
  if(!S.uc)return '';
  const me=ja(),mu=me?stav(r,me):'',vs=data.tym.filter(m=>!zalozni(m)||stav(r,m.id)),l=k=>vs.filter(m=>stav(r,m.id)===k),A=l('ano'),N=l('ne'),B=l('');
  const pz=m=>{const x=radek(r,m.id);return x&&(x.pozn||x.pozde&&adm())?' <span class="mut">('+esc([x.pozn,x.pozde&&adm()&&'pozdě'].filter(Boolean).join(', '))+')</span>':''},jmena=x=>x.map(m=>esc(jm(m))+pz(m)).join(', ');
- return '<section class="card uc" data-ucbox="'+esc(r.id)+'"'+(det?' data-det="1"':'')+'>'+(det?'<h3>'+(training(r)?'Přijdeš?':'Pojedeš?')+'</h3>':'<div class="uc-h"><div><b class="uc-n">'+esc(r.name)+'</b> <span class="badge" '+col(r)+'>'+esc(leagueLabel(r))+'</span><br><span class="mut small">'+den(r.date)+' '+day(r.date)+(cas(r)?' · '+cas(r):'')+' · <b>'+kdy(r.date)+'</b></span></div><button class="small" data-open="'+esc(r.id)+'">Detail</button></div>')+
+ return '<section class="card uc" data-ucbox="'+esc(r.id)+'"'+(det?' data-det="1"':'')+(kr?' data-kr="1"':'')+'>'+(det?'<h3>'+(training(r)?'Přijdeš?':'Pojedeš?')+'</h3>':'<div class="uc-h"><div><b class="uc-n">'+esc(r.name)+'</b>'+(training(r)&&String(r.name).trim().toLowerCase()===String(leagueLabel(r)).toLowerCase()?'':' <span class="badge" '+col(r)+'>'+esc(leagueLabel(r))+'</span>')+'<br><span class="mut small">'+den(r.date)+' '+dm(r.date)+(cas(r)?' · '+cas(r):'')+' · <b>'+kdy(r.date)+'</b></span></div><button class="small" data-open="'+esc(r.id)+'">Detail</button></div>')+
   (me?'<div class="uc-b" role="group" aria-label="Přijdeš?"><button data-uc="ano" data-ucr="'+esc(r.id)+'" class="ano" aria-pressed="'+(mu==='ano'&&S.ne!==r.id)+'">✅ Přijdu</button><button data-uc="ne" data-ucr="'+esc(r.id)+'" class="ne" aria-pressed="'+(mu==='ne'||S.ne===r.id)+'">❌ Nepřijdu</button></div>'+
    mojeOml(r,me,mu):'')+
+  (kr?postInfo(r)+'<details class="kdo small"><summary>'+esc(kolik(A.length,N.length,B.length))+'</summary>':'')+
   '<div class="uc-l small"><p><b class="pk-ok-t">Přijde '+A.length+'</b>'+(A.length?': '+jmena(A):'')+'</p>'+(N.length?'<p><b class="pk-red">Nepřijde '+N.length+'</b>: '+jmena(N)+'</p>':'')+(B.length?'<p class="mut">Ještě nenapsali: '+B.map(m=>esc(jm(m))).join(', ')+'</p>':'')+'</div>'+
-  (adm()?'<div class="row">'+(B.some(m=>m.id!==me)?'<button class="small" data-ucprip="'+esc(r.id)+'">📣 Připomenout '+B.filter(m=>m.id!==me).length+'</button>':'')+'<button class="small" data-ucza="'+esc(r.id)+'">Zapsat za někoho</button></div><p class="small" data-ucmsg="'+esc(r.id)+'" role="status"></p>':'')+'</section>';
+  (adm()?'<div class="row">'+(B.some(m=>m.id!==me)?'<button class="small" data-ucprip="'+esc(r.id)+'">📣 Připomenout '+B.filter(m=>m.id!==me).length+'</button>':'')+'<button class="small" data-ucza="'+esc(r.id)+'">Zapsat za někoho</button></div><p class="small" data-ucmsg="'+esc(r.id)+'" role="status"></p>':'')+(kr?'</details>':'')+'</section>';
 }
 function ucast(){
  const t='📅 Přijdu / nepřijdu',b=brana(t);if(b)return b;const l=akce(),blizko=l.filter((r,i)=>i<3||zaDni(r.date)<=45),uk=S.vse?l:blizko;
@@ -136,7 +155,7 @@ function dash(){
 // překreslí jen karty jedné akce (na stránce i v otevřeném detailu závodu)
 function ucZmena(id){
  const r=data.zavody.find(x=>x.id===id);if(!r)return;
- document.querySelectorAll('[data-ucbox]').forEach(e=>{if(e.dataset.ucbox!==id)return;const h=ucKarta(r,!!e.dataset.det);e.outerHTML=e.classList.contains('uc-d')?h.replace('class="card uc"','class="card uc uc-d"'):h});menu();
+ document.querySelectorAll('[data-ucbox]').forEach(e=>{if(e.dataset.ucbox!==id)return;const h=ucKarta(r,!!e.dataset.det,!!e.dataset.kr);e.outerHTML=e.classList.contains('uc-d')?h.replace('class="card uc"','class="card uc uc-d"'):h});menu();
 }
 async function ucUloz(id,kdo,co,pozn='',pozde){
  const pred=(S.uc||[]).slice(),r=data.zavody.find(x=>x.id===id);if(!r||!kdo||!S.uc)return false;
@@ -146,7 +165,7 @@ async function ucUloz(id,kdo,co,pozn='',pozde){
  let error,d;try{({error,data:d}=co?await sb.from('ucast').upsert(novy,{onConflict:'zavod,clen'}).select():await sb.from('ucast').delete().eq('zavod',id).eq('clen',kdo))}catch(e){error=e}
  if(!error&&co&&Array.isArray(d)&&d[0]&&d[0].clen===kdo){S.uc=S.uc.map(x=>x.zavod===id&&x.clen===kdo?d[0]:x);ucZmena(id)}
  if(error){S.uc=pred;ucZmena(id);document.querySelectorAll('[data-ucbox]').forEach(e=>{if(e.dataset.ucbox===id)e.insertAdjacentHTML('beforeend','<p class="pk-msg" role="alert">Neuložilo se to. Zkontroluj signál a zkus to znovu.</p>')});return false}
- if(document.querySelector('.uc-d'))setTimeout(()=>{if(!rozepsano())render()},700);return true;
+ if(document.querySelector('.uc-d,.mp'))setTimeout(()=>{if(!rozepsano())render()},900);return true;
 }
 function ucZa(id,ne=''){
  const r=data.zavody.find(x=>x.id===id);if(!r||!adm())return;
@@ -327,15 +346,18 @@ function zapisPlochu(){
  sb.rpc('pruvodce_plocha',{p_zarizeni:druhZar()}).then(r=>{if(r&&r.error)zapsano=false},()=>{zapsano=false});
 }
 const NE='pru-ne',odlozeno=()=>{try{return Date.now()-(+localStorage.getItem(NE)||0)<7*864e5}catch{return false}};
-function pruvodce(uvod){
- const k=kroky();if(!k.length||uvod&&odlozeno())return '';
+function krokText(x){
  const z=druhZar(),app=!!(window.Extra&&Extra.standalone()),umi='serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window,zak=umi&&Notification.permission==='denied',pc=z==='pocitac';
  const H={
   plocha:()=>['📲 Dej si web na plochu',(pc?'Udělej to v telefonu. ':'')+'Otevře se pak jako aplikace'+(z==='android'?'.':' a na iPhonu bez toho nejdou zapnout upozornění.')+(pc?'':' Ikonu už máš? Otevři web jednou z ní a tenhle krok zmizí.'),'<button class="pri" data-xinst>Ukázat, jak na to</button>'],
   push:()=>pc?['🔔 Zapni si upozornění','Zapínají se v telefonu. Dozvíš se hned o závodech, trénincích i pokutách.','']:z==='iphone'&&!app?['🔔 Zapni si upozornění','Půjde to, až web otevřeš z ikony na ploše a přihlásíš se tam.','']:zak?['🔔 Povol upozornění','V telefonu je máš zakázaná. Povol je v nastavení '+(app?'telefonu u aplikace SDH Krásná':'prohlížeče u tohohle webu')+' a pak je tady zapni.','<button data-xpush="on">Zapnout</button>']:umi?['🔔 Zapni si upozornění','Dozvíš se hned o závodech, trénincích i pokutách. Telefon se zeptá, dej Povolit.','<button class="pri" data-xpush="on">Zapnout</button>']:['🔔 Zapni si upozornění','Tenhle prohlížeč je neumí. Otevři web v Chromu nebo z ikony na ploše.',''],
   pravidla:()=>['📜 Potvrď pravidla týmu','Jsou v nich lhůty na omluvy a pokuty.','<a class="btn pri" href="#pravidla">Přečíst</a>']
  };
- return '<section class="card podw pruv"><h2>🧭 Ještě si to dokonči</h2><p class="mut">'+(k.length===1?'Zbývá ti poslední krok.':'Zbývají ti '+k.length+' kroky.')+'</p><ol>'+k.map(x=>{const [n,t,b]=H[x]();return '<li><b>'+n+'</b><p class="small">'+t+'</p>'+(b?'<div class="row">'+b+'</div>':'')+(x==='push'&&b?'<p class="small" data-xhmsg role="status"></p>':'')+'</li>'}).join('')+'</ol>'+(uvod?'<div class="row"><button class="small" data-pruvne>Teď ne</button></div>':'')+'</section>';
+ return H[x]();
+}
+function pruvodce(uvod){
+ const k=kroky();if(!k.length||uvod&&odlozeno())return '';
+ return '<section class="card podw pruv"><h2>🧭 Ještě si to dokonči</h2><p class="mut">'+(k.length===1?'Zbývá ti poslední krok.':'Zbývají ti '+k.length+' kroky.')+'</p><ol>'+k.map(x=>{const [n,t,b]=krokText(x);return '<li><b>'+n+'</b><p class="small">'+t+'</p>'+(b?'<div class="row">'+b+'</div>':'')+(x==='push'&&b?'<p class="small" data-xhmsg role="status"></p>':'')+'</li>'}).join('')+'</ol>'+(uvod?'<div class="row"><button class="small" data-pruvne>Teď ne</button></div>':'')+'</section>';
 }
 // po zapnutí nebo vypnutí upozornění se kroky přepočítají hned
 async function pruvObnov(){
@@ -358,20 +380,82 @@ function dochazkaMoje(me){
  for(const y of [today.slice(0,4),String(+today.slice(0,4)-1)]){const t=data.zavody.filter(r=>training(r)&&r.date<=today&&r.date.startsWith(y)&&attendees(r).length),z=races().filter(r=>ran(r)&&r.date.startsWith(y));if(t.length||z.length)return {y,t:t.length,tj:t.filter(r=>attendees(r).includes(me)).length,z:z.length,zj:z.filter(r=>lineup(r).includes(me)).length}}
  return null;
 }
+// ===================== Můj přehled: moje čísla, co máš vyřídit, příští závod, omluvy =====================
+const sl=(n,a,b,c)=>n===1?a:n>1&&n<5?b:c;
+const kolik=(a,n,b)=>!a&&!n?'Zatím nikdo nenapsal':(t=>t[0].toUpperCase()+t.slice(1))([a&&sl(a,'přijde','přijdou','přijde')+' '+a,n&&sl(n,'nepřijde','nepřijdou','nepřijde')+' '+n,b&&sl(b,'nenapsal','nenapsali','nenapsalo')+' '+b].filter(Boolean).join(', '));
+// H: na čem poběžíš a kdo by tě nahradil
+function postInfo(r){
+ const me=ja(),m=me&&clen(me);if(!m||training(r))return '';const p=postV(r,m);if(!p)return '';
+ if(zalozni(m)&&!lineup(r).includes(me))return '<p class="small mp-post">Jsi náhradník na post <b>'+esc(p)+'</b>.</p>';
+ const umi=data.tym.filter(x=>x.id!==me&&(String(x.role).split(',')[0]===p||races().some(z=>ran(z)&&lineup(z).includes(x.id)&&z.posty&&z.posty[x.id]===p)));
+ return '<p class="small mp-post">Tvůj post je <b>'+esc(p)+'</b>. '+(umi.length?'Když nepojedeš, může zaskočit '+umi.slice(0,3).map(x=>'<b>'+esc(jm(x))+'</b>').join(' nebo ')+'.':'Náhradu na něj teď nemáte.')+'</p>';
+}
+// A
+// co na člena čeká, po druzích; stejný součet je v nadpisu, na ikoně aplikace i v service workeru
+const ceka=()=>{const k=kroky();return {ucast:bezOdpovedi().length,pokuty:dluh()?1:0,vystroj:kPodpisu().length?1:0,pravidla:k.includes('pravidla')?1:0,ankety:bezHlasu().length,kroky:k.filter(x=>x!=='pravidla').length}};
+function vyrid(me,u){
+ const d=dluh(),p=kPodpisu(),an=bezHlasu(),k=kroky(),o=[];
+ const R=(n,t,b)=>o.push('<div class="mp-r"><div><b>'+n+'</b>'+(t?'<p class="small mut">'+t+'</p>':'')+'</div>'+(b?'<div class="row">'+b+'</div>':'')+'</div>');
+ if(d){const l=Pokuty.state.pokuty.filter(x=>x.clen===me&&x.stav==='potvrzena');R('💰 Zaplatit '+kc(d),esc(l.slice(0,2).map(x=>x.nazev||'Pokuta').join(', '))+(l.length>2?' a další':'')+'. Platbu předej pokladníkovi.','<a class="btn small" href="#pokuty">Detail</a>')}
+ if(p.length)R('✍️ Podepsat výstroj',esc(p.map(popisV).join(', ')),'<button class="small pri" data-podepsat>Podepsat</button>');
+ for(const x of k){const [n,t,b]=krokText(x);R(n,t,b.replace('class="pri"','class="small pri"').replace('class="btn pri"','class="btn small pri"')+(x==='push'&&b?'<p class="small" data-xhmsg role="status"></p>':''))}
+ for(const a of an){const m=Array.isArray(a.moznosti)?a.moznosti:[];R('📊 '+esc(a.otazka),'Anketa'+(a.konec?', hlasuje se do '+tec(dm(a.konec)):'.')+' Hlasování není tajné.',m.length<=3?m.map((t,i)=>'<button class="small" data-ank="'+esc(a.id)+'" data-ankv="'+i+'">'+esc(t)+'</button>').join(''):'<a class="btn small" href="#ankety">Hlasovat</a>')}
+ const n=u.length+o.length;if(!n)return '<section class="card mp-ok"><p>✅ <b>Všechno máš vyřízené.</b></p></section>';
+ return '<h2 class="mp-h">Co máš vyřídit <span class="mp-n">'+n+'</span></h2>'+(u.length?'<div class="stack">'+u.map(r=>ucKarta(r,false,true)).join('')+'</div>':'')+(o.length?'<section class="card mp-l">'+o.join('')+'</section>':'');
+}
+const rada=r=>result(r)==='–'?(+r.rank>0?r.rank+'. místo':''):result(r)+(+r.rank>0?', '+r.rank+'. místo':'');
+// E a B
+let odzP=null;
+function posledniOdznak(m){
+ const all=races().filter(ran).sort(byDate),kl=m.id+all.length+data.odznaky.length;if(odzP&&odzP.kl===kl)return odzP.v;let v=null;
+ for(const x of memberBadges(m)){const b=x.b;if(!metric[b.metric])continue;const pool=x.y?all.filter(r=>r.date.startsWith(x.y)):all;let lo=1,hi=pool.length;
+  while(lo<hi){const s=lo+hi>>1;if(metric[b.metric](playerStats(m,pool.slice(0,s)))>=badgeAt(b))hi=s;else lo=s+1}
+  const r=pool[lo-1];if(r&&(!v||byDate(r,v.r)>0))v={b,r}}
+ odzP={kl,v};return v;
+}
+let cisV=false;
+function cisla(me,m,h){
+ const o=[],T=(i,n,v,t,k)=>o.push('<'+(k[0]==='#'?'a href="'+k+'"':'button data-open="'+esc(k)+'"')+' class="tile hov"><i>'+i+'</i><span>'+n+'</span><b>'+v+'</b><div class="small mut">'+t+'</div></'+(k[0]==='#'?'a':'button')+'>');
+ const v=window.Clenove&&Clenove.bezi()?Clenove.moje():null;
+ if(h&&h.z)T('🏁','Závody '+h.y,h.zj+' z '+h.z,'závodů s tebou','#statistiky');
+ if(h&&h.t)T('🏋️','Tréninky '+h.y,Math.round(h.tj/h.t*100)+' %','byl jsi na '+h.tj+' z '+h.t,'#denik');
+ if(h){
+  const z=races().filter(r=>ran(r)&&r.date.startsWith(h.y)&&lineup(r).includes(me)).sort(byDate),c=z.filter(counted).sort((a,b)=>time(a)-time(b))[0],p=z[z.length-1],e=z.filter(r=>errWhos(r).includes(me)).length,od=posledniOdznak(m);
+  if(c)T('⏱️','Nejlepší čas',fmt(time(c)),esc(c.name)+', '+dm(c.date),c.id);
+  if(p)T('📍','Poslední závod',rada(p).split(', ')[0]||'–',esc(p.name)+(+p.rank>0&&result(p)!=='–'?', '+p.rank+'. místo':''),p.id);
+  if(z.length)T('🧯','Chyba na tvém postu',e+'×',e?'z '+z.length+' závodů':'ani jednou, paráda','#statistiky');
+  if(od)T('🎖️','Poslední odznak',esc(od.b.name),esc(od.r.name)+', '+dm(od.r.date),'#clen-'+esc(me));
+ }
+ if(v&&v.i>=0)T('❄️','Zimní výzva',(v.i+1)+'. místo',v.cas,'#vyzva');
+ if(S.vys&&S.vys.length)T('🧰','Výstroj',String(S.vys.length),sl(S.vys.length,'půjčený kus','půjčené kusy','půjčených kusů'),'#vystroj');
+ if(!o.length)return '';
+ return '<h2 class="mp-h">Moje čísla</h2><div class="tiles pr-t mp-t">'+(cisV?o:o.slice(0,4)).join('')+'</div><div class="row mp-ra">'+(o.length>4?'<button class="small" data-cisv aria-expanded="'+cisV+'">'+(cisV?'Ukázat méně':'Ukázat další ('+(o.length-4)+')')+'</button>':'')+'<a class="btn small" href="#clen-'+esc(me)+'">Moje karta</a></div>';
+}
+// G
+let omlV=false;
+function omluvy(me){
+ const u=(S.uc||[]).filter(x=>x.clen===me&&x.stav==='ne'),l=[...u,...(S.oml||[]).filter(x=>!(S.uc||[]).some(y=>y.zavod===x.zavod&&y.clen===me))].map(x=>({x,r:data.zavody.find(r=>r.id===x.zavod)})).filter(y=>y.r&&!(y.x.nepr&&(S.nep||[]).some(n=>n.id===y.x.nepr&&n.do>=today))).sort((a,b)=>byDate(b.r,a.r)),
+  n=(S.nep||[]).filter(x=>x.clen===me&&x.do>=today),po=l.filter(y=>y.x.pozde).length,uk=omlV?l:l.slice(0,3);
+ const pok=y=>{const p=Pokuty.state.pokuty.find(p=>p.clen===me&&p.zavod===y.r.id&&/omluv/i.test(p.nazev||'')&&p.stav!=='zamitnuta');return p?', pokuta '+kc(p.castka)+(p.stav==='zaplacena'?' zaplacená':''):''};
+ return '<section class="card"><h2>📅 Moje omluvy</h2>'+
+  n.map(x=>'<div class="mp-r"><div><b>Nebudu '+(x.od===x.do?dm(x.od):dm(x.od)+' – '+dm(x.do))+'</b><p class="small mut">„'+esc(x.duvod)+'“</p></div><div class="row"><button class="small" data-neprus="'+esc(x.id)+'">Zrušit</button></div></div>').join('')+
+  uk.map(y=>'<div class="mp-r"><div><b>'+esc(y.r.name)+' '+dm(y.r.date)+'</b><p class="small mut">'+(y.x.pozn?'„'+esc(y.x.pozn)+'“, ':'')+'omluveno '+dm(isoD(y.x.omluveno_at||y.x.created_at))+'</p></div><span class="small '+(y.x.pozde?'pk-red':'pk-ok-t')+'"><b>'+(y.x.pozde?'pozdě'+pok(y):'včas')+'</b></span></div>').join('')+
+  (!l.length&&!n.length?'<p class="mut">Zatím tu žádnou omluvu nemáš.</p>':l.length>3?'<p class="small mut">Celkem '+l.length+' '+sl(l.length,'omluva','omluvy','omluv')+', pozdě '+po+'.</p>':'')+
+  '<div class="row">'+(l.length>3?'<button class="small" data-omlv>'+(omlV?'Ukázat jen poslední':'Ukázat všechny')+'</button>':'')+'<button class="small" data-nep>📅 Nebudu od – do</button></div></section>';
+}
 function prehled(){
  const t='👤 Můj přehled',b=brana(t);if(b)return b;const me=ja();if(!me)return jenClen(t);nactiPush();
- const m=clen(me),d=dluh(),h=dochazkaMoje(me),l=akce().slice(0,3),v=window.Clenove&&Clenove.bezi()?Clenove.moje():null,an=bezHlasu(),app=window.Extra&&Extra.standalone();
- const dl=(i,n,val,extra,kam)=>'<a class="tile hov" href="#'+kam+'"><i>'+i+'</i><span>'+n+'</span><b>'+val+'</b>'+(extra?'<div class="small mut">'+extra+'</div>':'')+'</a>';
- return '<h1>'+t+'</h1><p class="mut">Ahoj, '+esc(jm(m))+'! Tady je všechno, co se týká tebe.</p>'+chyba()+pruvodce()+
-  '<div class="tiles pr-t">'+dl('💰','Dluh',kc(d),d?'zaplať správci':'nic nedlužíš','pokuty')+
-   (h?dl('🏋️','Tréninky '+h.y,h.t?Math.round(h.tj/h.t*100)+' %':'–',h.t?'byl jsi na '+h.tj+' z '+h.t:'docházka není zapsaná','denik')+dl('🏁','Závody '+h.y,h.zj+' / '+h.z,'závodů s tebou','statistiky'):'')+
-   (v?dl('❄️','Zimní výzva',!v.ok?'…':v.i>=0?(v.i+1)+'. místo':'–',!v.ok?'načítám':v.i>=0?v.cas:'zatím nic zapsaného','vyzva'):'')+
-   (S.vys?dl('🧰','Výstroj',String(S.vys.length),kPodpisu().length?kPodpisu().length+' čeká na podpis':S.vys.length?'půjčených kusů':'nic zapsaného','vystroj'):'')+
-   (S.ank?dl('📊','Ankety',String(an.length),an.length?'čeká na tvůj hlas':'nic nečeká','ankety'):'')+'</div>'+
-  '<h2 style="margin-top:20px">Co tě čeká</h2>'+(!S.uc?'<p class="mut">'+(S.nacteno?'Nepodařilo se načíst.':'Načítám…')+'</p>':l.length?'<div class="stack">'+l.map(r=>ucKarta(r)).join('')+'</div><div class="row"><a class="btn" href="#ucast">Všechny akce</a></div>':'<section class="card"><p class="mut">V kalendáři zatím nic není.</p></section>')+
-  '<section class="card"><h2>🔔 Upozornění v telefonu</h2>'+(push==='zapnuto'?'<p>✅ Máš je zapnutá. Dozvíš se hned o závodech, výsledcích i pokutách.</p>':push==='…'||!push?'<p class="mut">Zjišťuji…</p>':app?'<p>Nemáš je zapnutá. Když je zapneš, dozvíš se hned o závodech, výsledcích i pokutách.</p><div class="row"><button class="pri" data-xnotif>🔔 Zapnout upozornění</button></div>':'<p>Fungují, když máš web přidaný na ploše telefonu a otevřeš ho odtamtud.</p><div class="row"><button data-xinst>📲 Jak na to</button></div>')+'</section>'+
-  '<section class="card"><h2>⚡ Rychlé akce</h2><div class="row">'+'<button data-nep>📅 Nebudu od – do</button>'+(v?'<button class="pri" data-vyz-new>+ Zapsat trénink do výzvy</button>':'')+(canWrite?'':'<button data-fot-posli>📷 Poslat fotku do galerie</button>')+'<a class="btn" href="#clen-'+esc(me)+'">Moje karta</a></div></section>';
+ const m=clen(me),h=dochazkaMoje(me),v=window.Clenove&&Clenove.bezi(),app=window.Extra&&Extra.standalone();
+ if(!S.uc)return '<h1>'+t+'</h1>'+chyba()+'<p class="mut">'+(S.nacteno?'Nepodařilo se načíst.':'Načítám…')+'</p>';
+ const u=bezOdpovedi(),z=akce().find(r=>!training(r));
+ // když závod teprve čeká na odpověď, je nahoře v „Co máš vyřídit“ a sem se přesune, až člen odpoví
+ return '<div class="mp"><h1>'+t+'</h1><p class="mut">Ahoj, '+esc(jm(m))+'!</p>'+chyba()+cisla(me,m,h)+vyrid(me,u)+
+  (z&&!u.includes(z)?'<h2 class="mp-h">Můj příští závod</h2>'+ucKarta(z,false,true):'')+
+  '<div class="row mp-ra">'+(akce().length?'<a class="btn small" href="#ucast">Všechny akce</a>':'')+(v?'<button class="small" data-vyz-new>+ Zapsat trénink do výzvy</button>':'')+(canWrite?'':'<button class="small" data-fot-posli>📷 Poslat fotku do galerie</button>')+'</div>'+
+  (push==='zapnuto'?'<p class="small mut mp-up">🔔 Upozornění máš zapnutá. <button class="fx-link" data-xnotif>Nastavit</button></p>':app&&push==='vypnuto'&&!kroky().includes('push')?'<p class="small mut mp-up">🔔 V tomhle telefonu upozornění zapnutá nemáš. <button class="fx-link" data-xnotif>Zapnout</button></p>':'')+
+  omluvy(me)+'</div>';
 }
+document.addEventListener('click',e=>{if(e.target.closest('[data-omlv]')){omlV=!omlV;render()}else if(e.target.closest('[data-cisv]')){cisV=!cisV;render()}});
 const stranka=k=>({prehled,ucast,ankety,vystroj,pravidla,vyzva:()=>{const t='❄️ Zimní výzva',b=brana(t);return b||(window.Clenove?Clenove.stranka():'<h1>'+t+'</h1><p class="mut">Načítám…</p>')}})[k]();
 
 // ----- ovládání -----
