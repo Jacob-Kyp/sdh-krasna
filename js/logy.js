@@ -58,6 +58,7 @@ function line(r){
  if(t==='pravidla')return who(r.kdo)+' vydal pravidla týmu';
  if(t==='pravidla_souhlas')return who(r.kdo)+' potvrdil pravidla týmu: <b>'+esc(r.nazev)+'</b>';
  if(t==='nepritomnosti')return who(r.kdo)+(a==='smazani'?' zrušil nepřítomnost: <b>':' zadal nepřítomnost: <b>')+esc(isoDay(r.nazev).replace(/\(([^)]*)\) – \(([^)]*)\)/,'$1 – $2'))+'</b>';
+ if(t==='nastaveni'&&/^liga-/.test(r.zaznam||'')){const m=/^liga-(.+)-(\d{4})-(muzi|dorost)$/.exec(r.zaznam);return who(r.kdo)+(a==='smazani'?' smazal':' upravil')+' tabulku ligy <b>'+esc(m?m[1].toUpperCase().replace(/-/g,' ')+' '+m[2]+(m[3]==='dorost'?', dorost':''):r.zaznam)+'</b>'}
  const verb={pridani:'přidal',uprava:'upravil',smazani:'smazal'}[a]||a;
  return who(r.kdo)+' '+verb+' '+(CO[t]||esc(t))+' '+what(r);
 }
@@ -68,6 +69,7 @@ function val(k,v,t,id){
  if(k==='odhad'&&v&&typeof v==='object')return esc('číslo '+v.cislo+', '+String(v.tempo).replace('.',',')+' min na tým'+(v.start?', začátek '+v.start:'')+(v.ted?', běželo číslo '+v.ted:''));
  if(t==='vystroj'&&Array.isArray(v))return v.length?esc(v.map(x=>k==='kontroly'?day(x.d)+' '+x.co+(x.p?' ('+x.p+')':''):(x.jmeno||'?')+(x.od||x.do?' '+(x.od?day(x.od):'?')+' – '+(x.do?day(x.do):'?'):'')).join('; ')):'<span class="mut">–</span>';
  if(k==='posty'&&typeof v==='object'){const e=Object.entries(v);return e.length?esc(e.map(([i,p])=>(member(i)?.name||'?')+': '+p).join(', ')):'<span class="mut">–</span>'}
+ if(t==='nastaveni'&&v&&Array.isArray(v.radky)){const n=v.radky[v.nas];return esc('po závodě '+(v.nazev||'?')+(n?': '+n.p+'. místo':'')+' ('+v.radky.length+' týmů)')}
  if(typeof v==='object')return '<code>'+esc(JSON.stringify(v).slice(0,160))+'</code>';
  const s=String(v),m=member(s);if(m)return esc(m.name);
  const ids=s.split(',').map(x=>x.trim());if(ids.length>1&&ids.every(member))return esc(ids.map(x=>member(x).name).join(', '));

@@ -202,11 +202,11 @@ function countdown(){
 const ptsF=v=>String(Math.round(v*100)/100).replace('.',',');
 const pts=r=>{const x=parseFloat(String(r.points??'').replace(',','.'));return x>0?x:0};
 function pointsTile(done){
- // dokud nejsou body zapsané, dlaždice se neukazuje
- const by=Object.keys(LEAGUES).map(l=>[l,done.filter(r=>r.league===l).reduce((a,r)=>a+pts(r),0)]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]);
+ // dokud není v lize pořadí ani body, dlaždice se neukazuje
+ const by=Object.keys(LEAGUES).map(l=>{const g=done.filter(r=>r.league===l),n=F.y&&g.length?ligNas(ligRec(l,F.y,F.c||'muzi')):null,s=g.reduce((a,r)=>a+pts(r),0);return n?[l,n.p+'. místo',n.b!=null?ptsF(n.b)+' b':'',n.b||0]:s>0?[l,ptsF(s)+' b','',s]:null}).filter(Boolean).sort((a,b)=>b[3]-a[3]);
  if(!by.length)return '';
- if(by.length===1)return tile('🎯','Body · '+esc(by[0][0]),ptsF(by[0][1])+' b','',CH('body'));
- return '<div class="tile" style="grid-column:span 2"'+CH('body')+'><i>🎯</i><span>Body podle lig</span><div style="display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:4px">'+by.map(([l,v])=>'<div '+col({league:l})+'><span class="badge" style="margin-bottom:2px">'+esc(l)+'</span><b>'+ptsF(v)+' b</b></div>').join('')+'</div></div>';
+ if(by.length===1)return tile('🎯',(by[0][2]?'V lize':'Body')+' · '+esc(by[0][0]),by[0][1],by[0][2]?'<div class="small mut">'+by[0][2]+'</div>':'',CH('body'));
+ return '<div class="tile" style="grid-column:span 2"'+CH('body')+'><i>🎯</i><span>Podle lig</span><div style="display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:4px">'+by.map(([l,v,m])=>'<div '+col({league:l})+'><span class="badge" style="margin-bottom:2px">'+esc(l)+'</span><b>'+v+'</b>'+(m?'<span class="small mut">'+m+'</span>':'')+'</div>').join('')+'</div></div>';
 }
 function dashboard(){
  const all=filt(races()),done=all.filter(ran),t=done.filter(counted).map(time),best=t.length?Math.min(...t):null;
@@ -225,7 +225,7 @@ function dashboard(){
  (see('stats')?'<div class="hero"'+CH('pb')+'><div><span>🏆 OSOBÁK · ŤUKNI PRO VÝVOJ</span><b>'+fmt(best)+'</b></div><span>'+(best==null?'':esc(done.find(r=>counted(r)&&time(r)===best).name)+', '+day(done.find(r=>counted(r)&&time(r)===best).date))+'</span></div><div class="tiles">'+tile('⏱️','Průměr',fmt(mean(t)),'',CH('avg'))+tile('🏅','Na bedně',medals+'×','',CH('pod'))+
  tile('🔥','Fazóna (bedny)',last.filter(r=>+r.rank>=1&&+r.rank<=3).length+' / '+last.length,'<div class="small mut">posledních 5 závodů</div>',CH('faz'))+
  tile('📊','Úspěšnost',(done.length?Math.round(done.filter(r=>!r.np).length/done.length*100):0)+' %','',CH('ok'))+pointsTile(done)+
- tile('🗺️','Najeto celkem','≈ '+km+' km','<div class="small mut">muži i dorost</div>',CH('km')).replace('class="tile',pointsTile(done)?'class="tile':'class="tile sir2')+'</div>':'')+
+ tile('🗺️','Najeto celkem','≈ '+km+' km','<div class="small mut">muži i dorost</div>',CH('km')).replace('class="tile','class="tile'+(p=>!p?' sir2':p.includes('span 2')?' sirv':'')(pointsTile(done)))+'</div>':'')+
  (see('goal')?goalCard():'')+
  (see('list')?'<div class="lhead"><h2 style="margin-top:22px">'+(planned?'Plánované akce':'Poslední závody')+'</h2><div class="row"><button data-planned class="'+(planned?'on':'')+'">Zobrazit plánované</button></div></div>'+
  '<div id="list">'+raceList(shown.slice(0,limit))+(shown.length>limit?'<button data-more>Zobrazit dalších '+Math.min(10,shown.length-limit)+' starších závodů</button>':'')+'</div><p class="mut small">Kilometry jsou odhad od naší hasičárny a nejsou přesné.</p>':'')+
@@ -560,17 +560,49 @@ function trainings(){
 // nadpis skupiny a sekce pod ním; skupina bez viditelné sekce se vynechá
 const stSkup=(n,l)=>{const h=l.join('');return h?'<h2 class="stg-h">'+n+'</h2><div class="stg">'+h+'</div>':''};
 // ---------- Tabulka ligy: body po závodech, průběžný součet a pořadí v lize ----------
+// Oficiální pořadí vkládá správce po závodech: nastaveni/liga-<liga>-<rok>-<kategorie> {liga,rok,cat,kola:[{zavod,datum,nazev,nas,radky:[{p,t,b}]}]}
+const ligBez=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+const ligId=(l,y,c)=>'liga-'+ligBez(l).replace(/ /g,'-')+'-'+y+'-'+(c||'muzi');
+const jeLiga=r=>!!r.league&&!['Trénink','Pohárová soutěž','Jiné'].includes(r.league);
+function ligRec(l,y,c){
+ const x=data.nastaveni.find(x=>x.id===ligId(l,y,c));if(!x||!Array.isArray(x.kola)||!x.kola.length)return null;
+ return {...x,kola:x.kola.map(k=>{const r=data.zavody.find(r=>r.id===k.zavod);return {...k,datum:r?r.date:k.datum,nazev:r?r.name:k.nazev}}).sort((a,b)=>a.datum<b.datum?-1:1)};
+}
+const ligNas=x=>{const k=x&&x.kola[x.kola.length-1];return k?k.radky[k.nas]||null:null};
+const bodu=n=>ptsF(n)+' '+(n===1?'bod':n%1?'bodu':n>1&&n<5?'body':'bodů');
+let ligV=[];
+function ligaOf(x,lg,y,c,li){
+ const K=x.kola,k=K[K.length-1],pr=K[K.length-2],R=k.radky,n=R[k.nas],id=ligId(lg,y,c),vid=i=>i<10||Math.abs(i-k.nas)<=2,kr=R.filter((_,i)=>!vid(i)).length>2,cela=!kr||ligV.includes(id),B=r=>r&&r.b!=null;
+ const drive=r=>pr?r===n?pr.radky[pr.nas]:pr.radky.find((q,i)=>i!==pr.nas&&ligBez(q.t)===ligBez(r.t)):null;
+ const zm=r=>{if(!pr)return '–';const q=drive(r);if(!q)return '<span class="mut">nový</span>';const d=q.p-r.p;return d>0?'<b class="fx-up">▲ '+d+'</b>':d<0?'<b class="fx-down">▼ '+-d+'</b>':'<span class="mut">–</span>'};
+ const nad=R.filter(r=>r.p<n.p).pop(),pod=R.find(r=>r.p>n.p),u=[];
+ if(B(n)){
+  if(B(nad))u.push(nad.b>n.b?'Na '+nad.p+'. místo chybí <b>'+bodu(Math.round((nad.b-n.b)*100)/100)+'</b>':'S '+nad.p+'. místem máte stejně bodů');
+  if(B(pod)){const d=Math.round((n.b-pod.b)*100)/100;u.push(d>0?(u.length?'náskok':'Náskok')+' na '+pod.p+'. místo '+(d>1&&d<5&&!(d%1)?'jsou':'je')+' <b>'+bodu(d)+'</b>':(u.length?'s ':'S ')+pod.p+'. místem máte stejně bodů')}
+ }
+ let pred=-1;const rad=R.map((r,i)=>[r,i]).filter(([,i])=>cela||vid(i)).map(([r,i])=>{const m=i>pred+1?'<tr class="lig-m"><td colspan="4">…</td></tr>':'';pred=i;
+  return m+'<tr'+(i===k.nas?' class="lig-my"':'')+'><td>'+r.p+'.</td><td>'+esc(r.t)+'</td><td>'+(B(r)?ptsF(r.b):'–')+'</td><td>'+zm(r)+'</td></tr>'}).join('');
+ const na=K.map(q=>q.radky[q.nas]),den=q=>day(q.datum).replace(/ \d{4}$/,'');
+ const dalsi=(li||[]).filter(r=>r.date>k.datum).length;
+ return '<div class="liga"><h3>'+esc(lg)+' '+esc(y)+(c==='dorost'?', dorost':'')+'</h3><p class="liga-s">Jste <b>'+n.p+'.</b>'+(B(n)?' a máte <b>'+bodu(n.b)+'</b>.':'')+(u.length?' '+u.join(', ')+'.':'')+'</p>'+
+  '<p class="mut small">Pořadí '+R.length+' týmů po závodě '+esc(k.nazev)+' '+day(k.datum)+(dalsi?', od té doby '+(dalsi===1?'byl ještě 1 závod':dalsi<5?'byly ještě '+dalsi+' závody':'bylo ještě '+dalsi+' závodů'):'')+'.</p>'+
+  '<div class="scroll"><table class="lig-t"><tr><th>#</th><th>Tým</th><th>Body</th><th>Změna</th></tr>'+rad+'</table></div>'+
+  (kr?'<div class="row"><button type="button" class="small" data-ligv="'+esc(id)+'">'+(cela?'Ukázat jen začátek':'Ukázat celou tabulku ('+R.length+')')+'</button></div>':'')+
+  (K.length>1?(window.Fx?'<h3>Jak se měnilo naše místo</h3>'+Fx.lineChart(K.map(q=>({date:q.datum,name:q.nazev})),[{v:na.map(r=>r.p),c:'#facc15',area:true}],{misto:true,h:200,label:'Naše místo v lize '+lg+' '+y}):'')+
+   tbl(['Závod','Přibylo','Celkem','Místo'],K.map((q,i)=>{const a=na[i],b=na[i-1],d=B(a)?i?B(b)?Math.round((a.b-b.b)*100)/100:null:a.b:null;return [esc(q.nazev)+' <span class="mut small nw">'+den(q)+'</span>',d==null?'–':(d>0?'+':'')+ptsF(d),B(a)?ptsF(a.b):'–','<b>'+a.p+'.</b>']})):'')+'</div>';
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-ligv]');if(!b)return;const id=b.dataset.ligv;ligV=ligV.includes(id)?ligV.filter(x=>x!==id):[...ligV,id];const d=$('#dlg');if(d.open&&d.contains(b)){d.close();if(window.Fx)Fx.chart('body')}else render()});
 const majiBody=r=>String(r.points??'').trim()!=='';
 function ligaTab(list){
- const sk={};for(const r of list.filter(r=>r.league&&!['Trénink','Pohárová soutěž','Jiné'].includes(r.league)))(sk[r.league+'|'+r.date.slice(0,4)+'|'+(r.cat||'muzi')]=sk[r.league+'|'+r.date.slice(0,4)+'|'+(r.cat||'muzi')]||[]).push(r);
- return Object.entries(sk).filter(([,l])=>l.some(r=>majiBody(r)||+r.leagueRank>0)).sort((a,b)=>b[0].split('|')[1]-a[0].split('|')[1]||a[0].localeCompare(b[0],'cs')).map(([k,l])=>{
-  const [lg,y,c]=k.split('|');l.sort(byDate);let s=0;const cel=l.map(r=>s+=pts(r)),por=l.some(r=>+r.leagueRank>0),posl=l.filter(r=>+r.leagueRank>0).pop(),bez=l.filter(r=>!majiBody(r)).length;
+ const sk={};for(const r of list.filter(jeLiga))(sk[r.league+'|'+r.date.slice(0,4)+'|'+(r.cat||'muzi')]=sk[r.league+'|'+r.date.slice(0,4)+'|'+(r.cat||'muzi')]||[]).push(r);
+ return Object.entries(sk).filter(([k,l])=>ligRec(...k.split('|'))||l.some(r=>majiBody(r)||+r.leagueRank>0)).sort((a,b)=>b[0].split('|')[1]-a[0].split('|')[1]||a[0].localeCompare(b[0],'cs')).map(([k,l])=>{
+  const [lg,y,c]=k.split('|');l.sort(byDate);const ofi=ligRec(lg,y,c);if(ofi)return ligaOf(ofi,lg,y,c,l);let s=0;const cel=l.map(r=>s+=pts(r)),por=l.some(r=>+r.leagueRank>0),posl=l.filter(r=>+r.leagueRank>0).pop(),bez=l.filter(r=>!majiBody(r)).length;
   return '<div class="liga"><h3>'+esc(lg)+' '+y+(c==='dorost'?', dorost':'')+'</h3><p class="liga-s"><b>'+ptsF(s)+' b</b> po '+l.length+' '+(l.length===1?'závodě':'závodech')+(posl?', v lize <b>'+posl.leagueRank+'. místo</b>':'')+'</p>'+
    (l.filter(majiBody).length>1?window.Fx?Fx.lineChart(l,[{v:cel,c:'#a78bfa',area:true}],{up:true,jed:' b',h:200,label:'Součet bodů '+lg+' '+y}):'':'')+
    tbl(['Závod','Místo','Body','Celkem',...(por?['V lize']:[])],l.map((r,i)=>['<button type="button" class="fx-link" data-open="'+esc(r.id)+'">'+esc(r.name)+'</button> <span class="mut small nw">'+day(r.date).replace(/ \d{4}$/,'')+'</span>',r.np?'NP':+r.rank>0?r.rank+'.':'–',majiBody(r)?ptsF(pts(r)):'–','<b>'+ptsF(cel[i])+'</b>',...(por?[+r.leagueRank>0?r.leagueRank+'.':'–']:[])]))+
    (bez&&canWrite&&!asVisitor?'<p class="mut small">Bez zapsaných bodů: '+bez+' z '+l.length+'.</p>':'')+'</div>'}).join('');
 }
-function ligaSec(done){const h=ligaTab(done);return foldSec('Tabulka ligy',h||'<p class="mut">Tady bude tabulka, až budete v nějaké lize a zapíšeš u závodu první body.</p>',!h)}
+function ligaSec(done){const h=ligaTab(done);return foldSec('Tabulka ligy',h||'<p class="mut">Tady bude pořadí ligy. Po prvním závodě ho vlož v Admin panelu → Závody → Tabulka ligy.</p>',!h)}
 function stats(){
  const done=filt(races()).filter(ran),ok=done.filter(counted),labels=ok.map(r=>r.name+' '+day(r.date));
  const np=done.filter(r=>r.np).length,netr=done.filter(r=>!r.np&&r.league==='Netradiční liga').length,valid=done.length-np-netr;

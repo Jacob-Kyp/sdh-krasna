@@ -1,6 +1,6 @@
 // ---------- Admin panel: rozdělený do částí, grafika výsledku na Instagram, docházka za rok a výstroj (jen správci) ----------
 (()=>{
-const TABS=[['prehled','🏠','Přehled',''],['zavody','🏁','Závody','Grafika výsledku na Instagram, chybějící údaje, rozpis a přehled sezóny'],['tym','👥','Tým','Účty členů a registrace, průvodce členů, docházka na tréninky za rok, výstroj členů'],['zpravy','💬','Zprávy','Nábor, zpětná vazba, upozornění do telefonu, souhrn týdne'],['web','🌐','Web','Co uvidí návštěvníci, úpravy textů, banery, návštěvnost'],['tisk','🖨️','Tisk','QR kód, plakát pozvánky, diplom'],['data','💾','Data a logy','Záloha a záznam všech změn']];
+const TABS=[['prehled','🏠','Přehled',''],['zavody','🏁','Závody','Grafika výsledku na Instagram, tabulka ligy, chybějící údaje, rozpis a přehled sezóny'],['tym','👥','Tým','Účty členů a registrace, průvodce členů, docházka na tréninky za rok, výstroj členů'],['zpravy','💬','Zprávy','Nábor, zpětná vazba, upozornění do telefonu, souhrn týdne'],['web','🌐','Web','Co uvidí návštěvníci, úpravy textů, banery, návštěvnost'],['tisk','🖨️','Tisk','QR kód, plakát pozvánky, diplom'],['data','💾','Data a logy','Záloha a záznam všech změn']];
 let tab='prehled';try{const t=localStorage.getItem('sdh-spr');if(TABS.some(x=>x[0]===t))tab=t}catch{}
 const setTab=t=>{tab=t;try{localStorage.setItem('sdh-spr',t)}catch{}};
 const inner=h=>String(h).replace(/^<section class="card"[^>]*>(<h2>[\s\S]*?<\/h2>)?/,'').replace(/<\/section>$/,'');
@@ -29,7 +29,7 @@ const BODY={
    card('⚡ Rychlé akce','<div class="row"><button class="pri" data-quick>⚡ Rychlý zápis</button><button data-new="zavody">+ Přidat akci</button>'+(posledni()?'<button data-gr="">📸 Grafika výsledku</button>':'')+'<button data-xsendopen>📣 Poslat upozornění</button><button data-xweek>🗓️ Souhrn týdne</button></div>')+
    (X().weeklyCard?X().weeklyCard():'')+backupCard()+migrateCard()+
    card('🧭 Kde co najdeš','<div class="sprk">'+TABS.slice(1).map(([k,i,t,p])=>'<button data-sprt="'+k+'" data-nahoru><b>'+i+' '+t+'</b><span class="mut small">'+p+'</span></button>').join('')+'</div>')},
- zavody:()=>grafikaCard()+chybiCard()+
+ zavody:()=>grafikaCard()+ligCard()+chybiCard()+
   card('🗒️ Rozpis sezóny','<p class="mut small">Všechny závody roku v jedné tabulce: název, datum a čas, liga, náš čas, umístění a kdo chyběl. Doplňuje se sama z kalendáře, jde vytisknout i stáhnout do Excelu.</p><a class="btn" href="#rozpis">Otevřít rozpis sezóny</a>')+
   card('📊 Přehled sezóny','<p class="mut small">Výsledky, bedny a časy za celý rok na jedné stránce. Odkaz můžeš poslat komukoli, i bez přihlášení.</p><a class="btn" href="#sezona">Otevřít přehled sezóny</a>'),
  tym:()=>uctyCard()+pruvCard()+dochazkaCard()+gearCard(),
@@ -70,12 +70,90 @@ document.addEventListener('click',async e=>{
  if(b=e.target.closest('[data-zal-dl]')){const m=$('#zalm');m.textContent='Připravuji…';try{const z=await zalStahni(b.dataset.zalDl);const ok=await save('sdh-krasna-zaloha-'+String(z.created_at).slice(0,10)+'.json',JSON.stringify(z.data,null,1));m.textContent=ok?'Záloha uložena.':'Stažení se nepovedlo.'}catch{m.textContent='Stažení se nepovedlo.'}}
 });
 document.addEventListener('submit',e=>{if(e.target.getAttribute('id')==='zalf'){e.preventDefault();zalVrat(e.target)}});
+// ---------- Tabulka ligy: vložení oficiálního pořadí po závodě ----------
+const LG={zavod:'',radky:[],nas:-1,spatne:[],del:false};
+const ligZav=()=>races().filter(r=>jeLiga(r)&&r.date<=today).sort(byDate).reverse();
+const ligKat=r=>r.cat||'muzi',ligR=r=>ligRec(r.league,r.date.slice(0,4),ligKat(r)),ligKolo=r=>{const x=ligR(r);return x&&x.kola.find(k=>k.zavod===r.id)};
+function ligCard(){
+ const l=data.nastaveni.filter(x=>/^liga-/.test(x.id)&&Array.isArray(x.kola)&&x.kola.length).map(x=>ligRec(x.liga,x.rok,x.cat)).filter(Boolean).sort((a,b)=>String(b.rok).localeCompare(String(a.rok))||String(a.liga).localeCompare(String(b.liga),'cs'));
+ return card('🏆 Tabulka ligy','<p class="mut small">Po závodě ligy sem vlož oficiální pořadí. Web z něj udělá tabulku, pozná vaše místo a spočítá náskoky.</p>'+
+  l.map(x=>{const k=x.kola[x.kola.length-1],n=ligNas(x),ch=ligZav().filter(r=>r.league===x.liga&&r.date.slice(0,4)===String(x.rok)&&ligKat(r)===x.cat&&!x.kola.some(q=>q.zavod===r.id)&&r.date>x.kola[0].datum).reverse();
+   return '<div class="pk-row"><div><b>'+esc(x.liga)+' '+esc(x.rok)+(x.cat==='dorost'?', dorost':'')+'</b><br><span class="mut small">'+(n?n.p+'. místo ':'')+'po závodě '+esc(k.nazev)+' '+day(k.datum)+(ch.length?'<br>Chybí po: '+ch.slice(0,3).map(r=>esc(r.name)+' '+day(r.date)).join(', ')+(ch.length>3?' a další':''):'')+'</span></div><div class="row"><button class="small" data-lig="'+esc((ch.length?ch[0]:{id:k.zavod}).id)+'">'+(ch.length?'Doplnit':'Upravit')+'</button></div></div>'}).join('')+
+  (ligZav().length?'<div class="row"><button class="pri" data-lig="">+ Vložit pořadí</button></div>':'<p class="mut">Zatím nebyl žádný závod ligy.</p>'));
+}
+// Čte „1. Nošovice 120“, řádky z Excelu i z webu ligy. Když je čísel víc, celkem je to poslední.
+function ligCti(txt){
+ const radky=[],spatne=[],cis=v=>/^-?\d+(?:[.,]\d+)?$/.test(v)?+v.replace(',','.'):null;
+ for(const puv of String(txt).split(/\r?\n/)){
+  const l=puv.replace(/\u00a0/g,' ').replace(/\|/g,'\t').trim();if(!l)continue;
+  let p=null,t='',b=null;const bu=l.split(/\t+|;| {2,}/).map(x=>x.trim()).filter(Boolean);
+  const kon=x=>x.replace(/\s*(?:b\.?|bod[ůyu]?|pts?\.?)$/i,'').trim();
+  if(bu.length>=3||bu.length===2&&/\t|;/.test(l)){
+   if(/^\d+\.?(?:\s*[-–]\s*\d+\.?)?$/.test(bu[0])&&bu.slice(1).some(x=>/\p{L}/u.test(x)))p=parseInt(bu.shift());
+   const i=bu.findIndex(x=>/\p{L}/u.test(x));if(i>=0){t=bu[i];const c=bu.slice(i+1).map(x=>cis(kon(x))).filter(x=>x!=null);if(c.length)b=c[c.length-1]}
+   const m=/^(\d+)[.)]\s*(.+)$/.exec(t);if(p==null&&m){p=+m[1];t=m[2]}
+  }else{
+   let z=kon(l);const m=/^(\d+)(?:\s*[.)]|(?=\s))(?:\s*[-–]\s*\d+[.)]?)?\s*(.+)$/.exec(z);if(m){p=+m[1];z=m[2]}
+   const c=[];let q;while((q=/^(.*\S)\s+(-?\d+(?:[.,]\d+)?)$/.exec(z))&&(!c.length||c.length>1||+q[2].replace(',','.')>3||/\d$/.test(q[1]))){c.push(cis(q[2]));z=q[1]}
+   if(c.length)b=c[0];t=z.replace(/\s*[-–:,]$/,'').trim();
+  }
+  if(!/\p{L}/u.test(t)||p==null&&b==null){if(/\d/.test(l))spatne.push(puv.trim());continue}
+  radky.push({p:p||null,t:t.slice(0,60),b,puv:puv.trim()});if(radky.length>=200)break;
+ }
+ // nadpis typu „BLHPS 2027“ mezi očíslovanými řádky není tým
+ if(radky.filter(r=>r.p).length>radky.length/2)for(const r of radky.filter(r=>!r.p)){spatne.push(r.puv);radky.splice(radky.indexOf(r),1)}
+ radky.forEach((r,i)=>{delete r.puv;if(!r.p)r.p=i&&r.b!=null&&radky[i-1].b===r.b?radky[i-1].p:i+1});
+ return {radky:radky.sort((a,b)=>a.p-b.p),spatne};
+}
+function ligHledej(r){
+ const jm=[...data.nastaveni.filter(x=>/^liga-/.test(x.id)&&Array.isArray(x.kola)).flatMap(x=>x.kola.map(k=>[k.datum,ligBez(k.radky[k.nas]?.t)]))].sort((a,b)=>a[0]<b[0]?1:-1).map(x=>x[1]).filter(Boolean);
+ for(const j of [...new Set(jm),'sdh krasna muzi','krasna muzi','sdh krasna','krasna','sdh krasna a','krasna a']){const i=LG.radky.findIndex(x=>ligBez(x.t)===j);if(i>=0)return i}
+ return -1;
+}
+function ligNahled(drz){
+ const f=$('#ligf');if(!f)return;const stary=drz&&LG.radky[LG.nas]?ligBez(LG.radky[LG.nas].t):'',o=ligCti(f.txt.value);LG.radky=o.radky;LG.spatne=o.spatne;
+ LG.nas=stary?LG.radky.findIndex(x=>ligBez(x.t)===stary):-1;if(LG.nas<0)LG.nas=ligHledej();ligKresli();
+}
+function ligKresli(){
+ const n=LG.radky[LG.nas],e=$('#lign');if(!e)return;
+ e.innerHTML=!LG.radky.length?(LG.spatne.length?'':'<p class="mut small">Tady se ukáže, jak web text přečetl.</p>'):'<p class="small">'+(n?'Vy jste <b>'+n.p+'. '+esc(n.t)+'</b>'+(n.b!=null?', '+bodu(n.b):'')+'. Jestli to nesedí, ťukni na správný řádek.':'<b class="pk-red">Ťukni na řádek, který jste vy.</b>')+'</p><div class="lig-n">'+LG.radky.map((r,i)=>'<button type="button" data-lign="'+i+'" aria-pressed="'+(i===LG.nas)+'"><span>'+r.p+'.</span><span>'+esc(r.t)+'</span><b>'+(r.b!=null?ptsF(r.b):'–')+'</b></button>').join('')+'</div>';
+ if(LG.spatne.length)e.innerHTML+='<p class="small pk-red">Tyhle řádky web nepřečetl: '+LG.spatne.slice(0,4).map(x=>'„'+esc(x.slice(0,50))+'“').join(', ')+(LG.spatne.length>4?' a další':'')+'</p>';
+}
+const ligText=k=>k?k.radky.map(r=>r.p+'.\t'+r.t+(r.b!=null?'\t'+ptsF(r.b):'')).join('\n'):'';
+function ligDlg(id){
+ const l=ligZav(),d=$('#dlg');if(!l.length)return;const r=l.find(x=>x.id===id)||l.find(x=>!ligKolo(x))||l[0];LG.zavod=r.id;LG.del=false;
+ d.innerHTML='<h2 tabindex="-1" autofocus>🏆 Pořadí ligy</h2><p class="mut small">Každý tým na řádek: pořadí, název, body celkem. Jde to zkopírovat i z Excelu nebo z webu ligy.</p><form id="ligf" autocomplete="off" novalidate><label class="full">Po závodě<select name="zavod">'+opt(l.map(x=>[x.id,x.name+' '+day(x.date)+' ('+x.league+(ligKat(x)==='dorost'?', dorost':'')+')'+(ligKolo(x)?' ✓':'')]),r.id)+'</select></label>'+
+  '<label class="full">Oficiální pořadí po tomhle závodě<textarea name="txt" rows="7" maxlength="20000" spellcheck="false" placeholder="1. Nošovice 120&#10;2. Vyšní Lhoty 112&#10;3. Krásná 104"></textarea></label>'+
+  '<div class="full" id="lign"></div><div class="row full chy-d"><button class="pri">Uložit</button><button type="button" data-ligdel hidden>Smazat</button><button type="button" data-close>Zavřít</button></div><p class="full" id="ligm" role="alert"></p></form>';
+ if(!d.open)d.showModal();d.scrollTop=0;ligNacti();
+}
+function ligNacti(){
+ const f=$('#ligf'),r=races().find(x=>x.id===LG.zavod),k=r&&ligKolo(r);if(!f||!r)return;
+ if(k||f.dataset.ulozene)f.txt.value=ligText(k);f.dataset.ulozene=k?'1':'';const b=f.querySelector('[data-ligdel]');b.hidden=!k;b.textContent='Smazat';LG.del=false;$('#ligm').textContent='';
+ LG.nas=-1;ligNahled();if(k&&LG.radky[k.nas]){LG.nas=k.nas;ligKresli()}
+}
+async function ligUloz(smaz){
+ const f=$('#ligf'),m=$('#ligm'),r=races().find(x=>x.id===LG.zavod),b=f.querySelector('.pri');if(!r||b.disabled)return;
+ if(!smaz){if(LG.radky.length<2){m.textContent='Vlož aspoň dva týmy.';return}if(!LG.radky[LG.nas]){m.textContent='Ještě ťukni na řádek, který jste vy.';return}}
+ const y=r.date.slice(0,4),c=ligKat(r),id=ligId(r.league,y,c),st=data.nastaveni.find(x=>x.id===id),kola=(st&&Array.isArray(st.kola)?st.kola:[]).filter(k=>k.zavod!==r.id),n=smaz?null:LG.radky[LG.nas];
+ if(n)kola.push({zavod:r.id,datum:r.date,nazev:r.name,nas:LG.nas,radky:LG.radky});
+ b.disabled=true;m.textContent='Ukládám…';
+ try{
+  if(kola.length)await db.doc('nastaveni/'+id).set({liga:r.league,rok:y,cat:c,kola:kola.sort((a,q)=>a.datum<q.datum?-1:1)});else await db.doc('nastaveni/'+id).delete();
+  // umístění v lize se propíše i k závodu (grafika výsledku, detail)
+  const lr=n?String(n.p):'';if(String(r.leagueRank||'')!==lr){const {id:_,...z}={...r,leagueRank:lr};await db.doc('zavody/'+r.id).set(z)}
+ }catch{b.disabled=false;m.textContent='Uložení se nepovedlo. Zkus to znovu.';return}
+ $('#dlg').close();render();if(window.Extra&&Extra.flash)Extra.flash(n?'✅ Tabulka je uložená. Jste '+n.p+'.':'Pořadí je smazané.');
+}
+document.addEventListener('submit',e=>{if(e.target.getAttribute('id')==='ligf'){e.preventDefault();ligUloz()}});
+document.addEventListener('input',e=>{if(e.target.name==='txt'&&e.target.form&&e.target.form.getAttribute('id')==='ligf'){$('#ligm').textContent='';ligNahled(true)}});
+document.addEventListener('change',e=>{if(e.target.name==='zavod'&&e.target.form&&e.target.form.getAttribute('id')==='ligf'){LG.zavod=e.target.value;ligNacti()}});
 // ---------- Chybějící údaje u závodů: co nikdo nezapsal a hromadné doplnění ----------
 const bezny=r=>!r.special&&!['Netradiční liga','Jiné'].includes(r.league),prazdne=v=>String(v??'').trim()==='';
 // body se hlídají jen v lize a roce, kde už je nějaký závod má, takže liga, do které tým není přihlášený, se nepřipomíná
 const boduje=r=>races().some(x=>x.league===r.league&&(x.cat||'muzi')===(r.cat||'muzi')&&x.date.slice(0,4)===r.date.slice(0,4)&&(!prazdne(x.points)||+x.leagueRank>0));
 const CHYBI=[
- ['body','🎯','Body v lize','Body za závod a pořadí v lize po něm. Udělá se z nich Tabulka ligy.',r=>bezny(r)&&r.league&&r.league!=='Pohárová soutěž'&&prazdne(r.points)&&boduje(r),[['points','Body','decimal'],['leagueRank','V lize','numeric']]],
+ ['body','🎯','Body v lize','Body za závod a pořadí v lize po něm. Udělá se z nich Tabulka ligy.',r=>bezny(r)&&r.league&&r.league!=='Pohárová soutěž'&&prazdne(r.points)&&boduje(r)&&!ligRec(r.league,r.date.slice(0,4),r.cat),[['points','Body','decimal'],['leagueRank','V lize','numeric']]],
  ['vitez','🥇','Vítěz a jeho čas','Spočítá se z toho ztráta na vítěze.',r=>bezny(r)&&(counted(r)||r.np)&&winT(r)==null,[['winner','Vítěz (tým)','text'],['winTime','Jeho čas','decimal']]],
  ['mezi','⏱️','Mezičasy','Sekundy od startu. Vyplň jen to, co víte, třeba z videa.',r=>bezny(r)&&counted(r)&&!Object.keys(INTER).some(k=>+r[k]>0),Object.entries(INTER).map(([k,n])=>[k,n,'decimal'])],
  ['misto','🏅','Umístění','',r=>!r.np&&!(+r.rank>0),[['rank','Místo','numeric']]],
@@ -396,6 +474,9 @@ document.addEventListener('click',async e=>{
  if(!canWrite)return;const q=s=>e.target.closest(s);let b;
  if(b=q('[data-sprt]')){setTab(b.dataset.sprt);const o=b.dataset.otevrit;if(o&&!secState().includes(o))secState().push(o);render();if('nahoru' in b.dataset||o!=null)scrollTo({top:0,behavior:'smooth'});return}
  if(b=q('[data-chybi]'))return chybiDlg(b.dataset.chybi);
+ if(b=q('[data-lig]'))return ligDlg(b.dataset.lig);
+ if(b=q('[data-lign]')){LG.nas=+b.dataset.lign;$('#ligm').textContent='';ligKresli();return}
+ if(b=q('[data-ligdel]')){if(!LG.del){LG.del=true;b.textContent='Opravdu smazat?';return}return ligUloz(true)}
  if(b=q('[data-gr]'))return openGr(b.dataset.gr);
  if(b=q('[data-grf]')){S.src=b.dataset.grf;S.pos=50;$('#grpos').value=50;return kresli(true)}
  if(q('[data-grshare]')){try{await navigator.share({files:[S.file]})}catch(er){if(er?.name!=='AbortError')$('#grmsg').textContent='Sdílení se nepovedlo, obrázek si stáhni.'}return}
