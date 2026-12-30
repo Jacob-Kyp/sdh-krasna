@@ -198,8 +198,8 @@ function memberPage(){
  const mine=P.pokuty.filter(p=>p.clen===P.me&&(p.stav==='potvrzena'||p.stav==='zaplacena')),d=sumOf(mine.filter(p=>p.stav==='potvrzena')),z=sumOf(mine.filter(p=>p.stav==='zaplacena'));
  return '<p class="mut">'+esc(nm(P.me))+'</p><div class="tiles"><div class="tile"><i>⏳</i><span>MÁŠ DLUH</span><b>'+kc(d)+'</b></div><div class="tile"><i>✅</i><span>UŽ ZAPLACENO</span><b>'+kc(z)+'</b></div><div class="tile"><i>🧾</i><span>POKUT CELKEM</span><b>'+mine.length+'</b></div></div>'+
   (P.cfg.cil&&P.cfg.cil.clenum&&P.stav!=null?cilKarta(P.stav,false):'')+
-  '<section class="card"><h2>Moje pokuty</h2>'+(mine.length?listRows(mine):'<p class="mut">Zatím žádná pokuta. 👏</p>')+'<p class="mut small">Platbu předej správci. Až ji zaznamená, pokuta se přepne na Zaplaceno.</p></section>'+
-  (P.katalog.length?'<section class="card"><h2>Sazebník</h2>'+tbl(['Pokuta','Částka'],P.katalog.map(k=>[esc(k.nazev)+(k.popis?'<br><span class="mut small">'+esc(k.popis)+'</span>':''),'<b>'+kc(k.castka)+'</b>']))+'</section>':'');
+  '<section class="card"><h2>Moje pokuty</h2>'+(mine.length?listRows(mine):'<p class="mut">Zatím žádná pokuta. 👏</p>')+'<p class="mut small">Platbu předej pokladníkovi. Až ji zaznamená, pokuta se přepne na Zaplaceno.</p></section>'+
+  (P.katalog.length?'<section class="card saz"><h2>Sazebník</h2>'+tbl(['Pokuta','Částka'],P.katalog.map(k=>[esc(k.nazev)+(k.popis?'<br><span class="mut small">'+esc(k.popis)+'</span>':''),'<b>'+kc(k.castka)+'</b>']))+'</section>':'');
 }
 const TABS=[['prehled','👥 Členové'],['navrhy','💡 Návrhy'],['pokuty','🧾 Pokuty'],['report','📊 Report'],['pokladna','🏦 Pokladna'],['katalog','📋 Sazebník']];
 function adminPage(){
@@ -332,8 +332,8 @@ function remind(id){
  const ms=(one?[memb(id)]:hraci()).filter(Boolean).map(m=>({m,l:P.pokuty.filter(p=>p.clen===m.id&&p.stav==='potvrzena').sort((a,b)=>String(a.datum).localeCompare(String(b.datum)))})).filter(x=>x.l.length);
  let t;
  if(!ms.length)t=one?'Člen nemá žádný dluh. 👏':'Nikdo nemá dluh. 👏';
- else if(one){const x=ms[0];t='💰 '+x.m.name+', máš nezaplacené pokuty za '+kc(sumOf(x.l))+':\n'+x.l.map(p=>'• '+(p.nazev||'Pokuta')+' ('+day(p.datum)+') – '+kc(p.castka)).join('\n')+'\nPlatbu předej správci. 🙏'}
- else t='💰 Dluhy v týmu ('+day(today)+'):\n'+ms.sort((a,b)=>sumOf(b.l)-sumOf(a.l)).map(x=>'• '+x.m.name+' – '+kc(sumOf(x.l))).join('\n')+'\nCelkem '+kc(ms.reduce((a,x)=>a+sumOf(x.l),0))+'. Platbu předejte správci. 🙏';
+ else if(one){const x=ms[0];t='💰 '+x.m.name+', máš nezaplacené pokuty za '+kc(sumOf(x.l))+':\n'+x.l.map(p=>'• '+(p.nazev||'Pokuta')+' ('+day(p.datum)+') – '+kc(p.castka)).join('\n')+'\nPlatbu předej pokladníkovi. 🙏'}
+ else t='💰 Dluhy v týmu ('+day(today)+'):\n'+ms.sort((a,b)=>sumOf(b.l)-sumOf(a.l)).map(x=>'• '+x.m.name+' – '+kc(sumOf(x.l))).join('\n')+'\nCelkem '+kc(ms.reduce((a,x)=>a+sumOf(x.l),0))+'. Platbu předejte pokladníkovi. 🙏';
  const push=ms.length&&window.Extra&&Extra.pushTo?'<h3 style="margin:16px 0 6px;font-size:1rem">Poslat upozornění do telefonu</h3><p class="mut small" style="margin:0 0 6px">Zprávu dostane jen ten, koho zaškrtneš. Přijde jen členům se zapnutými upozorněními.</p><fieldset class="full pk-who" id="pkrwho"><legend>Komu</legend>'+ms.map(x=>'<label><input type="checkbox" name="rcl" value="'+esc(x.m.id)+'" checked> '+esc(x.m.name)+' <span class="mut small">'+kc(sumOf(x.l))+'</span></label>').join('')+'</fieldset><label class="full">Text zprávy <span class="mut small">({jmeno}, {castka} a {pocet} se doplní u každého zvlášť)</span><textarea id="pkrpt" rows="3" style="width:100%">{jmeno}, máš nezaplacené pokuty za {castka} ({pocet}). Platbu předej pokladníkovi.</textarea></label><div class="row"><button class="pri" data-pk-rsend>📣 Poslat upozornění vybraným</button></div><p id="pkrmsg" class="small" role="status"></p>':'';
  dlg('<h2>📣 Připomenutí dluhu</h2><p class="mut small">Zkopíruj text a pošli ho do skupiny nebo členovi.</p><textarea id="pkrt" rows="'+Math.min(14,t.split('\n').length+1)+'" style="width:100%">'+esc(t)+'</textarea><div class="row"><button class="pri" data-pk-rcopy>📋 Zkopírovat</button>'+(navigator.share?'<button data-pk-rshare>📤 Sdílet</button>':'')+'<button data-close>Zavřít</button></div>'+push,one?id:'');
 }

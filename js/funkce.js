@@ -14,8 +14,8 @@ function lineChart(rows,series,o={}){
  const labels=rows.map(short),all=series.flatMap(s=>s.v).filter(v=>v!=null);
  if(all.length<2)return '<p class="mut">Graf se ukáže od dvou zapsaných hodnot.</p>';
  const dl=document.getElementById('dlg'),av=dl&&dl.open?dl.clientWidth-48:(document.getElementById('view')?.clientWidth||700)-60,W=Math.round(Math.max(340,Math.min(960,av||640))),H=o.h||250,L=46,T=14,B=34,Rr=14,pw=W-L-Rr,ph=H-T-B,n=labels.length;
- let lo=Math.min(...all),hi=Math.max(...all);const pad=(hi-lo)*.12||.5;lo-=pad;hi+=pad;
- const x=i=>L+(n<2?pw/2:i*pw/(n-1)),y=v=>T+(v-lo)/(hi-lo)*ph;   // nahoře je rychlejší (nižší čas)
+ let lo=Math.min(...all),hi=Math.max(...all);const pad=(hi-lo)*.12||.5;lo=o.up?0:lo-pad;hi+=pad;
+ const x=i=>L+(n<2?pw/2:i*pw/(n-1)),y=v=>T+(o.up?hi-v:v-lo)/(hi-lo)*ph,jed=o.jed||' s';   // nahoře je rychlejší (nižší čas), u bodů víc bodů
  let s='<svg class="fx-ch" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+esc(o.label||'Graf')+'">';
  for(let i=0;i<=4;i++){const v=lo+(hi-lo)*i/4;s+='<line x1="'+L+'" x2="'+(W-Rr)+'" y1="'+y(v)+'" y2="'+y(v)+'" stroke="rgba(255,255,255,.08)"/><text x="'+(L-8)+'" y="'+(y(v)+4)+'" text-anchor="end">'+cz(v,1)+'</text>'}
  const every=Math.max(1,Math.ceil(n/8));
@@ -27,9 +27,9 @@ function lineChart(rows,series,o={}){
   if(se.step)pts.forEach((p,k)=>{d+=(k?'H'+p[0]+'V'+p[1]:'M'+p[0]+' '+p[1])});else d='M'+pts.map(p=>p[0]+' '+p[1]).join(' L');
   if(se.area&&!se.step)s+='<path d="'+d+' L'+pts[pts.length-1][0]+' '+(T+ph)+' L'+pts[0][0]+' '+(T+ph)+'Z" fill="'+se.c+'" opacity=".08"/>';
   if(se.w!==0)s+='<path class="fx-draw" pathLength="1" d="'+d+'" fill="none" stroke="'+se.c+'" stroke-width="'+(se.w??2.5)+'" stroke-linejoin="round" stroke-linecap="round" style="animation-delay:'+(si*.25)+'s"/>';
-  if(se.dots!==false)pts.forEach((p,k)=>{const hl=se.hl&&se.hl(p[2]);s+='<circle class="fx-dot" cx="'+p[0]+'" cy="'+p[1]+'" r="'+(hl||se.w===0?6:4)+'" fill="'+(hl?'#facc15':se.c)+'" stroke="#141511" stroke-width="2" style="animation-delay:'+(.3+k*.05)+'s"><title>'+esc(day(rows[p[2]].date)+' · '+rows[p[2]].name+': '+cz(p[3])+' s')+'</title></circle>'});
+  if(se.dots!==false)pts.forEach((p,k)=>{const hl=se.hl&&se.hl(p[2]);s+='<circle class="fx-dot" cx="'+p[0]+'" cy="'+p[1]+'" r="'+(hl||se.w===0?6:4)+'" fill="'+(hl?'#facc15':se.c)+'" stroke="#141511" stroke-width="2" style="animation-delay:'+(.3+k*.05)+'s"><title>'+esc(day(rows[p[2]].date)+' · '+rows[p[2]].name+': '+cz(p[3])+jed)+'</title></circle>'});
  });
- return s+'</svg><p class="tiny mut" style="text-align:right;margin:2px 0 0">výš = rychleji</p>';
+ return s+'</svg>'+(o.up?'':'<p class="tiny mut" style="text-align:right;margin:2px 0 0">výš = rychleji</p>');
 }
 const bars=items=>{const mx=Math.max(1,...items.map(i=>i.v));return '<div class="fx-bars">'+items.map((it,k)=>'<div class="fx-br"><span>'+it.l+'</span><span class="fx-tr"><i style="width:'+Math.max(2,it.v/mx*100)+'%;background:'+(it.c||'#38bdf8')+';animation-delay:'+(k*.06)+'s"></i></span><b>'+it.t+'</b></div>').join('')+'</div>'};
 const what=t=>'<div class="fx-what"><b>Co tu vidím?</b> '+t+'</div>';
@@ -124,9 +124,8 @@ function chart(k){
   const P=r=>{const x=parseFloat(String(r.points??'').replace(',','.'));return x>0?x:0};
   const wp=done.filter(r=>P(r)>0).sort(byDate),by={};
   wp.forEach(r=>{const l=r.league||'Jiné';by[l]=(by[l]||0)+P(r)});
-  h='<h2>🎯 Body z lig</h2>'+(wp.length?(wp.length>1?lineChart(wp,[{v:wp.map(P),c:'#a78bfa',area:true}],{label:'Body po závodech'}):'')+
-   '<h3>Součet podle lig</h3>'+bars(Object.entries(by).sort((a,b)=>b[1]-a[1]).map(([l,v])=>({l:esc(l),v,t:String(Math.round(v*100)/100).replace('.',',')+' b',c:'#a78bfa'})))+
-   '<h3>Závody s body</h3><div id="fx-list">'+raceList(wp.slice().reverse())+'</div>'+what('Čára ukazuje body za jednotlivé závody, pruhy jejich součet v každé lize.'):'<p class="mut">Body zatím nejsou u závodů zapsané. Doplňte je v úpravě závodu a objeví se tu graf.</p>');
+  h='<h2>🎯 Body z lig</h2>'+(wp.length?   '<h3>Součet podle lig</h3>'+bars(Object.entries(by).sort((a,b)=>b[1]-a[1]).map(([l,v])=>({l:esc(l),v,t:String(Math.round(v*100)/100).replace('.',',')+' b',c:'#a78bfa'})))+
+   (typeof ligaTab==='function'?ligaTab(wp.length?done:[]):'')+'<h3>Závody s body</h3><div id="fx-list">'+raceList(wp.slice().reverse())+'</div>'+what('Pruhy jsou součet bodů v každé lize, čára ukazuje, jak body během sezóny přibývaly.'):'<p class="mut">Body zatím nejsou u závodů zapsané.</p>');
  }else return;
  open(h);
 }
@@ -182,8 +181,8 @@ function teamTop(){
  if(!rows.length)return h+'<p class="mut">V tomhle období zatím nejsou zapsané sestavy.</p></section>';
  h+=podium(rows.slice(0,3).map(o=>({n:nm(o.m),s:o.s.starts+' startů'+(o.s.att!=null?' · '+o.s.att+' %':''),href:'#clen-'+encodeURIComponent(o.m.id)})));
  const imp=rows.map(o=>({o,i:impactOf(o.m,list)})).filter(z=>z.i&&!z.i.none).sort((a,b)=>b.i.imp-a.i.imp);
- h+='<h3>🔥 Impact</h3>'+(imp.length?'<div class="scroll"><table><tr><th>Kdo</th><th>S ním</th><th>Bez něj</th><th>Rozdíl</th></tr>'+imp.map(z=>'<tr><td>'+nm(z.o.m)+'</td><td>'+cz(z.i.w)+' s <span class="mut small">('+z.i.wn+')</span></td><td>'+cz(z.i.wo)+' s <span class="mut small">('+z.i.won+')</span></td><td>'+impactHtml(z.o.x)+'</td></tr>').join('')+'</table></div>':'<p class="mut">Zatím málo dat.</p>')+
-  '<div class="fx-what"><b>Co je Impact?</b> O kolik sekund je průměrný čas týmu (muži a dorost se porovnávají každý ve své kategorii) lepší, když dotyčný běží, oproti závodům bez něj. Zelené plus znamená, že s ním jsme rychlejší. Počítá se až od 3 platných závodů s ním i bez něj a nejsou v tom netradiční závody ani závody bez zapsané sestavy. Náhradníkům a lidem bez postu se nepočítá.</div></section>';
+ h+='<h3>🔥 Impact</h3>'+(imp.length?'<div class="scroll imp-t"><table><tr><th>Kdo</th><th>S ním</th><th>Bez něj</th><th>Rozdíl</th></tr>'+imp.map(z=>'<tr><td>'+nm(z.o.m)+'</td><td>'+cz(z.i.w)+' <span class="mut small">('+z.i.wn+')</span></td><td>'+cz(z.i.wo)+' <span class="mut small">('+z.i.won+')</span></td><td>'+impactHtml(z.o.x)+'</td></tr>').join('')+'</table></div>':'<p class="mut">Zatím málo dat.</p>')+
+  '<div class="fx-what"><b>Co je Impact?</b> Časy jsou v sekundách, v závorce je počet závodů. O kolik sekund je průměrný čas týmu (muži a dorost se porovnávají každý ve své kategorii) lepší, když dotyčný běží, oproti závodům bez něj. Zelené plus znamená, že s ním jsme rychlejší. Počítá se až od 3 platných závodů s ním i bez něj a nejsou v tom netradiční závody ani závody bez zapsané sestavy. Náhradníkům a lidem bez postu se nepočítá.</div></section>';
  return h;
 }
 document.addEventListener('click',e=>{
@@ -440,7 +439,7 @@ function diary(){
  if(nx&&typeof loadWx==='function')loadWx(nx);
  if(nx)h+='<button type="button" class="card hov fx-next2" data-open="'+esc(nx.id)+'"><span class="lbl">Příští trénink</span><b>'+esc(nx.name)+'</b><span class="mut">'+whenTxt(nx.date)+(nx.place?' · '+esc(nx.place):'')+'</span>'+(typeof wxLine==='function'?wxLine(nx):'')+'</button>';
  const add=isAdm()?'<div class="row"><button class="pri" type="button" data-fxpick>📝 Zapsat trénink</button></div>':'';
- if(!t.length)return h+add+'<section class="card"><p class="mut">Zatím žádný odtrénovaný trénink. Přidejte ho v Kalendáři jako akci typu Trénink.</p></section>';
+ if(!t.length)return h+add+'<section class="card"><p class="mut">Zatím žádný odtrénovaný trénink.'+(isAdm()?' Přidej ho v Kalendáři jako akci typu Trénink.':' Objeví se tu, až první proběhne a správce ho zapíše.')+'</p></section>';
  const nAt=t.reduce((a,r)=>a+(alist(r).length||attacks(r).length),0),rt=t.map(r=>+r.hodnoceni).filter(v=>v>0);
  const times=t.flatMap(r=>alist(r).length?alist(r).map(atime):attacks(r).map(a=>a.t)).filter(v=>v!=null);
  const bad=t.reduce((a,r)=>a+alist(r).filter(x=>x.chyba||atime(x)==null).length,0);
@@ -495,7 +494,7 @@ document.addEventListener('click',e=>{
  else if(b=q('[data-fxdelrow]')){const rs=$('#fx-rows');if(rs&&rs.children.length>1)b.closest('.fx-arow').remove();else b.closest('.fx-arow').querySelectorAll('input').forEach(i=>i.value='')}
 });
 
-window.Fx={bars,what,seasonChart,shareBars,restyleTeam,mapBars,raceHero,chart,podium,teamTop,impactHtml,surfBtn,detailBtns,farthest,mapExtras,diary,loadWxFor:loadTrWx,wxTxt};
+window.Fx={bars,lineChart,what,seasonChart,shareBars,restyleTeam,mapBars,raceHero,chart,podium,teamTop,impactHtml,surfBtn,detailBtns,farthest,mapExtras,diary,loadWxFor:loadTrWx,wxTxt};
 })();
 
 // ---------- Všechna okna: křížek vpravo nahoře a dole tlačítko Zavřít ----------

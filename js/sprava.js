@@ -1,6 +1,6 @@
 // ---------- Admin panel: rozdělený do částí, grafika výsledku na Instagram, docházka za rok a výstroj (jen správci) ----------
 (()=>{
-const TABS=[['prehled','🏠','Přehled',''],['zavody','🏁','Závody','Grafika výsledku na Instagram, rozpis a přehled sezóny'],['tym','👥','Tým','Účty členů a registrace, průvodce členů, docházka na tréninky za rok, výstroj členů'],['zpravy','💬','Zprávy','Nábor, zpětná vazba, upozornění do telefonu, souhrn týdne'],['web','🌐','Web','Co uvidí návštěvníci, úpravy textů, banery, návštěvnost'],['tisk','🖨️','Tisk','QR kód, plakát pozvánky, diplom'],['data','💾','Data a logy','Záloha a záznam všech změn']];
+const TABS=[['prehled','🏠','Přehled',''],['zavody','🏁','Závody','Grafika výsledku na Instagram, chybějící údaje, rozpis a přehled sezóny'],['tym','👥','Tým','Účty členů a registrace, průvodce členů, docházka na tréninky za rok, výstroj členů'],['zpravy','💬','Zprávy','Nábor, zpětná vazba, upozornění do telefonu, souhrn týdne'],['web','🌐','Web','Co uvidí návštěvníci, úpravy textů, banery, návštěvnost'],['tisk','🖨️','Tisk','QR kód, plakát pozvánky, diplom'],['data','💾','Data a logy','Záloha a záznam všech změn']];
 let tab='prehled';try{const t=localStorage.getItem('sdh-spr');if(TABS.some(x=>x[0]===t))tab=t}catch{}
 const setTab=t=>{tab=t;try{localStorage.setItem('sdh-spr',t)}catch{}};
 const inner=h=>String(h).replace(/^<section class="card"[^>]*>(<h2>[\s\S]*?<\/h2>)?/,'').replace(/<\/section>$/,'');
@@ -29,7 +29,7 @@ const BODY={
    card('⚡ Rychlé akce','<div class="row"><button class="pri" data-quick>⚡ Rychlý zápis</button><button data-new="zavody">+ Přidat akci</button>'+(posledni()?'<button data-gr="">📸 Grafika výsledku</button>':'')+'<button data-xsendopen>📣 Poslat upozornění</button><button data-xweek>🗓️ Souhrn týdne</button></div>')+
    (X().weeklyCard?X().weeklyCard():'')+backupCard()+migrateCard()+
    card('🧭 Kde co najdeš','<div class="sprk">'+TABS.slice(1).map(([k,i,t,p])=>'<button data-sprt="'+k+'" data-nahoru><b>'+i+' '+t+'</b><span class="mut small">'+p+'</span></button>').join('')+'</div>')},
- zavody:()=>grafikaCard()+
+ zavody:()=>grafikaCard()+chybiCard()+
   card('🗒️ Rozpis sezóny','<p class="mut small">Všechny závody roku v jedné tabulce: název, datum a čas, liga, náš čas, umístění a kdo chyběl. Doplňuje se sama z kalendáře, jde vytisknout i stáhnout do Excelu.</p><a class="btn" href="#rozpis">Otevřít rozpis sezóny</a>')+
   card('📊 Přehled sezóny','<p class="mut small">Výsledky, bedny a časy za celý rok na jedné stránce. Odkaz můžeš poslat komukoli, i bez přihlášení.</p><a class="btn" href="#sezona">Otevřít přehled sezóny</a>'),
  tym:()=>uctyCard()+pruvCard()+dochazkaCard()+gearCard(),
@@ -70,6 +70,41 @@ document.addEventListener('click',async e=>{
  if(b=e.target.closest('[data-zal-dl]')){const m=$('#zalm');m.textContent='Připravuji…';try{const z=await zalStahni(b.dataset.zalDl);const ok=await save('sdh-krasna-zaloha-'+String(z.created_at).slice(0,10)+'.json',JSON.stringify(z.data,null,1));m.textContent=ok?'Záloha uložena.':'Stažení se nepovedlo.'}catch{m.textContent='Stažení se nepovedlo.'}}
 });
 document.addEventListener('submit',e=>{if(e.target.getAttribute('id')==='zalf'){e.preventDefault();zalVrat(e.target)}});
+// ---------- Chybějící údaje u závodů: co nikdo nezapsal a hromadné doplnění ----------
+const bezny=r=>!r.special&&!['Netradiční liga','Jiné'].includes(r.league),prazdne=v=>String(v??'').trim()==='';
+const CHYBI=[
+ ['body','🎯','Body v lize','Body za závod a pořadí v lize po něm. Udělá se z nich Tabulka ligy.',r=>bezny(r)&&r.league&&r.league!=='Pohárová soutěž'&&prazdne(r.points),[['points','Body','decimal'],['leagueRank','V lize','numeric']]],
+ ['vitez','🥇','Vítěz a jeho čas','Spočítá se z toho ztráta na vítěze.',r=>bezny(r)&&(counted(r)||r.np)&&winT(r)==null,[['winner','Vítěz (tým)','text'],['winTime','Jeho čas','decimal']]],
+ ['mezi','⏱️','Mezičasy','Sekundy od startu. Vyplň jen to, co víte, třeba z videa.',r=>bezny(r)&&counted(r)&&!Object.keys(INTER).some(k=>+r[k]>0),Object.entries(INTER).map(([k,n])=>[k,n,'decimal'])],
+ ['misto','🏅','Umístění','',r=>!r.np&&!(+r.rank>0),[['rank','Místo','numeric']]],
+ ['sest','👥','Sestava','',r=>!lineup(r).length,null]];
+const chybiU=k=>{const c=CHYBI.find(x=>x[0]===k);return races().filter(r=>ran(r)&&r.date<=today&&c[4](r)).sort(byDate).reverse()};
+function chybiCard(){
+ const l=CHYBI.map(c=>[c,chybiU(c[0]).length]).filter(x=>x[1]);
+ return card('🧩 Chybějící údaje',l.length?'<p class="mut small">Kolika závodům co chybí. Ťukni a doplň je naráz.</p><div class="row">'+l.map(([c,n])=>'<button data-chybi="'+c[0]+'">'+c[1]+' '+c[2]+' <span class="mut">('+n+')</span></button>').join('')+'</div>':'<p>U závodů nic nechybí. 👍</p>');
+}
+function chybiDlg(k){
+ const c=CHYBI.find(x=>x[0]===k),l=chybiU(k),d=$('#dlg');if(!c)return;
+ const info=r=>[day(r.date),leagueLabel(r),r.cat==='dorost'&&'dorost',result(r)!=='–'&&k!=='misto'&&'náš čas '+result(r),+r.rank>0&&r.rank+'. místo'].filter(Boolean).join(', ');
+ d.innerHTML='<h2 tabindex="-1" autofocus>'+c[1]+' '+c[2]+'</h2>'+(c[3]?'<p class="mut small">'+c[3]+'</p>':'')+'<form id="chyf" data-k="'+k+'" autocomplete="off" novalidate>'+
+  l.map(r=>'<div class="chy" data-id="'+esc(r.id)+'"><div class="chy-n"><b>'+esc(r.name)+'</b><span class="mut small">'+esc(info(r))+'</span></div>'+(c[5]?'<div class="chy-p">'+c[5].map(([n,t,m])=>'<label class="small">'+t+'<input name="'+n+'" data-typ="'+m+'"'+(m==='text'?' maxlength="60"':' inputmode="'+m+'"')+' value="'+esc(prazdne(r[n])?'':String(r[n]).replace('.',m==='text'?'.':','))+'"></label>').join('')+'</div>':'<button type="button" class="small" data-edit="'+esc(r.id)+'">Doplnit</button>')+'</div>').join('')+
+  '<div class="row chy-d">'+(c[5]?'<button class="pri">Uložit</button>':'')+'<button type="button" data-close>Zavřít</button></div><p id="chym" role="alert"></p></form>';
+ if(!d.open)d.showModal();d.scrollTop=0;
+}
+async function chybiUloz(f){
+ const m=$('#chym'),b=f.querySelector('.pri');if(!b||b.disabled)return;const zm=[];
+ for(const row of f.querySelectorAll('.chy')){const o={};
+  for(const i of row.querySelectorAll('input')){i.removeAttribute('aria-invalid');if(i.value===i.defaultValue)continue;let v=i.value.trim();
+   if(i.dataset.typ!=='text'&&v!==''){v=v.replace(',','.');if(!(+v>=0)||i.dataset.typ==='numeric'&&!/^\d+$/.test(v)){i.setAttribute('aria-invalid','true');i.focus();m.textContent='Tady patří jen číslo, třeba '+(i.dataset.typ==='numeric'?'5':'16,85')+'.';return}v=String(+v)}
+   o[i.name]=v}
+  if(Object.keys(o).length)zm.push([row.dataset.id,o])}
+ if(!zm.length){m.textContent='Zatím jsi nic nevyplnil.';return}
+ b.disabled=true;let ok=0;
+ for(const [id,o] of zm){m.textContent='Ukládám '+(ok+1)+' z '+zm.length+'…';const r=data.zavody.find(x=>x.id===id);if(!r)continue;const {id:_,...z}={...r,...o};
+  try{await db.doc('zavody/'+id).set(z);ok++}catch{m.textContent='Uloženo '+ok+' z '+zm.length+', dál to nešlo. Zkus to znovu.';b.disabled=false;return}}
+ $('#dlg').close();render();if(window.Extra&&Extra.flash)Extra.flash('✅ Doplněno u '+ok+' '+(ok===1?'závodu':'závodů')+'.');
+}
+document.addEventListener('submit',e=>{if(e.target.getAttribute('id')==='chyf'){e.preventDefault();chybiUloz(e.target)}});
 // co je potřeba dodělat
 function ceka(){
  const o=[],go=(k,sec,t='Otevřít')=>'<button class="small" data-sprt="'+k+'" data-otevrit="'+esc(sec||'')+'">'+t+'</button>',[n,v]=nove(),y=today.slice(0,4);
@@ -358,6 +393,7 @@ function grafika(g,s){
 document.addEventListener('click',async e=>{
  if(!canWrite)return;const q=s=>e.target.closest(s);let b;
  if(b=q('[data-sprt]')){setTab(b.dataset.sprt);const o=b.dataset.otevrit;if(o&&!secState().includes(o))secState().push(o);render();if('nahoru' in b.dataset||o!=null)scrollTo({top:0,behavior:'smooth'});return}
+ if(b=q('[data-chybi]'))return chybiDlg(b.dataset.chybi);
  if(b=q('[data-gr]'))return openGr(b.dataset.gr);
  if(b=q('[data-grf]')){S.src=b.dataset.grf;S.pos=50;$('#grpos').value=50;return kresli(true)}
  if(q('[data-grshare]')){try{await navigator.share({files:[S.file]})}catch(er){if(er?.name!=='AbortError')$('#grmsg').textContent='Sdílení se nepovedlo, obrázek si stáhni.'}return}

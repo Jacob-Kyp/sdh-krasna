@@ -6,7 +6,7 @@
 | `index.html` | kostra stránky a seznam souborů, které se načítají |
 | `js/web.js` | jádro webu: stránky, výpočty, formuláře, ukládání |
 | `js/start.js` | spuštění: ukáže data uložená z minula, stáhne čerstvá, přihlášení |
-| `js/sprava.js` | Admin panel po částech, grafika výsledku na Instagram, průvodce členů (komu co chybí), docházka za rok a kdo nepřišel bez omluvy, výstroj s podpisy a vrácením (načte se jen správcům) |
+| `js/sprava.js` | Admin panel po částech, grafika výsledku na Instagram, chybějící údaje u závodů a jejich hromadné doplnění, průvodce členů (komu co chybí), docházka za rok a kdo nepřišel bez omluvy, výstroj s podpisy a vrácením (načte se jen správcům) |
 | `js/ucet.js` | přihlášení, registrace, nové heslo, hláška při otevření uvnitř Instagramu, Messengeru apod. |
 | `js/clenove.js` | fotky od členů do galerie (schvaluje správce) a zimní výzva s fotkou jako důkazem; načte se až po přihlášení |
 | `js/sekce.js` | rámeček „Jen pro členy“ v menu a jeho stránky: Můj přehled (moje čísla, co máš vyřídit, příští závod, moje omluvy), Přijdu / nepřijdu (omluvy s důvodem a lhůtou), Nebudu od – do, Pravidla týmu s potvrzením, průvodce třemi kroky (web na ploše, upozornění, pravidla), Moje výstroj s podpisem prstem, Ankety; načte se až po přihlášení |

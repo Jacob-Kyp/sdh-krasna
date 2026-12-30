@@ -196,3 +196,14 @@ html.vz .fx-next2,html.vz button.fx-next2{border-left:4px solid #cbd5e1}
 #vzef .nbe .row>label{flex:1 1 140px}
 #vzef .nbe .row>label.npl{flex:0 0 auto;flex-direction:row;align-items:center;gap:8px;color:var(--fg)}
 
+/* tabulky na mobilu, skupiny statistik, tabulka ligy, další akce v kalendáři */
+.saz td:first-child,.imp-t td:first-child{white-space:normal}.saz :is(th,td):last-child{text-align:right}
+@media(max-width:480px){#view .scroll :is(th,td){padding-left:5px;padding-right:5px}#view .scroll:not(.imp-t) td:not(.vz-num){white-space:normal}}@media(max-width:380px){#view .scroll :is(th,td){padding-left:3px;padding-right:3px}}.fx-mem .scroll :is(th,td){padding-left:5px;padding-right:5px}.fx-mem .scroll :is(td,th):first-child{white-space:normal}
+html.vz .tiles:has(>.sir2){grid-template-columns:repeat(3,1fr)}@media(min-width:1000px){html.vz .tiles:has(>.sir2){grid-template-columns:repeat(6,1fr)}}.tiles>.sir2{grid-column:span 2}
+.kal-dal{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 14px;margin:0 0 12px}.kal-dal p{margin:0;flex:1 1 200px}
+.fx-mem>.odz{margin:6px 0 0}.odz summary{min-height:40px;display:list-item;padding:9px 0}.odz .badges{margin-top:4px}
+.stg-h{margin:24px 0 0}.stg>.card:first-child{margin-top:10px}
+.liga+.liga{margin-top:22px;padding-top:6px;border-top:1px solid var(--line)}.liga h3{margin:10px 0 2px}.liga-s{margin:0 0 8px}.liga td:first-child{white-space:normal}.liga .fx-link{padding:4px 0;min-height:32px}
+.nw{white-space:nowrap}#dlg h2[autofocus]:focus{outline:none}.chy,.chy-d,#chym{grid-column:1/-1}.chy{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;padding:12px 0;border-bottom:1px solid var(--line)}.chy-n{flex:1 1 200px;min-width:0;display:grid;gap:2px}.chy-p{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;flex:1 1 230px}.chy-p label{display:grid;gap:3px;align-content:end}.chy-p input{width:100%;min-width:0;margin:0}.chy [aria-invalid]{border-color:var(--red)}
+.chy-d{position:sticky;bottom:-16px;background:var(--bg);padding:12px 0 16px;margin:0;z-index:1;box-shadow:0 30px 0 var(--bg)}
+

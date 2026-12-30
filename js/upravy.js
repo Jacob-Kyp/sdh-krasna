@@ -32,7 +32,7 @@ const origOf=n=>ORIG.has(n)?ORIG.get(n):raw(n);
 // ===== Pořadí =====
 const pageKey=()=>{try{return page()}catch{return 'dashboard'}};
 const TOP=':scope > :is(section,article,details,div.card,a.card,button.card,a.tipcta,div.hero,div.tiles,div.fun-grid,div.fun-top)';
-const INNER=[['.fun-top','Smrček a hláška dne'],['.fun-grid','Hry'],['.grid2','Karty'],['.pgrid','Partneři'],['.tiles','Dlaždice']];
+const INNER=[['.stg','Sekce statistik'],['.fun-top','Smrček a hláška dne'],['.fun-grid','Hry'],['.grid2','Karty'],['.pgrid','Partneři'],['.tiles','Dlaždice']];
 // Text pro klíč bloku: bez tlačítek a poznámek jen pro správce (✏️, „skryto“), ať je klíč stejný pro správce i návštěvníky.
 const otext=el=>{if(!el)return '';let s='';const w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT);let n;while((n=w.nextNode())&&s.length<80){const p=n.parentElement,x=p&&p.closest('button,small,.fun-edit');if(x&&x!==el&&el.contains(x)||part(n))continue;s+=origOf(n)}return s.replace(/\s+/g,' ').trim()};
 const DIST=['lastres','fun-mascot','fun-qday','goal','tipcta','hero','tiles','fun-grid','fun-top','ahero','trn','fun-tm'];
