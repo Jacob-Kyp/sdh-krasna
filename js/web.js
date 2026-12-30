@@ -7,7 +7,7 @@ const MONTHS=['Leden','Únor','Březen','Duben','Květen','Červen','Červenec',
 const col=r=>'style="--c:var('+(LEAGUES[r.league]||'--poh')+')"';
 const data={zavody:[],tym:[],odznaky:[],nastaveni:[],galerie:[],aktuality:[],partneri:[],tipy:[]};
 let session=null,db=null,canWrite=false,ready={},armed=false,limit=5,planned=false,calList=false,month=null,cmp=['',''],interKey='kos';
-const F={y:'',l:'',c:'muzi',q:''};
+const F={y:'',l:'',c:'',q:''};
 const MONEY={fee:250,use:10,price:45,other:0,otherNote:''};
 const today=new Date().toLocaleDateString('sv-SE');
 const time=r=>r.np?null:+r.left>0&&+r.right>0?Math.max(+r.left,+r.right):null;
@@ -68,7 +68,7 @@ const section=(t,b)=>'<section class="card"><h2>'+t+'</h2>'+b+'</section>';
 function filters(search){
  const years=[...new Set(['2026','2027',...data.zavody.map(r=>String(r.date).slice(0,4))])].sort().reverse();
  return '<div class="row">'+(search?'<input id="q" type="search" placeholder="Hledat závod" aria-label="Hledat" value="'+esc(F.q)+'">':'')+
- '<select data-f="c" aria-label="Kategorie">'+opt([['muzi','Muži'],['dorost','Dorost'],['','Muži i dorost']],F.c)+'</select>'+
+ '<select data-f="c" aria-label="Kategorie">'+opt([['','Muži i dorost'],['muzi','Muži'],['dorost','Dorost']],F.c)+'</select>'+
  '<select data-f="y" aria-label="Rok">'+opt([['','Všechny roky'],...years.map(y=>[y,y])],F.y)+'</select>'+
  '<select data-f="l" aria-label="Liga">'+opt([['','Všechny ligy'],...Object.keys(LEAGUES).filter(l=>l!=='Trénink').map(l=>[l,l])],F.l)+'</select></div>';
 }

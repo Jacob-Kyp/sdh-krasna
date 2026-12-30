@@ -3,7 +3,7 @@
    Nic v logice webu nemění. Jen pozoruje, co web vykreslil do #view, a přidá:
    záři v pozadí (jiná barva na každé stránce), postupné objevování karet,
    počítání čísel od nuly, plynulé rozbalování kolonek, posuvný přepínač
-   Muži | Dorost | Obojí a vypínač „Zobrazit plánované“.
+   Obojí | Muži | Dorost a vypínač „Zobrazit plánované“.
    VYPNUTÍ: smazat z index.html řádek s js/vzhled.js a css/vzhled.css,
    nebo na jednom zařízení otevřít web s ?vzhled=off (zpět ?vzhled=on).
    ========================================================================== */

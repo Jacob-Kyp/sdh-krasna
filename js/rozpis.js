@@ -63,7 +63,7 @@ function page(){
  const y=rok(),ys=roky(),l=rada(y),ch=ukazChyb(),adm=canWrite&&!asVisitor,nx=l.find(r=>r.date>=today&&!ran(r));
  const h=zpetSem(true)+'<h1>Rozpis sezóny '+esc(y)+'</h1><p class="mut">Všechny závody roku na jedné stránce. Jakmile do kalendáře přibude soutěž nebo výsledek, objeví se i tady.</p>';
  const bar='<div class="row sz-bar">'+ys.map(v=>'<a class="sz-y'+(v===y?' on':'')+'" href="#rozpis-'+v+'">'+v+'</a>').join('')+
-  '<select data-f="c" aria-label="Kategorie">'+opt([['muzi','Muži'],['dorost','Dorost'],['','Muži i dorost']],F.c)+'</select>'+
+  '<select data-f="c" aria-label="Kategorie">'+opt([['','Muži i dorost'],['muzi','Muži'],['dorost','Dorost']],F.c)+'</select>'+
   (l.length?'<button data-rozprint>🖨️ Vytisknout</button>'+(downloads?'<button data-rozxls>📊 Stáhnout do Excelu</button>':''):'')+(adm?'<button class="pri" data-new="zavody">+ Přidat akci</button>':'')+'</div><p class="small mut" id="rozmsg" role="status"></p>';
  if(!l.length)return h+bar+'<section class="card"><p>Na rok '+esc(y)+' zatím není zapsaný žádný závod.</p><p class="mut">Přidej ho v Kalendáři a rozpis se doplní sám.</p></section>';
  const hot=l.filter(ran),bed=hot.filter(r=>+r.rank>=1&&+r.rank<=3).length;
