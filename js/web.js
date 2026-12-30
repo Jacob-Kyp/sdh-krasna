@@ -570,7 +570,7 @@ function ligaTab(list){
    tbl(['Závod','Místo','Body','Celkem',...(por?['V lize']:[])],l.map((r,i)=>['<button type="button" class="fx-link" data-open="'+esc(r.id)+'">'+esc(r.name)+'</button> <span class="mut small nw">'+day(r.date).replace(/ \d{4}$/,'')+'</span>',r.np?'NP':+r.rank>0?r.rank+'.':'–',majiBody(r)?ptsF(pts(r)):'–','<b>'+ptsF(cel[i])+'</b>',...(por?[+r.leagueRank>0?r.leagueRank+'.':'–']:[])]))+
    (bez&&canWrite&&!asVisitor?'<p class="mut small">Bez zapsaných bodů: '+bez+' z '+l.length+'.</p>':'')+'</div>'}).join('');
 }
-function ligaSec(done){const h=ligaTab(done);return foldSec('Tabulka ligy',h||'<p class="mut">Body zatím nejsou zapsané. Doplníš je v Admin panelu → Závody → Chybějící údaje.</p>',!h)}
+function ligaSec(done){const h=ligaTab(done);return foldSec('Tabulka ligy',h||'<p class="mut">Tady bude tabulka, až budete v nějaké lize a zapíšeš u závodu první body.</p>',!h)}
 function stats(){
  const done=filt(races()).filter(ran),ok=done.filter(counted),labels=ok.map(r=>r.name+' '+day(r.date));
  const np=done.filter(r=>r.np).length,netr=done.filter(r=>!r.np&&r.league==='Netradiční liga').length,valid=done.length-np-netr;
@@ -598,7 +598,7 @@ function stats(){
  stSkup('Závody',[foldSec('Podíl útoků',window.Fx?Fx.shareBars(done):'<svg viewBox="0 0 42 42" style="max-width:170px;margin:auto" role="img" aria-label="Podíl útoků">'+donut.map(d=>d[0]).join('')+'</svg><div class="legend">'+donut.map(d=>d[1]).join('')+'</div>'),
   seasons(),
   (window.Doplnky?Doplnky.srovnani():''),
-  foldSec('Přehled po ligách',tbl(['Liga','Nejlepší','Průměr','Body'],Object.keys(LEAGUES).filter(l=>!['Trénink','Netradiční liga','Jiné'].includes(l)).map(l=>{const g=done.filter(r=>r.league===l),gr=group(g),np=g.filter(r=>r.np).length;return [l,gr[0],'<span class="badge" style="--c:var('+LEAGUES[l]+')">'+esc(l)+'</span><br><span class="mut small">'+gr[0]+' '+(gr[0]===1?'závod':gr[0]<5?'závody':'závodů')+(np?', '+np+'× NP':'')+'</span>',gr[2],gr[1],(ptsF(g.reduce((a,r)=>a+pts(r),0))==='0'?'–':ptsF(g.reduce((a,r)=>a+pts(r),0)))]}).filter(x=>x[1]).map(x=>x.slice(2)))),
+  foldSec('Přehled po ligách',(b=>tbl(['Liga','Nejlepší','Průměr',...(b?['Body']:[])],Object.keys(LEAGUES).filter(l=>!['Trénink','Netradiční liga','Jiné'].includes(l)).map(l=>{const g=done.filter(r=>r.league===l),gr=group(g),np=g.filter(r=>r.np).length;return [l,gr[0],'<span class="badge" style="--c:var('+LEAGUES[l]+')">'+esc(l)+'</span><br><span class="mut small">'+gr[0]+' '+(gr[0]===1?'závod':gr[0]<5?'závody':'závodů')+(np?', '+np+'× NP':'')+'</span>',gr[2],gr[1],(ptsF(g.reduce((a,r)=>a+pts(r),0))==='0'?'–':ptsF(g.reduce((a,r)=>a+pts(r),0)))]}).filter(x=>x[1]).map(x=>x.slice(2,b?6:5))))(done.some(r=>pts(r)>0))),
   ligaSec(done),
   (()=>{const all=done.filter(r=>r.winner||winT(r)!=null),g=all.filter(r=>gap(r)!=null&&gap(r)>0);
  const why=r=>gap(r)==null?(winT(r)==null?'<span class="mut">chybí čas vítěze</span>':r.np?'NP':'<span class="mut">chybí náš čas</span>'):gap(r)<=0?'🥇 vítězství':'<b class="nw">+'+fmt(gap(r))+' s</b>';

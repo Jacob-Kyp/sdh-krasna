@@ -72,8 +72,10 @@ document.addEventListener('click',async e=>{
 document.addEventListener('submit',e=>{if(e.target.getAttribute('id')==='zalf'){e.preventDefault();zalVrat(e.target)}});
 // ---------- Chybějící údaje u závodů: co nikdo nezapsal a hromadné doplnění ----------
 const bezny=r=>!r.special&&!['Netradiční liga','Jiné'].includes(r.league),prazdne=v=>String(v??'').trim()==='';
+// body se hlídají jen v lize a roce, kde už je nějaký závod má, takže liga, do které tým není přihlášený, se nepřipomíná
+const boduje=r=>races().some(x=>x.league===r.league&&(x.cat||'muzi')===(r.cat||'muzi')&&x.date.slice(0,4)===r.date.slice(0,4)&&(!prazdne(x.points)||+x.leagueRank>0));
 const CHYBI=[
- ['body','🎯','Body v lize','Body za závod a pořadí v lize po něm. Udělá se z nich Tabulka ligy.',r=>bezny(r)&&r.league&&r.league!=='Pohárová soutěž'&&prazdne(r.points),[['points','Body','decimal'],['leagueRank','V lize','numeric']]],
+ ['body','🎯','Body v lize','Body za závod a pořadí v lize po něm. Udělá se z nich Tabulka ligy.',r=>bezny(r)&&r.league&&r.league!=='Pohárová soutěž'&&prazdne(r.points)&&boduje(r),[['points','Body','decimal'],['leagueRank','V lize','numeric']]],
  ['vitez','🥇','Vítěz a jeho čas','Spočítá se z toho ztráta na vítěze.',r=>bezny(r)&&(counted(r)||r.np)&&winT(r)==null,[['winner','Vítěz (tým)','text'],['winTime','Jeho čas','decimal']]],
  ['mezi','⏱️','Mezičasy','Sekundy od startu. Vyplň jen to, co víte, třeba z videa.',r=>bezny(r)&&counted(r)&&!Object.keys(INTER).some(k=>+r[k]>0),Object.entries(INTER).map(([k,n])=>[k,n,'decimal'])],
  ['misto','🏅','Umístění','',r=>!r.np&&!(+r.rank>0),[['rank','Místo','numeric']]],
