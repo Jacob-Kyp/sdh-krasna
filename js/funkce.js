@@ -20,7 +20,7 @@ function lineChart(rows,series,o={}){
  let s='<svg class="fx-ch" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+esc(o.label||'Graf')+'">';
  for(let i=0;i<=4;i++){const v=lo+(hi-lo)*i/4;s+='<line x1="'+L+'" x2="'+(W-Rr)+'" y1="'+y(v)+'" y2="'+y(v)+'" stroke="rgba(255,255,255,.08)"/><text x="'+(L-8)+'" y="'+(y(v)+4)+'" text-anchor="end">'+(o.misto?Math.round(v)+'.':cz(v,1))+'</text>'}
  const every=Math.max(1,Math.ceil(n/8));
- labels.forEach((l,i)=>{if(i%every===0||i===n-1)s+='<text x="'+x(i)+'" y="'+(H-10)+'" text-anchor="middle">'+esc(l)+'</text>'});
+ labels.forEach((l,i)=>{if(i%every===0&&n-1-i>=every*.7||i===n-1)s+='<text x="'+x(i)+'" y="'+(H-10)+'" text-anchor="middle">'+esc(l)+'</text>'});
  if(o.avg!=null)s+='<line x1="'+L+'" x2="'+(W-Rr)+'" y1="'+y(o.avg)+'" y2="'+y(o.avg)+'" stroke="#facc15" stroke-dasharray="5 6" opacity=".7"/><text x="'+(W-Rr)+'" y="'+(y(o.avg)-6)+'" text-anchor="end" style="fill:#facc15">průměr '+cz(o.avg)+' s</text>';
  series.forEach((se,si)=>{
   const pts=se.v.map((v,i)=>v==null?null:[x(i),y(v),i,v]).filter(Boolean);if(!pts.length)return;
@@ -120,7 +120,7 @@ function chart(k){
   const rows=data.zavody.filter(r=>r.date<=today&&(!F.y||r.date.startsWith(F.y))),m={};
   rows.forEach(r=>{const mm=r.date.slice(0,7);m[mm]=(m[mm]||0)+(+r.km||0)});
   const list=Object.entries(m).sort().filter(([,v])=>v>0);
-  h='<h2>🗺️ Kilometry po měsících</h2>'+(list.length?bars(list.map(([mm,v])=>({l:MONTHS[+mm.slice(5)-1]+(F.y?'':' '+mm.slice(2,4)),v,t:Math.round(v).toLocaleString('cs-CZ')+' km',c:'#14b8a6'})))+what('Kilometry jsou odhad od naší hasičárny a jsou započítané muži i dorost.')+'<p><a href="#mapa">🗺️ Otevřít mapu závodů</a></p>':'<p class="mut">Zatím nic.</p>');
+  h='<h2>🗺️ Kilometry po měsících</h2>'+(list.length?bars(list.map(([mm,v])=>({l:MONTHS[+mm.slice(5)-1]+(F.y?'':' '+mm.slice(2,4)),v,t:Math.round(v).toLocaleString('cs-CZ')+' km',c:'#14b8a6'})))+what('Kilometry jsou odhad od naší hasičárny a jsou započítané muži i dorost.')+(window.Napady?Napady.evropa():'')+'<p><a href="#mapa">🗺️ Otevřít mapu závodů</a></p>':'<p class="mut">Zatím nic.</p>');
  }else if(k==='body'){
   const P=r=>{const x=parseFloat(String(r.points??'').replace(',','.'));return x>0?x:0};
   const wp=done.filter(r=>P(r)>0).sort(byDate),by={};
@@ -416,7 +416,7 @@ const alist=r=>Array.isArray(r.utoky_list)?r.utoky_list:[];
 const atime=a=>a.cas!==''&&a.cas!=null&&isFinite(+String(a.cas).replace(',','.'))&&+String(a.cas).replace(',','.')>0?+String(a.cas).replace(',','.'):null;
 function denRow(r){
  const al=alist(r),ok=al.map(atime).filter(v=>v!=null),old=attacks(r).map(a=>a.t),best=ok.length?Math.min(...ok):old.length?Math.min(...old):null,n=dosli(r).length,cnt=al.length||old.length,np=al.filter(a=>atime(a)==null).length;
- return '<button type="button" class="race" style="--c:#38bdf8" data-fxtr="'+esc(r.id)+'"><div><b>'+day(r.date)+' · '+esc(r.name)+'</b><br><span class="mut small">'+(wxTxt(r)?wxTxt(r)+' · ':'')+cnt+' '+(cnt===1?'útok':cnt>=2&&cnt<5?'útoky':'útoků')+(np?' · '+np+' NP':'')+(n?' · '+n+' lidí':'')+(r.gril?' · 🌭 gril':'')+'</span></div><div class="res">'+stars(+r.hodnoceni||0)+'<div class="mut small">nejlepší '+(best!=null?cz(best)+' s':'–')+'</div></div></button>';
+ return '<button type="button" class="race" style="--c:#38bdf8" data-fxtr="'+esc(r.id)+'"><div><b>'+day(r.date)+' · '+esc(r.name)+'</b><br><span class="mut small">'+(wxTxt(r)?wxTxt(r)+' · ':'')+cnt+' '+(cnt===1?'útok':cnt>=2&&cnt<5?'útoky':'útoků')+(np?' · '+np+' NP':'')+(n?' · '+n+' lidí':'')+(r.gril?' · 🌭 gril':'')+(window.Tymove?Tymove.hodRadek(r):'')+'</span></div><div class="res">'+stars(+r.hodnoceni||0)+'<div class="mut small">nejlepší '+(best!=null?cz(best)+' s':'–')+'</div></div></button>';
 }
 function denModal(id){
  const r=data.zavody.find(x=>x.id===id);if(!r)return;
@@ -429,6 +429,7 @@ function denModal(id){
    const note=String(a.pozn||''),vid=/^https:\/\/\S+$/.test(note),t=atime(a);
    return '<tr><td>'+(i+1)+'</td><td>'+esc(a.typ||'')+'</td><td>'+(t!=null?'<b>'+cz(t)+' s</b>':'<b>NP</b>')+'</td><td>'+(a.chyba?'⚠️ '+esc(a.chyba):'<span class="mut">–</span>')+'</td><td>'+(vid?'<a href="'+esc(note)+'" target="_blank" rel="noopener">▶ Video</a>':esc(note))+'</td></tr>'}).join('')+'</table></div>';
  else if(old.length)h+='<h3>Jednotlivé útoky</h3><p class="small">'+old.map(a=>'<b>'+cz(a.t)+' s</b>').join(' · ')+'</p>';
+ if(window.Tymove)h+=Tymove.hodBlok(r);
  if(r.slovo_trenera)h+='<div class="card" style="margin-top:14px"><div class="mut small">🗣️ Slovo trenéra</div><p>'+esc(r.slovo_trenera)+'</p></div>';
  if(isAdm())h+='<div class="row"><button type="button" data-fxden="'+esc(r.id)+'">✏️ '+(al.length||r.slovo_trenera||r.hodnoceni?'Upravit zápis':'Zapsat do deníku')+'</button></div>';
 h+='';open(h);$('#dlg').dataset.den=id;

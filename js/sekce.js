@@ -98,7 +98,7 @@ function mojeOml(r,me,mu){
  if(S.ne===r.id)return '<form class="uc-p" data-ucf="'+esc(r.id)+'" novalidate><label class="small">Proč nepřijdeš?<input data-ucd maxlength="80" autocomplete="off" placeholder="např. práce" value="'+esc(S.nt)+'"></label><p class="mut small">Bez důvodu to nejde odeslat. Uvidí ho celý tým.</p>'+(plati&&po&&mu!=='ne'?'<p class="small pk-red"><b>Je to pozdní omluva.</b> Lhůta byla do '+tec(denG(lh)+' '+dm(lh)+(c?', pokuta je '+c:''))+'</p>':'')+'<div class="row"><button class="pri">'+(mu==='ne'?'Uložit důvod':'Odeslat omluvu')+'</button><button type="button" data-ucx>Zrušit</button></div><p class="small pk-red" data-ucerr role="alert"></p></form>';
  if(mu==='ne')return '<p class="small uc-p">Omluveno'+(x.omluveno_at?' '+dm(isoD(x.omluveno_at)):'')+': '+(x.pozn?'„'+esc(x.pozn)+'“':'bez důvodu')+'. <button type="button" class="fx-link" data-ucdu="'+esc(r.id)+'">Změnit důvod</button></p>'+(x.pozde&&plati?'<p class="small pk-red">Pozdní omluva, lhůta byla do '+tec(dm(x.lhuta||lh))+(c?' Pokuta '+c+'.':'')+'</p>':'');
  if(!plati)return '';if(po)return '<p class="small mut uc-p">Lhůta na omluvu byla do '+tec(dm(lh))+(c?' Pozdní omluva stojí '+c+'.':'')+'</p>';
- const [t,cer]=doKdy(lh,mu);return '<p class="small uc-p '+(cer?'pk-red':'mut')+'">'+(cer?'<b>'+t+'</b>':tec(t))+'</p>';
+ const [t,cer]=doKdy(lh,mu),nk=!mu&&Pokuty.state.katalog.find(k=>k.auto==='neodpoved');return '<p class="small uc-p '+(cer?'pk-red':'mut')+'">'+(cer?'<b>'+t+'</b>':tec(t))+(nk?' Když se neozveš vůbec, stojí to '+kc(nk.castka)+'.':'')+'</p>';
 }
 function ucKarta(r,det,kr){
  if(!S.uc)return '';
@@ -237,9 +237,12 @@ function navrhP(text){
   ot&&'Z tréninku se omluv nejpozději '+dnyP(ot.predem)+' předem. Pozdní omluva stojí '+kc(ot.castka)+'.',
   oz&&'Ze závodu se omluv nejpozději '+dnyP(oz.predem)+' předem. Pozdní omluva stojí '+kc(oz.castka)+'.',
   (nt||nz)&&'Kdo nepřijde a neomluví se, nebo napíše „přijdu“ a nepřijde, platí '+[nt&&kc(nt.castka)+' za trénink',nz&&kc(nz.castka)+' za závod'].filter(Boolean).join(' a ')+'.',
+  k('neodpoved')&&'Kdo přijde, ale předem se vůbec neozve, platí '+kc(k('neodpoved').castka)+'.',
   (ot||oz)&&'Když se trénink nebo závod přidá nebo přesune na poslední chvíli, je na omluvu čas ještě celý další den.',
   'Když budeš delší dobu pryč, zadej to jednou přes tlačítko Nebudu od – do. Omluví tě to ze všeho v té době.',
   ur&&'Kdo má nezaplacenou pokutu s datem od '+day(cfg.urokOd||'2027-01-01')+', tomu každou neděli přibude '+kc(ur.castka)+'.',
+  cfg.sleva&&'Kdo zaplatí do '+(+cfg.sleva.dny===1?'jednoho dne':cfg.sleva.dny+' dnů')+' od potvrzení pokuty, má ji o '+cfg.sleva.proc+' % levnější. Na úrok to neplatí.',
+  cfg.zolik&&'Každý má jednoho žolíka na rok. Smaže mu jednu pokutu do '+kc(cfg.zolik.max)+', ale ne úrok.',
   'Pokutu vždycky potvrzuje správce. Když s ní nesouhlasíš, napiš to přímo u ní v části Pokuty.',
   'Výstroj od sboru je jen půjčená. Převzetí podepiš v části Moje výstroj a na požádání ji vrať.'].filter(Boolean).map(N);
  return {body,sazebnik:K.map(x=>({n:x.nazev||'',p:x.popis||'',k:+x.castka||0})),text:text||''};
@@ -392,14 +395,15 @@ function postInfo(r){
 }
 // A
 // co na člena čeká, po druzích; stejný součet je v nadpisu, na ikoně aplikace i v service workeru
-const ceka=()=>{const k=kroky();return {ucast:bezOdpovedi().length,pokuty:dluh()?1:0,vystroj:kPodpisu().length?1:0,pravidla:k.includes('pravidla')?1:0,ankety:bezHlasu().length,kroky:k.filter(x=>x!=='pravidla').length}};
+const ceka=()=>{const k=kroky();return {ucast:bezOdpovedi().length,pokuty:dluh()?1:0,vystroj:kPodpisu().length?1:0,pravidla:k.includes('pravidla')?1:0,ankety:bezHlasu().length,kroky:k.filter(x=>x!=='pravidla').length,...(window.Tymove?Tymove.pocet(ja()):{})}};
 function vyrid(me,u){
  const d=dluh(),p=kPodpisu(),an=bezHlasu(),k=kroky(),o=[];
  const R=(n,t,b)=>o.push('<div class="mp-r"><div><b>'+n+'</b>'+(t?'<p class="small mut">'+t+'</p>':'')+'</div>'+(b?'<div class="row">'+b+'</div>':'')+'</div>');
- if(d){const l=Pokuty.state.pokuty.filter(x=>x.clen===me&&x.stav==='potvrzena');R('💰 Zaplatit '+kc(d),esc(l.slice(0,2).map(x=>x.nazev||'Pokuta').join(', '))+(l.length>2?' a další':'')+'. Platbu předej pokladníkovi.','<a class="btn small" href="#pokuty">Detail</a>')}
+ if(d){const l=Pokuty.state.pokuty.filter(x=>x.clen===me&&x.stav==='potvrzena');R('💰 Zaplatit '+kc(d),esc(l.slice(0,2).map(x=>x.nazev||'Pokuta').join(', '))+(l.length>2?' a další':'')+'. '+(Pokuty.slevaTxt?Pokuty.slevaTxt(l):'')+'Platbu předej pokladníkovi.','<a class="btn small" href="#pokuty">Detail</a>')}
  if(p.length)R('✍️ Podepsat výstroj',esc(p.map(popisV).join(', ')),'<button class="small pri" data-podepsat>Podepsat</button>');
  for(const x of k){const [n,t,b]=krokText(x);R(n,t,b.replace('class="pri"','class="small pri"').replace('class="btn pri"','class="btn small pri"')+(x==='push'&&b?'<p class="small" data-xhmsg role="status"></p>':''))}
  for(const a of an){const m=Array.isArray(a.moznosti)?a.moznosti:[];R('📊 '+esc(a.otazka),'Anketa'+(a.konec?', hlasuje se do '+tec(dm(a.konec)):'.')+' Hlasování není tajné.',m.length<=3?m.map((t,i)=>'<button class="small" data-ank="'+esc(a.id)+'" data-ankv="'+i+'">'+esc(t)+'</button>').join(''):'<a class="btn small" href="#ankety">Hlasovat</a>')}
+ if(window.Tymove)for(const x of Tymove.vyrid(me))R(...x);
  const n=u.length+o.length;if(!n)return '<section class="card mp-ok"><p>✅ <b>Všechno máš vyřízené.</b></p></section>';
  return '<h2 class="mp-h">Co máš vyřídit <span class="mp-n">'+n+'</span></h2>'+(u.length?'<div class="stack">'+u.map(r=>ucKarta(r,false,true)).join('')+'</div>':'')+(o.length?'<section class="card mp-l">'+o.join('')+'</section>':'');
 }
@@ -449,11 +453,11 @@ function prehled(){
  if(!S.uc)return '<h1>'+t+'</h1>'+chyba()+'<p class="mut">'+(S.nacteno?'Nepodařilo se načíst.':'Načítám…')+'</p>';
  const u=bezOdpovedi(),z=akce().find(r=>!training(r));
  // když závod teprve čeká na odpověď, je nahoře v „Co máš vyřídit“ a sem se přesune, až člen odpoví
- return '<div class="mp"><h1>'+t+'</h1><p class="mut">Ahoj, '+esc(jm(m))+'!</p>'+chyba()+cisla(me,m,h)+vyrid(me,u)+
+ return '<div class="mp"><h1>'+t+'</h1><p class="mut">Ahoj, '+esc(jm(m))+'!</p>'+chyba()+(window.Tymove?Tymove.karta(me):'')+cisla(me,m,h)+vyrid(me,u)+
   (z&&!u.includes(z)?'<h2 class="mp-h">Můj příští závod</h2>'+ucKarta(z,false,true):'')+
   '<div class="row mp-ra">'+(akce().length?'<a class="btn small" href="#ucast">Všechny akce</a>':'')+(v?'<button class="small" data-vyz-new>+ Zapsat trénink do výzvy</button>':'')+(canWrite?'':'<button class="small" data-fot-posli>📷 Poslat fotku do galerie</button>')+'</div>'+
   (push==='zapnuto'?'<p class="small mut mp-up">🔔 Upozornění máš zapnutá. <button class="fx-link" data-xnotif>Nastavit</button></p>':app&&push==='vypnuto'&&!kroky().includes('push')?'<p class="small mut mp-up">🔔 V tomhle telefonu upozornění zapnutá nemáš. <button class="fx-link" data-xnotif>Zapnout</button></p>':'')+
-  omluvy(me)+'</div>';
+  (window.Tymove?Tymove.cil(me):'')+omluvy(me)+'</div>';
 }
 document.addEventListener('click',e=>{if(e.target.closest('[data-omlv]')){omlV=!omlV;render()}else if(e.target.closest('[data-cisv]')){cisV=!cisV;render()}});
 const stranka=k=>({prehled,ucast,ankety,vystroj,pravidla,vyzva:()=>{const t='❄️ Zimní výzva',b=brana(t);return b||(window.Clenove?Clenove.stranka():'<h1>'+t+'</h1><p class="mut">Načítám…</p>')}})[k]();

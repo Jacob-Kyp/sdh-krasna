@@ -9,13 +9,13 @@ const client=()=>{try{return typeof sb!=='undefined'?sb:null}catch{return null}}
 const lbl=a=>Object.fromEntries((Array.isArray(a)?a:[]).map(([k,l])=>[k,String(l).split(/ \(| – |, např/)[0]]));
 let LBLc=null;
 const LBL=()=>LBLc||(LBLc={
- zavody:{...lbl(typeof RACE!=='undefined'?RACE:[]),lineup:'Sestava na startu',posty:'Kdo co běžel',going:'Kdo jede',rozbor:'Rozbor AI Trenéra',insta:'Instagram',kde:'Kde',odhad:'Odhad, kdy poběžíme',utoky_list:'Útoky v deníku'},
+ zavody:{...lbl(typeof RACE!=='undefined'?RACE:[]),lineup:'Sestava na startu',posty:'Kdo co běžel',going:'Kdo jede',rozbor:'Rozbor AI Trenéra',insta:'Instagram',kde:'Kde',odhad:'Odhad, kdy poběžíme',sraz:'Sraz',utoky_list:'Útoky v deníku'},
  tym:lbl(typeof MEMBER!=='undefined'?MEMBER:[]),galerie:lbl(typeof GALLERY!=='undefined'?GALLERY:[]),
  aktuality:lbl(typeof NEWS!=='undefined'?NEWS:[]),partneri:lbl(typeof PARTNER!=='undefined'?PARTNER:[]),
  odznaky:{icon:'Ikona',name:'Název',desc:'Popis',metric:'Co se počítá',threshold:'Hranice',scope:'Rozsah',order:'Pořadí'},
  hlasky:{text:'Text',kdo:'Kdo to řekl',kdy:'Kdy',schvaleno:'Schváleno'},
  hra:{jmeno:'Jméno',ms:'Čas (ms)'},skore:{jmeno:'Jméno',ms:'Čas (ms)'},tipy:{jmeno:'Jméno',cas:'Čas (s)'},
- pokuty:{clen:'Člen',nazev:'Název',castka:'Částka',datum:'Datum',poznamka:'Poznámka',stav:'Stav',zaplaceno:'Zaplaceno dne',katalogId:'Položka sazebníku',zavod:'Závod',zdroj:'Původ'},
+ pokuty:{clen:'Člen',nazev:'Název',castka:'Částka',datum:'Datum',poznamka:'Poznámka',stav:'Stav',zaplaceno:'Zaplaceno dne',katalogId:'Položka sazebníku',zavod:'Závod',zdroj:'Původ',potvrzeno:'Potvrzeno dne',puvodne:'Původní částka',zolikDne:'Žolík použit'},
  vystroj:{name:'Popis',typ:'Druh',vel:'Velikost',inv:'Inventární číslo',clen:'Člen',od:'Přiděleno dne',vraceno:'Vráceno dne',dalsi:'Příští kontrola',stav:'Stav',pozn:'Poznámka',kontroly:'Kontroly a výměny',historie:'Kdo ji měl dřív'},
  ucast:{clen:'Člen',stav:'Přijde',pozde:'Pozdní omluva'},
  pokladna:{typ:'Typ',castka:'Částka',datum:'Datum',popis:'Popis'},
@@ -51,6 +51,7 @@ function line(r){
  if(t==='tipy'&&a==='smazani')return who(r.kdo)+' smazal tip <b>'+esc(r.nazev)+'</b>'+onRace(r.zaznam);
  if(t==='hlasky'&&a==='pridani'&&r.kdo==null)return who(null)+' navrhl hlášku „'+esc(r.nazev)+'“';
  if(t==='hlasky'&&a==='uprava'&&Array.isArray(z.schvaleno)&&z.schvaleno[1]===true)return who(r.kdo)+' schválil hlášku „'+esc(r.nazev)+'“';
+ if(t==='pokuty'&&a==='uprava'&&Array.isArray(z.stav)&&z.stav[1]==='zolik')return who(r.kdo)+' použil žolíka na pokutu <b>'+esc(r.nazev||'')+'</b>';
  if(t==='pokuty'&&a==='uprava'&&Array.isArray(z.stav)){const to=z.stav[1];return who(r.kdo)+' '+(to==='zaplacena'?'označil jako zaplacenou':to==='zamitnuta'?'zamítl':to==='potvrzena'&&z.stav[0]==='zaplacena'?'vrátil platbu u':'změnil stav u')+' pokut'+(to==='zaplacena'?'u':to==='zamitnuta'?'u':'y')+' <b>'+esc(r.nazev||'')+'</b>'}
  if(t==='ucast')return who(r.kdo)+(a==='smazani'?' zrušil odpověď: <b>':' zapsal: <b>')+esc(isoDay(r.nazev))+'</b>';
  if(t==='vystroj_podpisy')return who(r.kdo)+' podepsal převzetí výstroje: <b>'+esc(r.nazev)+'</b>';
@@ -63,7 +64,7 @@ function line(r){
  return who(r.kdo)+' '+verb+' '+(CO[t]||esc(t))+' '+what(r);
 }
 function val(k,v,t,id){
- if(t==='nastaveni'&&id==='zobrazeni'&&typeof v==='boolean')return v?'👁️ vidí':'🙈 skryto';
+ if(t==='nastaveni'&&id==='zobrazeni'&&(typeof v==='boolean'||v==='tym'))return v==='tym'?'👥 jen tým':v?'👁️ vidí':'🙈 skryto';
  if(v==null||v==='')return '<span class="mut">–</span>';
  if(v===true)return 'ano';if(v===false)return 'ne';
  if(k==='odhad'&&v&&typeof v==='object')return esc('číslo '+v.cislo+', '+String(v.tempo).replace('.',',')+' min na tým'+(v.start?', začátek '+v.start:'')+(v.ted?', běželo číslo '+v.ted:''));

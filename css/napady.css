@@ -1,0 +1,52 @@
+/* Den závodu, Kam jsme dojeli, vysvětlivky (js/napady.js) a věci pro tým (js/tymove.js) */
+.lbl{letter-spacing:.02em}
+/* level a série */
+.np-lh{display:flex;align-items:center;gap:14px}.np-lh>div:nth-child(2){flex:1;min-width:0;display:grid}.np-lh>div:nth-child(2) b{font:800 1.75rem/1.1 "Barlow Condensed",system-ui,sans-serif}
+.np-lh .lbl{font-size:.8rem;color:var(--mut)}
+.np-ln{flex:none;display:grid;place-items:center;width:58px;height:58px;border-radius:50%;border:3px solid var(--accent);color:var(--accent);font:800 1.9rem/1 "Barlow Condensed",system-ui,sans-serif}
+.np-ser{text-align:right;display:grid;justify-items:end}.np-ser b{font:800 1.5rem/1.2 "Barlow Condensed",system-ui,sans-serif;white-space:nowrap}
+.np-lev .bar,#np-cil .bar{height:10px;margin:12px 0 8px}.np-lev .bar i,#np-cil .bar i{background:var(--accent)}
+.np-zeb{display:grid;margin:6px 0 10px}.np-zr{display:grid;grid-template-columns:2em minmax(0,1fr) auto auto;gap:10px;align-items:baseline;padding:9px 0;border-bottom:1px solid var(--line)}.np-zr:last-child{border-bottom:0}.np-zr>b:first-child{color:var(--mut)}.np-zr>b:last-child{text-align:right;min-width:3.2em}
+.np-zr.ja{background:color-mix(in srgb,var(--accent) 13%,transparent);margin:0 -10px;padding-inline:10px;border-radius:10px}
+.np-tl{margin:8px 0}
+html.vz button.np-fv{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;margin:12px 0 0;padding:14px 18px;border:2px dashed color-mix(in srgb,var(--accent) 70%,transparent);border-radius:12px;background:color-mix(in srgb,var(--accent) 6%,transparent);color:var(--accent);font:inherit;font-weight:700;text-align:left}
+.np-lon{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+/* hodnocení tréninku */
+.np-hm{display:flex;gap:4px}.np-hm button{padding:0;width:42px;height:42px;font-size:1.3rem;color:var(--mut)}.np-hm:hover button{color:var(--accent)}.np-hm button:hover~button{color:var(--mut)}
+.np-hb{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:6px 0 14px}.np-hb button{font-size:2rem;line-height:1;padding:10px 0;color:var(--mut)}.np-hb button.on{color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,transparent);border-color:var(--accent)}
+#dlg #nph,#dlg #npsf{display:block;max-width:none}#nph textarea,#npsf input{width:100%;margin-top:4px}
+.np-hv i{font-style:normal;color:color-mix(in srgb,var(--mut) 45%,transparent)}.np-hv i.on,.np-hv i.pul{color:var(--accent)}.np-hv i.pul{opacity:.55}.np-hr{font-size:1.15rem}
+.np-po{margin:8px 0 0;padding-left:18px}.np-po li{margin:4px 0}
+/* fotky u závodu */
+.np-fo{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.np-fo button{padding:0;border:0;border-radius:10px;overflow:hidden;aspect-ratio:4/3}.np-fo img{width:100%;height:100%;object-fit:cover;display:block}
+/* den závodu */
+.np-den h1{font-size:2.3rem;line-height:1.05;margin:2px 0 4px}.np-den>.lbl{margin-top:16px;color:var(--accent);font-weight:700;font-size:1rem}
+.np-cd{margin-top:14px}.np-cdt{text-align:center;margin-top:6px}
+.np-nav{display:block;text-align:center;font-size:1.1rem;padding:14px;margin-top:14px}
+.np-dg{display:grid;gap:0 14px}@media(min-width:760px){.np-dg{grid-template-columns:1fr 1fr;align-items:start}}
+.np-cas{list-style:none;margin:0;padding:0}.np-cas li{display:grid;grid-template-columns:4.2rem 1fr;gap:12px;padding:0 0 16px;position:relative}.np-cas li b{font:800 1.5rem/1.1 "Barlow Condensed",system-ui,sans-serif;text-align:right}.np-cas li span{border-left:2px solid var(--line);padding:2px 0 2px 16px;position:relative;margin-bottom:-16px;padding-bottom:18px}.np-cas li:last-child span{border-color:transparent;margin:0;padding-bottom:0}.np-cas li span::before{content:"";position:absolute;left:-7px;top:6px;width:12px;height:12px;border-radius:50%;background:var(--accent)}.np-cas small{display:block;font-size:.84rem}
+.np-sr{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line)}.np-sr span{color:var(--mut)}.np-sr b{text-align:right}.np-sr:last-of-type{border-bottom:0}
+.np-zb{margin:22px 0 6px;text-align:center}
+/* Evropa */
+.np-evm{aspect-ratio:800/540;margin:10px 0 6px}.np-ev svg{height:100%;margin:0;border-radius:12px;background:color-mix(in srgb,var(--blue) 9%,transparent)}
+.np-ev .zem{fill:color-mix(in srgb,var(--fg) 15%,transparent)}.np-ev .hra{fill:none;stroke:color-mix(in srgb,var(--fg) 20%,transparent);stroke-width:1}
+.np-ev .pl{fill:none;stroke:var(--mut);stroke-width:3;stroke-dasharray:3 9;stroke-linecap:round}.np-ev .uj{fill:none;stroke:var(--accent);stroke-width:6;stroke-linejoin:round;stroke-linecap:round}
+.np-ev circle{fill:var(--mut)}.np-ev circle.byl{fill:var(--accent)}.np-ev text{font:600 25px system-ui,sans-serif;fill:var(--fg);paint-order:stroke;stroke:var(--bg);stroke-width:5px;stroke-linejoin:round}
+.np-ev .my circle:first-child{fill:color-mix(in srgb,var(--accent) 35%,transparent)}.np-ev .my circle:last-child{fill:var(--accent);stroke:var(--bg);stroke-width:2.5}
+/* vysvětlivky */
+.vys{border-bottom:2px dotted var(--accent);cursor:help;white-space:nowrap}
+#vysb{position:absolute;z-index:60;width:max-content;max-width:min(300px,calc(100vw - 24px));background:var(--fg);color:var(--bg);padding:11px 14px;border-radius:12px;font-size:.93rem;line-height:1.4;box-shadow:0 12px 30px -8px rgba(0,0,0,.5);pointer-events:none}body>#vysb{position:fixed}#vysb b{display:block;margin-bottom:2px}
+.np-dl{margin:0}.np-dl dt{font-weight:700;margin-top:12px}.np-dl dd{margin:2px 0 0;color:var(--mut)}
+.np-si{display:block;width:100%;max-width:290px;margin:12px auto;border-radius:14px;border:1px solid var(--line)}
+/* zkušební sestava */
+.np-od{display:grid;justify-items:center;text-align:center;gap:2px;padding:4px 0 14px;border-bottom:1px solid var(--line)}.np-od>b{font:800 3.6rem/1 "Barlow Condensed",system-ui,sans-serif;color:var(--accent)}
+.np-sl{display:grid;grid-template-columns:7rem minmax(0,1fr);gap:3px 12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}.np-sl select{width:100%}.np-sl small{grid-column:2;font-size:.82rem}.np-sl small:empty{display:none}.np-poz{color:var(--gold)}
+/* krásňáky */
+.np-kon{display:flex;gap:26px}.np-kon div{display:grid}.np-kon b{font:800 1.8rem/1.15 "Barlow Condensed",system-ui,sans-serif}.np-kon .lbl{font-size:.8rem;color:var(--mut)}
+.np-tr{padding:10px 0 12px;border-bottom:1px solid var(--line)}.np-tr:last-child{border-bottom:0}.np-tr .pk-row{padding:4px 0}
+.np-ku{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:8px;margin-top:8px}.np-ku button{display:grid;gap:2px;padding:9px 6px;font-weight:500;line-height:1.25}.np-ku b{font:800 1.3rem/1 "Barlow Condensed",system-ui,sans-serif;color:var(--accent);align-self:end}
+/* pokuty */
+.np-pk{margin-top:6px;gap:6px}.np-zol{border-color:var(--accent)}.np-zol.pryc{border-color:var(--line)}
+/* kdo co vidí (statistiky) */
+.vis3{display:grid;gap:0;margin-top:6px}.vis3 label{display:grid;grid-template-columns:minmax(0,1fr) 9.2rem;gap:12px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line)}.vis3 label:last-child{border-bottom:0}.vis3 select{width:100%;margin:0}.vis3 .k-tym{border-color:var(--accent)}.vis3 .k-nikdo{color:var(--mut)}
+@media(min-width:760px){#view .vis3{grid-template-columns:1fr 1fr;gap:0 28px}}

@@ -413,7 +413,7 @@ async function flushFines(){
  for(const clen of Object.keys(q)){
   const l=q[clen],sum=l.reduce((a,p)=>a+(+p.castka||0),0);
   const title=l.length===1?'Nová pokuta':l.length+(l.length<5?' nové pokuty':' nových pokut');
-  const body=l.length===1?(l[0].nazev||'Pokuta')+' – '+sum+' Kč':l.slice(0,2).map(p=>p.nazev).join(', ')+(l.length>2?' a další':'')+' – celkem '+sum+' Kč';
+  const body=(l.length===1?(l[0].nazev||'Pokuta')+' – '+sum+' Kč':l.slice(0,2).map(p=>p.nazev).join(', ')+(l.length>2?' a další':'')+' – celkem '+sum+' Kč')+(window.Pokuty&&Pokuty.slevaPush?Pokuty.slevaPush(l):'');
   try{
    const {data:r,error}=await sb.functions.invoke('poslat-push',{body:{title,body,url:'/#pokuty',clen}});
    if(error)throw error;

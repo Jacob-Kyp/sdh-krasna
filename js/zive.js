@@ -9,7 +9,7 @@ const lze=()=>hotovo&&!rozepsano()&&!HRA.includes(pageRaw())&&!(typeof wr!=='und
 // vsude: změnila se hlavní data (závody, tým…); jinak stačí stránky, kde jsou data správce a pokuty
 function prekresli(vsude){
  if(window.Extra&&Extra.badge)Extra.badge();
- if(!vsude&&!['sprava','dashboard','pokuty','galerie','denik','prehled','ucast','vyzva','vystroj','ankety','pravidla'].includes(pageRaw()))return;
+ if(!vsude&&!['sprava','dashboard','pokuty','galerie','denik','prehled','ucast','vyzva','vystroj','ankety','pravidla','sazky'].includes(pageRaw()))return;
  if(!lze()){S.ceka=true;return}
  S.ceka=false;const y=scrollY;render();if(Math.abs(scrollY-y)>2)scrollTo(0,y);
 }
@@ -18,7 +18,7 @@ async function obnov(vse){
  try{
   const u=[];
   if(spravce()){if(window.Sezona)u.push(Sezona.obnov);if(window.Vazba)u.push(Vazba.obnov);if(vse){if(window.Extra)u.push(Extra.obnovZar);if(window.Admin)u.push(Admin.obnov)}}
-  if(vse&&window.Pokuty)u.push(Pokuty.obnov);if(vse&&window.Clenove)u.push(Clenove.obnov);if(vse&&window.Sekce)u.push(Sekce.obnov);
+  if(vse&&window.Pokuty)u.push(Pokuty.obnov);if(vse&&window.Clenove)u.push(Clenove.obnov);if(vse&&window.Sekce)u.push(Sekce.obnov);if(vse&&window.Tymove)u.push(Tymove.obnov);
   const r=(await Promise.all(u.map(f=>Promise.resolve().then(f).catch(()=>({}))))).filter(x=>x&&x.zmena);
   if(!prihlasen())return;
   if(r.length)prekresli();
@@ -39,7 +39,7 @@ document.addEventListener('click',e=>{
 // po návratu do aplikace a po otevření admin panelu hned
 const hned=()=>{if(!document.hidden&&Date.now()-S.posl>5e3)obnov(true)};
 document.addEventListener('visibilitychange',hned);addEventListener('focus',hned);addEventListener('pageshow',e=>{if(e.persisted)hned()});
-addEventListener('hashchange',()=>{S.ceka=false;if(/^#(sprava|pokuty|prehled|ucast|vyzva|ankety|vystroj|pravidla)$/.test(location.hash))hned()});
+addEventListener('hashchange',()=>{S.ceka=false;if(/^#(sprava|pokuty|prehled|ucast|vyzva|ankety|vystroj|pravidla|sazky)$/.test(location.hash))hned()});
 setInterval(()=>{
  if(document.hidden)return;
  if(S.ceka&&lze())prekresli(true);

@@ -46,6 +46,7 @@ function coPribylo(d){
  if(u==='/#ucast')return /^(Přijdeš|Pojedeš)/.test(t)?{ucast:1}:null;
  if(u==='/#pokuty')return /Už nic nedlužíš/.test(d.body||'')?{pokuty:0}:/^(Nová pokuta|\d+ nov|Nezaplacené)/.test(t)?{pokuty:1}:null;
  if(u==='/#vystroj')return /podpis|podepiš/i.test(t)?{vystroj:1}:null;
+ if(u==='/#prehled')return /^Máš fotky/.test(t)?{fotky:1}:null;
  return u==='/#ankety'?{ankety:1}:u==='/#pravidla'?{pravidla:1}:null;
 }
 self.addEventListener('message',e=>{if(e.data&&e.data.ikona)e.waitUntil(ikona(null,e.data.ikona))});
