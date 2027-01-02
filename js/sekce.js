@@ -49,7 +49,7 @@ let ikN='';
 const ulozeny=()=>{try{return Object.keys(localStorage).some(k=>/^sb-.+-auth-token/.test(k))}catch{return false}};
 const soucet=d=>Object.values(d).reduce((a,x)=>a+x,0);
 function ikona(d){
- const k=JSON.stringify(d);if(k===ikN)return;ikN=k;const n=soucet(d);
+ if(Nahled.on)return;const k=JSON.stringify(d);if(k===ikN)return;ikN=k;const n=soucet(d);
  try{const p=n?navigator.setAppBadge&&navigator.setAppBadge(n):navigator.clearAppBadge&&navigator.clearAppBadge();if(p&&p.catch)p.catch(()=>{})}catch{}
  try{navigator.serviceWorker.ready.then(r=>r.active&&r.active.postMessage({ikona:d})).catch(()=>{})}catch{}
 }
@@ -241,7 +241,6 @@ function navrhP(text){
   (ot||oz)&&'Když se trénink nebo závod přidá nebo přesune na poslední chvíli, je na omluvu čas ještě celý další den.',
   'Když budeš delší dobu pryč, zadej to jednou přes tlačítko Nebudu od – do. Omluví tě to ze všeho v té době.',
   ur&&'Kdo má nezaplacenou pokutu s datem od '+day(cfg.urokOd||'2027-01-01')+', tomu každou neděli přibude '+kc(ur.castka)+'.',
-  cfg.sleva&&'Kdo zaplatí do '+(+cfg.sleva.dny===1?'jednoho dne':cfg.sleva.dny+' dnů')+' od potvrzení pokuty, má ji o '+cfg.sleva.proc+' % levnější. Na úrok to neplatí.',
   cfg.zolik&&'Každý má jednoho žolíka na rok. Smaže mu jednu pokutu do '+kc(cfg.zolik.max)+', ale ne úrok.',
   'Pokutu vždycky potvrzuje správce. Když s ní nesouhlasíš, napiš to přímo u ní v části Pokuty.',
   'Výstroj od sboru je jen půjčená. Převzetí podepiš v části Moje výstroj a na požádání ji vrať.'].filter(Boolean).map(N);
@@ -345,7 +344,7 @@ function kroky(){
 const druhZar=()=>/^iPhone/.test(zarT())?'iphone':zarT()==='Android'?'android':'pocitac';
 let zapsano=false;
 function zapisPlochu(){
- const p=mujStav();if(zapsano||!p||p.plocha||!window.Extra||!Extra.standalone())return;zapsano=true;p.plocha=true;
+ const p=mujStav();if(Nahled.on||zapsano||!p||p.plocha||!window.Extra||!Extra.standalone())return;zapsano=true;p.plocha=true;
  sb.rpc('pruvodce_plocha',{p_zarizeni:druhZar()}).then(r=>{if(r&&r.error)zapsano=false},()=>{zapsano=false});
 }
 const NE='pru-ne',odlozeno=()=>{try{return Date.now()-(+localStorage.getItem(NE)||0)<7*864e5}catch{return false}};
@@ -399,7 +398,7 @@ const ceka=()=>{const k=kroky();return {ucast:bezOdpovedi().length,pokuty:dluh()
 function vyrid(me,u){
  const d=dluh(),p=kPodpisu(),an=bezHlasu(),k=kroky(),o=[];
  const R=(n,t,b)=>o.push('<div class="mp-r"><div><b>'+n+'</b>'+(t?'<p class="small mut">'+t+'</p>':'')+'</div>'+(b?'<div class="row">'+b+'</div>':'')+'</div>');
- if(d){const l=Pokuty.state.pokuty.filter(x=>x.clen===me&&x.stav==='potvrzena');R('💰 Zaplatit '+kc(d),esc(l.slice(0,2).map(x=>x.nazev||'Pokuta').join(', '))+(l.length>2?' a další':'')+'. '+(Pokuty.slevaTxt?Pokuty.slevaTxt(l):'')+'Platbu předej pokladníkovi.','<a class="btn small" href="#pokuty">Detail</a>')}
+ if(d){const l=Pokuty.state.pokuty.filter(x=>x.clen===me&&x.stav==='potvrzena');R('💰 Zaplatit '+kc(d),esc(l.slice(0,2).map(x=>x.nazev||'Pokuta').join(', '))+(l.length>2?' a další':'')+'. Platbu předej pokladníkovi.','<a class="btn small" href="#pokuty">Detail</a>')}
  if(p.length)R('✍️ Podepsat výstroj',esc(p.map(popisV).join(', ')),'<button class="small pri" data-podepsat>Podepsat</button>');
  for(const x of k){const [n,t,b]=krokText(x);R(n,t,b.replace('class="pri"','class="small pri"').replace('class="btn pri"','class="btn small pri"')+(x==='push'&&b?'<p class="small" data-xhmsg role="status"></p>':''))}
  for(const a of an){const m=Array.isArray(a.moznosti)?a.moznosti:[];R('📊 '+esc(a.otazka),'Anketa'+(a.konec?', hlasuje se do '+tec(dm(a.konec)):'.')+' Hlasování není tajné.',m.length<=3?m.map((t,i)=>'<button class="small" data-ank="'+esc(a.id)+'" data-ankv="'+i+'">'+esc(t)+'</button>').join(''):'<a class="btn small" href="#ankety">Hlasovat</a>')}

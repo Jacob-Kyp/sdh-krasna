@@ -11,8 +11,9 @@
 | `js/clenove.js` | fotky od členů do galerie (schvaluje správce) a zimní výzva s fotkou jako důkazem; načte se až po přihlášení |
 | `js/sekce.js` | rámeček „Jen pro členy“ v menu a jeho stránky: Můj přehled (moje čísla, co máš vyřídit, příští závod, moje omluvy), Přijdu / nepřijdu (omluvy s důvodem a lhůtou), Nebudu od – do, Pravidla týmu s potvrzením, průvodce třemi kroky (web na ploše, upozornění, pravidla), Moje výstroj s podpisem prstem, Ankety; načte se až po přihlášení |
 | `js/napady.js`, `css/napady.css` | den závodu (Dashboard se ráno sám přepne: odpočet, sraz, sestava, navigace), Kam jsme dojeli, fotky v detailu závodu a vysvětlivky zkratek pro návštěvníky |
+| `js/nahled.js` | Zobrazit jako člen: správce vidí web očima vybraného člena, jen ke čtení |
 | `js/evropa.js` | obrys Evropy pro Kam jsme dojeli (Natural Earth, volné dílo); načte se, až když se mapa ukáže |
-| `js/tymove.js` | jen pro přihlášené: level a série docházky, osobní cíl, anonymní hodnocení tréninku, výzva k fotkám po závodě, statistika jako obrázek do stories, zkušební sestava a sázky o krásňáky (kurzy a zůstatky počítá databáze) |
+| `js/tymove.js` | jen pro přihlášené: level a série docházky, osobní cíl, anonymní hodnocení tréninku, výzva k fotkám po závodě, statistika jako obrázek do stories, sázky o krásňáky a zkušební sestava (ta je teď schovaná, nevede na ni žádný odkaz) (kurzy a zůstatky počítá databáze) |
 | `js/zive.js` | průběžné obnovování dat (nábor, zpětná vazba, pokuty, závody) bez restartu aplikace, otevření správného místa po klepnutí na upozornění pro správce, lišta „Je tu nová verze“ |
 | `js/rozpis.js` | Rozpis sezóny v jedné tabulce, tisk a ukládání do Excelu |
 | `css/zaklad.css`, `css/vzhled.css`, `css/svetly.css` | základní vzhled, tmavý vzhled a světlý režim |

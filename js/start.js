@@ -36,7 +36,7 @@
  if(!await sbReady)return;
  loadTips();
  // uvnitř této funkce se nesmí čekat na jiné volání Supabase, jinak se přihlášení zasekne
- sb.auth.onAuthStateChange((ev,s)=>{session=s;const k=s?.user?.email||'';if(ev==='PASSWORD_RECOVERY')setTimeout(newPassDlg,300);if(k===kdoJe)return;kdoJe=k;setTimeout(checkAdmin,0)});
+ sb.auth.onAuthStateChange((ev,s)=>{session=s;if(!s)Nahled.over(false,false);const k=s?.user?.email||'';if(ev==='PASSWORD_RECOVERY')setTimeout(newPassDlg,300);if(k===kdoJe)return;kdoJe=k;setTimeout(checkAdmin,0)});
  if(/type=recovery/.test(location.hash)||/type=recovery/.test(location.search))setTimeout(()=>{if(session)newPassDlg()},1200);
  // po návratu do webu (hlavně v aplikaci z plochy, která zůstává otevřená) se data obnoví; v den závodu i průběžně
  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-dataT>15e3)refreshAll()});

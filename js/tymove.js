@@ -74,7 +74,7 @@ const cilStav=c=>{if(c.typ==='vlastni')return {ok:!!c.hotovo,pct:c.hotovo?100:0,
 function cil(me){
  if(!S.n)return '';
  const y=cilRok(),c=S.cile.find(x=>x.clen===me&&x.rok===y),pr=S.cile.find(x=>x.clen===me&&x.rok===y-1),R=c=>{const s=cilStav(c);return '<p><b>'+esc(cilText(c))+'</b></p>'+(c.typ==='vlastni'?'':'<div class="bar"><i style="width:'+Math.max(2,s.pct)+'%'+(s.ok?';background:var(--green)':'')+'"></i></div>')+'<p class="small mut">'+(s.ok?'✅ Splněno'+(c.typ==='vlastni'?'':', '+s.t):'Zatím '+s.t)+'</p>'};
- return '<section class="card" id="np-cil"><h2>🎯 Můj cíl na '+y+'</h2>'+(c?R(c)+'<div class="row">'+(c.typ==='vlastni'&&!c.hotovo?'<button class="small pri" data-np="cilhotovo">Splnil jsem ho</button>':'')+'<button class="small" data-np="cil">Změnit</button><button class="small" data-np="cile">Cíle týmu</button></div>':'<p class="mut">Zatím žádný nemáš. Dej si jeden, web ti sám počítá, jak jsi daleko.</p><div class="row"><button class="small pri" data-np="cil">Dát si cíl</button><button class="small" data-np="cile">Cíle týmu</button></div>')+
+ return '<section class="card" id="np-cil"><h2>🎯 Můj cíl na '+y+'</h2>'+(c?R(c)+'<div class="row">'+(c.typ==='vlastni'&&!c.hotovo?'<button class="small pri" data-np="cilhotovo">Splnil jsem ho</button>':'')+'<button class="small" data-np="cil">Změnit</button><button class="small" data-np="cile">Cíle týmu</button></div>':'<p class="mut">'+(Nahled.on?'Zatím žádný nemá, nebo si ho nechal jen pro sebe.':'Zatím žádný nemáš. Dej si jeden, web ti sám počítá, jak jsi daleko.')+'</p><div class="row"><button class="small pri" data-np="cil">Dát si cíl</button><button class="small" data-np="cile">Cíle týmu</button></div>')+
   (pr?'<div class="np-lon"><span class="small mut">Cíl na '+pr.rok+' jak dopadl</span>'+R(pr)+'</div>':'')+'</section>';
 }
 function cilForm(){
@@ -96,7 +96,7 @@ function cileTymu(){
 
 // ===================== Hodnocení tréninku (anonymně) =====================
 const MIN_HLASU=3;
-const kHod=me=>me&&S.n?treninky().filter(r=>zaDni(r.date)>=-7&&zacala(r)&&byl(r,me)&&!(S.hod[r.id]||{}).ja):[];
+const kHod=me=>me&&S.n&&!Nahled.on?treninky().filter(r=>zaDni(r.date)>=-7&&zacala(r)&&byl(r,me)&&!(S.hod[r.id]||{}).ja):[];
 const hvezdy=n=>'<span class="np-hv" role="img" aria-label="'+cz(n,1)+' z 5">'+[1,2,3,4,5].map(i=>'<i class="'+(n>=i-.25?'on':n>=i-.75?'pul':'')+'">★</i>').join('')+'</span>';
 const hodn=id=>{chci();const h=S.hod[id];return h?{n:h.n,p:+h.prumer,t:h.texty||[]}:{n:0}};
 function hodForm(id,z){

@@ -65,6 +65,7 @@ async function init(){
   const {data:u,error}=await c.from('pokuty_ucty').select('email,clen');if(error)throw error;
   P.ucty=u||[];const em=String(s.user.email||'').toLowerCase();
   P.me=((P.ucty).find(x=>String(x.email).toLowerCase()===em)||{}).clen||null;
+  if(Nahled.on)P.me=Nahled.id;
   if(isA()||P.me)await loadAll();
  }catch(e){P.err='Pokuty se nepodařilo načíst: '+(e.message||e)}
  P.loading=false;P.loaded=true;render();
@@ -146,16 +147,11 @@ function suggestions(){
 }
 const mkFine=(o)=>({potvrzeno:today,clen:o.clen,katalogId:o.katalogId||'',nazev:o.nazev,castka:+o.castka,datum:o.datum||today,zavod:o.zavod||'',poznamka:o.poznamka||'',stav:o.stav||'potvrzena',zdroj:o.zdroj||'rucne',vytvoril:(sess()?.user?.email)||''});
 
-// ----- sleva za rychlé zaplacení a žolík -----
+// ----- žolík: schovaný, dokud v nastavení pokut (_nastaveni) není zolik {max} -----
 const jeUrok=p=>String(p.zdroj||'').startsWith('urok:')||(P.katalog.find(k=>k.id===p.katalogId)||{}).auto==='urok';
-const slevaDo=p=>{const s=P.cfg.sleva;if(!s||!(+s.proc>0)||p.stav!=='potvrzena'||!p.potvrzeno||jeUrok(p))return '';const d=new Date(Date.parse(p.potvrzeno)+s.dny*864e5).toISOString().slice(0,10);return d>=today?d:''};
-const cenaTed=p=>slevaDo(p)?Math.round(p.castka*(1-P.cfg.sleva.proc/100)):+p.castka||0;
-const zaDen=d=>{const n=Math.round((Date.parse(d)-Date.parse(today))/864e5);return n===0?'ještě dnes':n===1?'do zítřka':'do '+day(d).replace(/ \d{4}$/,'')};
-const slevaTxt=l=>{const s=l.filter(slevaDo);if(!s.length)return '';const d=s.map(slevaDo).sort()[0];return 'Když to stihneš '+zaDen(d)+', zaplatíš jen <b>'+kc(l.reduce((a,p)=>a+cenaTed(p),0))+'</b>. '};
-const slevaPush=l=>{const s=l.filter(slevaDo);if(!s.length)return '';const d=s.map(slevaDo).sort()[0];return '. Do '+day(d).replace(/ \d{4}$/,'')+' zaplatíš jen '+l.reduce((a,p)=>a+cenaTed(p),0)+' Kč.'};
 const zolik=(c,y=today.slice(0,4))=>P.pokuty.find(p=>p.clen===c&&p.stav==='zolik'&&String(p.zolikDne).startsWith(y));
 const naZolik=p=>P.cfg.zolik&&p.stav==='potvrzena'&&!jeUrok(p)&&+p.castka<=P.cfg.zolik.max&&!zolik(p.clen);
-const slevaR=p=>{const d=slevaDo(p);return d?'<br><span class="small pk-ok-t">'+zaDen(d)[0].toUpperCase()+zaDen(d).slice(1)+' jen '+kc(cenaTed(p))+'</span>':''},zolBtn=p=>'<button class="small" data-pk-zol="'+esc(p.id)+'">🃏 Použít žolíka</button>';
+const zolBtn=p=>'<button class="small" data-pk-zol="'+esc(p.id)+'">🃏 Použít žolíka</button>';
 function zolikKarta(){
  if(!P.cfg.zolik)return '';const z=zolik(P.me),y=today.slice(0,4),l=P.pokuty.filter(p=>p.clen===P.me&&naZolik(p));
  return '<section class="card np-zol'+(z?' pryc':'')+'"><h2>🃏 Žolík '+y+'</h2>'+(z?'<p>Už jsi ho použil '+day(z.zolikDne).replace(/ \d{4}$/,'')+' na „'+esc(z.nazev)+'“. Nový dostaneš 1. ledna.</p>':'<p>Ještě ho máš. Jednou za rok ti smaže pokutu do '+kc(P.cfg.zolik.max)+'.</p>'+(l.length?'':'<p class="mut small">Teď nemáš nic, na co by šel použít.</p>'))+'</section>';
@@ -177,9 +173,9 @@ document.addEventListener('change',e=>{if(e.target.name==='tr'&&e.target.closest
 // ----- nesouhlas s pokutou -----
 const namOf=id=>P.nam.find(n=>n.pokuta===id);
 function namStav(p){
- if(isA())return p.stav==='potvrzena'?slevaR(p)+(naZolik(p)&&p.clen===P.me?'<div class="row np-pk">'+zolBtn(p)+'</div>':''):'';const n=namOf(p.id);
+ if(isA())return p.stav==='potvrzena'&&naZolik(p)&&p.clen===P.me?'<div class="row np-pk">'+zolBtn(p)+'</div>':'';const n=namOf(p.id);
  if(n)return '<br><span class="small pk-nam">'+(n.stav==='ceka'?'Tvůj nesouhlas čeká na správce.':n.stav==='zamitnuto'?'Nesouhlas zamítnut'+(n.odpoved?': „'+esc(n.odpoved)+'“':'.'):'Nesouhlas uznán.')+'</span>';
- return p.stav==='potvrzena'?slevaR(p)+'<div class="row np-pk">'+(naZolik(p)&&p.clen===P.me?zolBtn(p):'')+'<button class="small" data-pk-nes="'+esc(p.id)+'">Nesouhlasím</button></div>':'';
+ return p.stav==='potvrzena'?'<div class="row np-pk">'+(naZolik(p)&&p.clen===P.me?zolBtn(p):'')+'<button class="small" data-pk-nes="'+esc(p.id)+'">Nesouhlasím</button></div>':'';
 }
 const cekajiNam=()=>P.nam.filter(n=>n.stav==='ceka'&&P.pokuty.some(p=>p.id===n.pokuta));
 function namKarta(){
@@ -235,7 +231,7 @@ function mojeSpravce(){
 }
 function memberPage(){
  const mine=P.pokuty.filter(p=>p.clen===P.me&&(p.stav==='potvrzena'||p.stav==='zaplacena')),d=sumOf(mine.filter(p=>p.stav==='potvrzena')),z=sumOf(mine.filter(p=>p.stav==='zaplacena'));
- return '<p class="mut">'+esc(nm(P.me))+'</p><div class="tiles"><div class="tile"><i>⏳</i><span>MÁŠ DLUH</span><b>'+kc(d)+'</b>'+(sl=>sl?'<small class="pk-ok-t">'+sl.replace(/<\/?b>/g,'').replace(/^Když to stihneš (.*?), zaplatíš jen (.*)\. $/,'$1 jen $2')+'</small>':'')(slevaTxt(mine.filter(p=>p.stav==='potvrzena')))+'</div><div class="tile"><i>✅</i><span>UŽ ZAPLACENO</span><b>'+kc(z)+'</b></div><div class="tile"><i>🧾</i><span>POKUT CELKEM</span><b>'+mine.length+'</b></div></div>'+
+ return '<p class="mut">'+esc(nm(P.me))+'</p><div class="tiles"><div class="tile"><i>⏳</i><span>MÁŠ DLUH</span><b>'+kc(d)+'</b></div><div class="tile"><i>✅</i><span>UŽ ZAPLACENO</span><b>'+kc(z)+'</b></div><div class="tile"><i>🧾</i><span>POKUT CELKEM</span><b>'+mine.length+'</b></div></div>'+
   (P.cfg.cil&&P.cfg.cil.clenum&&P.stav!=null?cilKarta(P.stav,false):'')+
   zolikKarta()+'<section class="card"><h2>Moje pokuty</h2>'+(mine.length||zolik(P.me)?listRows(mine.concat(P.pokuty.filter(p=>p.clen===P.me&&p.stav==='zolik'))):'<p class="mut">Zatím žádná pokuta. 👏</p>')+'<p class="mut small">Platbu předej pokladníkovi. Až ji zaznamená, pokuta se přepne na Zaplaceno.</p></section>'+
   (P.katalog.length?'<section class="card saz"><h2>Sazebník</h2>'+tbl(['Pokuta','Částka'],P.katalog.map(k=>[esc(k.nazev)+(k.popis?'<br><span class="mut small">'+esc(k.popis)+'</span>':''),'<b>'+kc(k.castka)+'</b>']))+'</section>':'');
@@ -266,7 +262,6 @@ function tabNavrhy(){
   (P.cfg.neomluvaOd&&P.katalog.some(k=>/^neomluva_/.test(k.auto))?'<p class="mut small">Neomluvená absence se navrhne, až zapíšeš docházku nebo sestavu: kdo v ní není a neozval se, nebo napsal „přijdu“. Počítá se od '+day(P.cfg.neomluvaOd)+' a jen u akcí, které byly v kalendáři aspoň den předem. Kdo přijel, ale neběžel, toho zamítni.</p>':'')+
   (P.cfg.neodpovedOd&&P.katalog.some(k=>k.auto==='neodpoved')?'<p class="mut small">Kdo přišel, ale předem neťukl ani „přijdu“, ani „nepřijdu“, tomu se to navrhne po zapsání docházky nebo sestavy. Počítá se od '+day(P.cfg.neodpovedOd)+' a jen u lidí, kteří mají na webu účet.</p>':'')+
   (od?'':'<p class="mut small">Dokud datum nenastavíš, nic se nenavrhuje. Starší závody tak nezaplaví seznam.</p>')+'</section>';
- h+='<section class="card"><h2>Sleva a žolík</h2><form id="pksz"><label>Sleva za rychlé zaplacení (%)<input type="number" name="proc" min="0" max="90" value="'+esc((P.cfg.sleva||{}).proc||0)+'"></label><label>Do kolika dnů<input type="number" name="dny" min="1" max="30" value="'+esc((P.cfg.sleva||{}).dny||3)+'"></label><label>Žolík smaže pokutu do (Kč)<input type="number" name="max" min="0" max="1000" value="'+esc((P.cfg.zolik||{}).max||0)+'"></label><div class="row full"><button class="pri">Uložit</button></div></form><p class="mut small">Dny se počítají od chvíle, kdy pokutu potvrdíš. Na úroky sleva ani žolík neplatí. Nula vypne.</p></section>';
  if(!P.katalog.some(k=>k.auto))h+='<section class="card"><p>V sazebníku není žádná pokuta napojená na chybu ze závodu ani na týdenní úrok. Napoj ji v záložce Sazebník (políčko „Navrhovat automaticky“).</p></section>';
  if(od){h+='<section class="card">'+(s.length?'<div class="row"><button class="pri" data-pk-ok-all>✅ Potvrdit všechny ('+s.length+')</button></div>':'<p class="mut">Žádné čekající návrhy. 👌</p>')+
   s.map((x,i)=>'<div class="pk-row"><div><b>'+esc(nm(x.clen))+'</b> · '+esc(x.k.nazev)+' <b>'+kc(x.k.castka)+'</b><br><span class="mut small">'+(x.line?esc(x.line):esc(x.why)+': '+esc(x.r.name)+', '+day(x.r.date)+(x.note?' · „'+esc(x.note)+'“':''))+'</span></div><div class="row"><button class="pri" data-pk-ok="'+i+'">Potvrdit</button><button data-pk-no="'+i+'">Zamítnout</button></div></div>').join('')+'</section>'}
@@ -382,14 +377,13 @@ function remind(id){
 function detail(id){
  const l=P.pokuty.filter(p=>p.clen===id&&(p.stav==='potvrzena'||p.stav==='zaplacena')),d=dluh(id);
  dlg('<h2>'+esc(nm(id))+'</h2><p>Dluh: <b class="'+(d?'pk-red':'pk-ok-t')+'">'+kc(d)+'</b> · zaplaceno: <b>'+kc(zapl(id))+'</b></p>'+
-  (d?'<div class="row"><button class="pri" data-pk-payall="'+esc(id)+'">Zaplatit vše ('+kc(l.filter(p=>p.stav==='potvrzena').reduce((a,p)=>a+cenaTed(p),0))+')</button><button data-pk-remind="'+esc(id)+'">📣 Připomenout</button></div>':'')+
+  (d?'<div class="row"><button class="pri" data-pk-payall="'+esc(id)+'">Zaplatit vše ('+kc(l.filter(p=>p.stav==='potvrzena').reduce((a,p)=>a+(+p.castka||0),0))+')</button><button data-pk-remind="'+esc(id)+'">📣 Připomenout</button></div>':'')+
   (l.length?tbl(['Datum','Za co','Částka',''],l.sort((a,b)=>String(b.datum).localeCompare(String(a.datum))).map(p=>[day(p.datum),label(p),'<b>'+kc(p.castka)+'</b>'+(p.stav==='zaplacena'?' ✓':''),fineBtns(p)])):'<p class="mut">Žádné pokuty.</p>')+
   '<div class="row"><button data-pk-new2="'+esc(id)+'">+ Nová pokuta</button><button data-close>Zavřít</button></div>',id);
 }
 
 // ----- akce -----
-const finePay=(p,d)=>{const c=cenaTed(p);if(c!==+p.castka)p={...p,castka:c,puvodne:+p.castka,poznamka:[p.poznamka,'sleva za rychlé zaplacení, původně '+kc(p.castka)].filter(Boolean).join(', ')};return finePay0(p,d)};
-const finePay0=(p,d)=>put('pokuty',p.id,{...stripId(p),stav:'zaplacena',zaplaceno:d}).then(()=>put('pokladna','p-'+p.id,{typ:'prijem',castka:+p.castka,datum:d,popis:'Pokuta – '+nm(p.clen)+' ('+(p.nazev||'')+')',pokuta:p.id}));
+const finePay=(p,d)=>put('pokuty',p.id,{...stripId(p),stav:'zaplacena',zaplaceno:d}).then(()=>put('pokladna','p-'+p.id,{typ:'prijem',castka:+p.castka,datum:d,popis:'Pokuta – '+nm(p.clen)+' ('+(p.nazev||'')+')',pokuta:p.id}));
 const stripId=p=>{const {id,...r}=p;return r};
 const reopen=id=>()=>{if(id&&$('#dlg').open)detail(id)};
 document.addEventListener('click',async e=>{
@@ -427,7 +421,7 @@ document.addEventListener('click',async e=>{
  if(d.pkF){P.f=d.pkF;render();return}
  if(d.pkClen){detail(d.pkClen);return}
  if(d.pkPay){const p=finById(d.pkPay);if(p)run(()=>finePay(p,today),reopen(cl));return}
- if(d.pkUnpay){const p=finById(d.pkUnpay);if(p){const {puvodne,zolikDne,...o}=stripId(p);if(puvodne){o.castka=puvodne;o.poznamka=String(o.poznamka||'').replace(/(, )?sleva za rychlé zaplacení, původně .*$/,'')}run(()=>put('pokuty',p.id,{...o,stav:'potvrzena',zaplaceno:''}).then(()=>del('pokladna','p-'+p.id)),reopen(cl))}return}
+ if(d.pkUnpay){const p=finById(d.pkUnpay);if(p){const {zolikDne,...o}=stripId(p);run(()=>put('pokuty',p.id,{...o,stav:'potvrzena',zaplaceno:''}).then(()=>del('pokladna','p-'+p.id)),reopen(cl))}return}
  if(d.pkDelf){const p=finById(d.pkDelf);if(p&&confirm('Smazat pokutu „'+(p.nazev||'')+'“ pro '+nm(p.clen)+'?'))run(async()=>{if(p.stav==='zaplacena')await del('pokladna','p-'+p.id);await del('pokuty',p.id)},reopen(cl));return}
  if(d.pkPayall){const l=P.pokuty.filter(p=>p.clen===d.pkPayall&&p.stav==='potvrzena');run(async()=>{for(const p of l)await finePay(p,today)},reopen(d.pkPayall));return}
  if(d.pkOk!==undefined){const x=suggestions()[+d.pkOk];if(x)run(()=>put('pokuty',rid(),mkFine({clen:x.clen,katalogId:x.k.id,nazev:x.k.nazev,castka:x.k.castka,datum:x.r.date,zavod:x.r.id,poznamka:x.note,zdroj:x.z})));return}
@@ -460,7 +454,6 @@ document.addEventListener('submit',async e=>{
   close();await loadNam();render();return;
  }
  if(fid==='pknam'){const co=e.submitter&&e.submitter.value==='zamitnuto'?'zamitnuto':'uznano';close();run(()=>namVyrid(v.nid,co,(v.odpoved||'').trim()));return}
- if(fid==='pksz'){run(()=>put('pokuty_katalog','_nastaveni',{...P.cfg,sleva:+v.proc>0?{proc:+v.proc,dny:Math.max(1,+v.dny||3)}:null,zolik:+v.max>0?{max:+v.max}:null}));return}
  if(fid==='pktr'){const ids=[...f.querySelectorAll('[name=clen]:checked')].map(x=>x.value),k=P.katalog.find(x=>x.id===v.kat),r=data.zavody.find(x=>x.id===v.tr);if(!ids.length||!k){$('#pkerr').textContent='Zaškrtni aspoň jednoho člověka.';return}close();run(async()=>{for(const clen of ids)await put('pokuty',rid(),mkFine({clen,katalogId:k.id,nazev:k.nazev,castka:k.castka,datum:r.date,zavod:r.id,poznamka:'trénink '+day(r.date)}))});return}
  if(fid==='pkcil'){close();run(()=>put('pokuty_katalog','_nastaveni',{...P.cfg,cil:{nazev:v.nazev.trim(),castka:+v.castka,clenum:!!v.clenum}}));return}
  if(fid==='pkf'){
@@ -486,6 +479,6 @@ async function obnov(){
  const {data:u,error}=await client().from('pokuty_ucty').select('email,clen');if(!error&&u&&JSON.stringify(u)!==JSON.stringify(P.ucty))P.ucty=u;
  await loadAll();return {zmena:otisk()!==pred};
 }
-window.Pokuty={slevaTxt,slevaPush,uctyHtml,ucty:()=>[P.reg?P.ucty.filter(jeReg).length:null,P.ucty.length],obnov,page,init,access,reset,isMember:()=>!!P.me,state:P};
+window.Pokuty={uctyHtml,ucty:()=>[P.reg?P.ucty.filter(jeReg).length:null,P.ucty.length],obnov,page,init,access,reset,isMember:()=>!!P.me,state:P};
 if(location.hash==='#pokuty'){try{render()}catch{}}
 })();

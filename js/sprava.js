@@ -26,7 +26,7 @@ const BODY={
  prehled:()=>{
   const c=ceka();
   return card('📌 Co čeká na vyřízení',c.length?'<ul class="sprc">'+c.map(([t,b])=>'<li><span>'+t+'</span>'+b+'</li>').join('')+'</ul>':'<p>Všechno je vyřízené. 👍</p>')+
-   card('⚡ Rychlé akce','<div class="row"><button class="pri" data-quick>⚡ Rychlý zápis</button><button data-new="zavody">+ Přidat akci</button>'+(posledni()?'<button data-gr="">📸 Grafika výsledku</button>':'')+'<button data-xsendopen>📣 Poslat upozornění</button><button data-xweek>🗓️ Souhrn týdne</button></div>')+
+   card('⚡ Rychlé akce','<div class="row"><button class="pri" data-quick>⚡ Rychlý zápis</button><button data-new="zavody">+ Přidat akci</button>'+(posledni()?'<button data-gr="">📸 Grafika výsledku</button>':'')+'<button data-xsendopen>📣 Poslat upozornění</button><button data-xweek>🗓️ Souhrn týdne</button><button data-nahl="vyber">👁️ Zobrazit jako člen</button></div>')+
    (X().weeklyCard?X().weeklyCard():'')+backupCard()+migrateCard()+
    card('🧭 Kde co najdeš','<div class="sprk">'+TABS.slice(1).map(([k,i,t,p])=>'<button data-sprt="'+k+'" data-nahoru><b>'+i+' '+t+'</b><span class="mut small">'+p+'</span></button>').join('')+'</div>')},
  zavody:()=>grafikaCard()+ligCard()+chybiCard()+
