@@ -162,7 +162,9 @@ function impactOf(m,list){
  const rel=r=>time(r)-cm[catOf(r)],has=r=>lineup(r).includes(m.id);
  const w=rows.filter(has),wo=rows.filter(r=>!has(r));
  if(w.length<3||wo.length<2)return {none:1,wn:w.length,won:wo.length};
- return {imp:mean(wo.map(rel))-mean(w.map(rel)),w:mean(w.map(time)),wo:mean(wo.map(time)),wn:w.length,won:wo.length,low:wo.length<3};
+ // časy obou sloupců se přepočítají na muže, ať rozdíl v tabulce sedí na to, co je vedle něj
+ const zak=cm.muzi??Object.values(cm)[0],s=mean(w.map(rel)),b=mean(wo.map(rel));
+ return {imp:b-s,w:zak+s,wo:zak+b,wn:w.length,won:wo.length,low:wo.length<3};
 }
 function impactHtml(x){
  const i=impactOf(x.m,x.list);
@@ -184,7 +186,7 @@ function teamTop(){
  h+=podium(rows.slice(0,3).map(o=>({n:nm(o.m),s:o.s.starts+' startů'+(o.s.att!=null?' · '+o.s.att+' %':''),href:'#clen-'+encodeURIComponent(o.m.id)})));
  const imp=rows.map(o=>({o,i:impactOf(o.m,list)})).filter(z=>z.i&&!z.i.none).sort((a,b)=>b.i.imp-a.i.imp);
  h+='<h3>🔥 Impact</h3>'+(imp.length?'<div class="scroll imp-t"><table><tr><th>Kdo</th><th>S ním</th><th>Bez něj</th><th>Rozdíl</th></tr>'+imp.map(z=>'<tr><td>'+nm(z.o.m)+'</td><td>'+cz(z.i.w)+' <span class="mut small">('+z.i.wn+')</span></td><td>'+cz(z.i.wo)+' <span class="mut small">('+z.i.won+')</span></td><td>'+impactHtml(z.o.x)+'</td></tr>').join('')+'</table></div>':'<p class="mut">Zatím málo dat.</p>')+
-  '<div class="fx-what"><b>Co je Impact?</b> Časy jsou v sekundách, v závorce je počet závodů. O kolik sekund je průměrný čas týmu (muži a dorost se porovnávají každý ve své kategorii) lepší, když dotyčný běží, oproti závodům bez něj. Zelené plus znamená, že s ním jsme rychlejší. Počítá se až od 3 platných závodů s ním i bez něj a nejsou v tom netradiční závody ani závody bez zapsané sestavy. Náhradníkům a lidem bez postu se nepočítá.</div></section>';
+  '<div class="fx-what"><b>Co je Impact?</b> O kolik sekund je průměrný čas týmu lepší, když dotyčný běží, oproti závodům bez něj. Zelené plus znamená, že s ním jsme rychlejší. V závorce je počet závodů. Časy dorostu jsou přepočítané na muže, aby se daly porovnat dohromady. Počítá se od 3 platných závodů s ním a 2 bez něj a nejsou v tom netradiční závody ani závody bez zapsané sestavy. Náhradníkům a lidem bez postu se nepočítá.</div></section>';
  return h;
 }
 document.addEventListener('click',e=>{

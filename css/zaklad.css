@@ -51,7 +51,7 @@ dialog::backdrop{background:#000b}
 form{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
 label{display:flex;flex-direction:column;gap:3px;font-size:.86rem;color:var(--mut);min-width:0}label>input,label>select{width:100%}
 .full{grid-column:1/-1}.checks{display:flex;flex-wrap:wrap;gap:10px}.checks label{flex-direction:row;align-items:center;color:var(--fg)}
-@media (min-width:700px),(min-width:480px) and (hover:hover) and (pointer:fine){
+@media (min-width:700px),(min-width:620px) and (hover:hover) and (pointer:fine){
  body{padding-left:210px}
  nav{width:210px;padding-left:12px;padding-right:12px}
  nav a{padding-left:14px;padding-right:10px;font-size:1rem}
@@ -72,7 +72,7 @@ h1{font-size:2.3rem;text-transform:uppercase;line-height:1.05}h2{font-size:1.35r
 .hero{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:8px;margin-top:12px;padding:14px 16px;background:var(--accent);color:var(--on);border-radius:6px}
 .hero span{font-weight:700}.hero b{display:block;font-size:clamp(4rem,14vw,6.5rem);line-height:.95;font-variant-numeric:tabular-nums}
 .tile b{white-space:nowrap;font-size:clamp(1.4rem,2.2vw,1.9rem)}
-@media (min-width:700px),(min-width:480px) and (hover:hover) and (pointer:fine){.wrap{max-width:none;padding-left:28px;padding-right:28px}}
+@media (min-width:700px),(min-width:620px) and (hover:hover) and (pointer:fine){.wrap{max-width:none;padding-left:28px;padding-right:28px}}
 @media (min-width:1100px){
  body{padding-left:280px;font-size:15px}
  nav{width:280px;padding-left:20px;padding-right:20px}
